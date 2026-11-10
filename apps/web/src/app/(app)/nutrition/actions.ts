@@ -276,6 +276,8 @@ export async function scanMeal(input: {
   photoPath?: string;
   description?: string;
   mealType?: string;
+  /** "label": a photo of a Nutrition Facts table (CK Food Scan, when a barcode is not found). */
+  kind?: "meal" | "label";
 }): Promise<ScanResult> {
   const { supabase, user, tz, today, allowed } = await nutritionGate();
   if (!allowed) return { ok: false, error: "Nutrition is part of CK Membership." };
@@ -293,6 +295,9 @@ export async function scanMeal(input: {
     return { ok: false, error: "Please agree to the AI scan notice first." };
   const description = (input.description ?? "").trim().slice(0, 500);
   const photoPath = input.photoPath ?? "";
+  const kind = input.kind === "label" ? "label" : "meal";
+  if (kind === "label" && !photoPath)
+    return { ok: false, error: "Take a photo of the Nutrition Facts table first." };
   if (!photoPath && !description)
     return { ok: false, error: "Add a photo or describe the meal." };
   if (photoPath && !photoPath.startsWith(`${user.id}/`))
@@ -320,11 +325,12 @@ export async function scanMeal(input: {
       return { ok: false, error: "We could not open that photo. Please try again." };
     imageBase64 = Buffer.from(await data.arrayBuffer()).toString("base64");
   }
-  await track(user.id, "meal_scan_started");
+  await track(user.id, "meal_scan_started", { kind });
   const result = await analyzeMeal({
     imageBase64,
     description,
     mealType: isMealType(input.mealType) ? input.mealType : undefined,
+    kind,
   });
   await supabase
     .from("meal_scans")
@@ -335,7 +341,9 @@ export async function scanMeal(input: {
       ok: false,
       error:
         result.error === "unreadable"
-          ? "We could not find foods in that. Try a clearer photo, add a short description, or add the meal manually."
+          ? kind === "label"
+            ? "We could not read a nutrition table in that photo. Try again closer and in good light, or add it manually."
+            : "We could not find foods in that. Try a clearer photo, add a short description, or add the meal manually."
           : "The AI scan did not work this time. Try again, or add the meal manually.",
     };
   }

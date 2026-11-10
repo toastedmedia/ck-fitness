@@ -77,3 +77,30 @@ describe("analyzeMeal", () => {
     });
   });
 });
+
+describe("nutrition label variant", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.env.OPENAI_API_KEY = "test-key";
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends the label prompt and reads one serving from the table", async () => {
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
+      reply(
+        '{"items":[{"name":"Greek yogurt","quantity":1,"serving_description":"3/4 cup (175 g)","estimated_calories":100,"estimated_protein_g":18,"estimated_carbs_g":6,"estimated_fat_g":0,"confidence":"high"}],"notes":[]}',
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { analyzeMeal, promptFor } = await import("./nutrition-ai");
+    expect(promptFor("label")).toMatch(/Nutrition Facts/);
+    expect(promptFor()).not.toBe(promptFor("label"));
+    const r = await analyzeMeal({ imageBase64: "AAAA", kind: "label" });
+    expect(r.ok && r.value.items[0]).toMatchObject({
+      protein: 18,
+      serving: "3/4 cup (175 g)",
+    });
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1].body));
+    expect(body.messages[0].content).toBe(promptFor("label"));
+  });
+});

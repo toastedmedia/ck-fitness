@@ -20,7 +20,12 @@ const ERRORS: Record<string, string> = {
 export default async function LogMealPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; error?: string }>;
+  searchParams: Promise<{
+    date?: string;
+    error?: string;
+    mode?: string;
+    manual?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const { supabase, tz, today, allowed, native, user } = await nutritionGate();
@@ -75,13 +80,17 @@ export default async function LogMealPage({
   const time = localTime(now, tz);
   return (
     <>
-      <h1 className="sr-only">Log meal</h1>
+      <h1 className="sr-only">
+        {sp.mode === "label" ? "Snap a nutrition label" : "Log meal"}
+      </h1>
       {sp.error ? <Flash tone="error">{ERRORS[sp.error] ?? ERRORS.save}</Flash> : null}
       <ScanFlow
         userId={user.id}
         aiAvailable={aiConfigured()}
         aiConsent={Boolean(np.ai_consent_at)}
         recent={recent}
+        mode={sp.mode === "label" ? "label" : "meal"}
+        startManual={sp.manual === "1"}
         base={{
           mealType: mealTypeForHour(Number(time.slice(0, 2))),
           date,

@@ -38,6 +38,41 @@ Return ONLY a JSON object, no prose, in exactly this shape:
 }
 Numbers must be plain numbers (no units, no ranges).`;
 
+/** Variant for a photo of a packaged food's Nutrition Facts table (CK Food Scan, product not found). */
+const LABEL_SYSTEM = `You read Nutrition Facts labels for a fitness coaching app. The photo shows the nutrition table on a food package (Canadian/US "Nutrition Facts" or a per-100 g table).
+
+Rules:
+1. Read the numbers printed on the label. Do not guess from the type of food.
+2. Return ONE item for ONE serving as stated on the label. If the label only shows per 100 g or 100 mL, use 100 g (or 100 mL) as the serving.
+3. "name": the product name if it is visible on the package or given by the member, otherwise "Packaged food".
+4. "serving_description": the serving exactly as printed, in plain words (for example "3/4 cup (175 g)", "1 bar (60 g)", "100 g").
+5. Calories in kcal. If only kJ is printed, divide by 4.184. Protein, carbohydrate and fat in grams.
+6. "confidence": "high" if all four numbers are clearly readable, "medium" if one is unclear, "low" if most are unclear.
+7. If you cannot see a nutrition table, return an empty "items" array and explain in "notes" (for example "Please photograph the Nutrition Facts table").
+8. No medical or health claims about the product.
+
+Return ONLY a JSON object, no prose, in exactly this shape:
+{
+  "items": [
+    {
+      "name": "Greek yogurt",
+      "quantity": 1,
+      "serving_description": "3/4 cup (175 g)",
+      "estimated_calories": 100,
+      "estimated_protein_g": 18,
+      "estimated_carbs_g": 6,
+      "estimated_fat_g": 0,
+      "confidence": "high"
+    }
+  ],
+  "totals": { "estimated_calories": 0, "estimated_protein_g": 0, "estimated_carbs_g": 0, "estimated_fat_g": 0 },
+  "notes": ["short plain-English notes, for example which serving size was used"]
+}
+Numbers must be plain numbers (no units, no ranges).`;
+
+export const promptFor = (kind: "meal" | "label" = "meal") =>
+  kind === "label" ? LABEL_SYSTEM : SYSTEM;
+
 export type AnalyzeResult =
   | { ok: true; value: AiMeal; model: string }
   | { ok: false; error: "unavailable" | "unreadable" | "failed" };
@@ -47,6 +82,8 @@ export async function analyzeMeal(input: {
   imageBase64?: string;
   description?: string;
   mealType?: string;
+  /** "label": the photo is a Nutrition Facts table, read the numbers instead of estimating a meal. */
+  kind?: "meal" | "label";
 }): Promise<AnalyzeResult> {
   if (!aiConfigured()) return { ok: false, error: "unavailable" };
   const model = aiModel();
@@ -57,7 +94,14 @@ export async function analyzeMeal(input: {
     .filter(Boolean)
     .join("\n");
   const content: unknown[] = [
-    { type: "text", text: context || "Estimate the meal in this photo." },
+    {
+      type: "text",
+      text:
+        context ||
+        (input.kind === "label"
+          ? "Read the Nutrition Facts label in this photo."
+          : "Estimate the meal in this photo."),
+    },
   ];
   if (input.imageBase64)
     content.push({
@@ -78,7 +122,7 @@ export async function analyzeMeal(input: {
         model,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: SYSTEM },
+          { role: "system", content: promptFor(input.kind) },
           { role: "user", content },
         ],
       }),
