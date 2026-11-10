@@ -140,6 +140,11 @@ describe("parseOffProduct", () => {
     expect(p.nutriscore).toBe("e");
     expect(p.nova).toBe(4);
     expect(mainCategory(p)).toBe("en:hazelnut-spreads");
+    expect(
+      mainCategory({ categories: ["en:spreads", "en:hazelnut-spreads", "de:Other"] }),
+    ).toBe("en:hazelnut-spreads");
+    expect(mainCategory({ categories: ["fr:pates"] })).toBe("fr:pates");
+    expect(mainCategory({ categories: [] })).toBeNull();
   });
   it("returns null for unknown products", () => {
     expect(
@@ -219,6 +224,16 @@ describe("ckFoodScore", () => {
     }
     expect(ckFoodScore(loaded)!.score).toBe(ckFoodScore(cola)!.score);
   });
+  it("only says low in salt or sugar when it really is low", () => {
+    const beans = product({
+      per100: { kcal: 128, protein: 5.6, sugar: 10.4, fibre: 4.8, sodiumMg: 296 },
+    });
+    const text = ckFoodScore(beans)!.reasons.join(" ");
+    expect(text).not.toMatch(/Low in salt|Low in sugar/);
+    expect(ckFoodScore(greekYogurt)!.reasons.join(" ")).not.toMatch(/Low in salt/); // 36 mg, but ranked lower
+    const plain = product({ per100: { kcal: 100, protein: 5, sugar: 2, sodiumMg: 50 } });
+    expect(ckFoodScore(plain)!.reasons.join(" ")).toMatch(/Low in sugar|Low in salt/);
+  });
   it("needs calories and at least two facts", () => {
     expect(ckFoodScore(product({ per100: { protein: 10 } }))).toBeNull();
     expect(ckFoodScore(product({ per100: { kcal: 200 } }))).toBeNull();
@@ -292,6 +307,15 @@ describe("portions", () => {
       fat: 0.7,
       serving: "1 serving (175 g)",
     });
+  });
+  it("measures drinks in mL", () => {
+    const juice = product({
+      categories: ["en:beverages", "en:juices"],
+      per100: { kcal: 45, protein: 0.5 },
+      servingG: 250,
+    });
+    expect(portionMacros(juice, { servings: 1 })!.serving).toBe("1 serving (250 mL)");
+    expect(portionMacros(juice, { grams: 330 })!.serving).toBe("330 mL");
   });
   it("logs by grams", () => {
     expect(portionMacros(greekYogurt, { grams: 200 })).toMatchObject({

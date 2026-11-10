@@ -374,7 +374,7 @@ export function ckFoodScore(p: FoodProduct): FoodScore | null {
       low: "Low in protein. Pair it with a protein food like yogurt, eggs, dal or paneer.",
     },
     fibre: {
-      good: `A good source of fibre (${n.fibre} g per ${unit}).`,
+      good: `Has fibre (${n.fibre} g per ${unit}), which helps you feel full.`,
       low: "Low in fibre. Vegetables, fruit or whole grains on the side help you feel full.",
     },
     sugar: {
@@ -397,7 +397,10 @@ export function ckFoodScore(p: FoodProduct): FoodScore | null {
   const candidates = known
     .map((k) => {
       const v = parts[k]!;
-      const tone = v >= 0.75 ? "good" : v <= 0.35 ? "low" : null;
+      // "Low in sugar/salt" only when it really is low (full points: at most 5 g sugar, or 1 g in
+      // a drink, and 120 mg sodium per 100 g), never just "less than most".
+      const strict = k === "sugar" || k === "sodium";
+      const tone = (strict ? v >= 1 : v >= 0.75) ? "good" : v <= 0.35 ? "low" : null;
       return tone
         ? {
             k,
@@ -453,6 +456,10 @@ export function portionOptions(p: FoodProduct): { servings: boolean; grams: bool
   };
 }
 
+/** Drinks are measured in mL, everything else in grams. */
+export const portionUnit = (p: Pick<FoodProduct, "categories">) =>
+  isBeverage(p) ? "mL" : "g";
+
 const servingWord = (n: number) => {
   const s = n === 0.5 ? "½" : n === 1.5 ? "1½" : String(n);
   return `${s} serving${n === 1 || n === 0.5 ? "" : "s"}`;
@@ -473,11 +480,11 @@ export function portionMacros(p: FoodProduct, portion: Portion): PortionResult |
   if ("grams" in portion) {
     const g = Number(portion.grams);
     if (!Number.isFinite(g) || g < 1 || g > 2000 || p.per100.kcal === null) return null;
-    return make(p.per100, g / 100, `${round1(g)} g`);
+    return make(p.per100, g / 100, `${round1(g)} ${portionUnit(p)}`);
   }
   const s = Number(portion.servings);
   if (!Number.isFinite(s) || s < 0.25 || s > 10) return null;
-  const size = p.servingG ? ` (${round1(p.servingG * s)} g)` : "";
+  const size = p.servingG ? ` (${round1(p.servingG * s)} ${portionUnit(p)})` : "";
   if (p.perServing.kcal !== null)
     return make(p.perServing, s, `${servingWord(s)}${size}`);
   if (p.servingG && p.per100.kcal !== null)
@@ -494,9 +501,15 @@ export const productLabel = (p: Pick<FoodProduct, "name" | "brand">) =>
 
 /* ---------------------------------------------------------------- swaps */
 
-/** The most specific Open Food Facts category (the last tag). */
-export const mainCategory = (p: Pick<FoodProduct, "categories">): string | null =>
-  p.categories.length ? p.categories[p.categories.length - 1] : null;
+/**
+ * The most specific Open Food Facts category: the last English tag (the last tag overall can be a
+ * one-off local tag like "de:Other" that no other product shares).
+ */
+export function mainCategory(p: Pick<FoodProduct, "categories">): string | null {
+  const en = p.categories.filter((c) => c.startsWith("en:"));
+  const list = en.length ? en : p.categories;
+  return list.length ? list[list.length - 1] : null;
+}
 
 /**
  * Better swaps: other cached products in the same (most specific) category with a clearly higher

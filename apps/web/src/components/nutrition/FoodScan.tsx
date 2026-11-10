@@ -6,6 +6,7 @@ import {
   grams,
   portionMacros,
   portionOptions,
+  portionUnit,
   type FoodProduct,
   type FoodScoreLabel,
   type Portion,
@@ -119,7 +120,11 @@ export function LogFood({
                 onClick={() => setMode(m)}
                 className={`min-h-11 rounded-button border-2 text-xs font-bold ${mode === m ? "border-brand bg-brand text-on-brand" : "border-line text-brand"}`}
               >
-                {m === "servings" ? "Servings" : "Grams"}
+                {m === "servings"
+                  ? "Servings"
+                  : portionUnit(product) === "mL"
+                    ? "mL"
+                    : "Grams"}
               </button>
             ))}
           </div>
@@ -156,7 +161,7 @@ export function LogFood({
           </div>
         ) : (
           <label className="block text-xs font-bold text-brand">
-            How many grams?
+            How many {portionUnit(product) === "mL" ? "mL" : "grams"}?
             <input
               value={g}
               onChange={(e) => setG(e.target.value.replace(/[^\d.]/g, "").slice(0, 6))}
@@ -178,7 +183,7 @@ export function LogFood({
         <p aria-live="polite" className="text-sm font-bold text-brand">
           {result
             ? `${result.calories} kcal · ${grams(result.protein)} protein`
-            : "Choose an amount between 1 and 2000 g."}
+            : `Choose an amount between 1 and 2000 ${portionUnit(product)}.`}
           {result ? (
             <span className="block text-xs font-normal text-muted">
               {result.serving} · Carbs {grams(result.carbs)} · Fat {grams(result.fat)}
