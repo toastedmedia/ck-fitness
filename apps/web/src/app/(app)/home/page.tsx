@@ -22,7 +22,6 @@ import {
   type MilestoneType,
 } from "@ck/core";
 import { Cap, Card, Flash } from "@/components/app/ui";
-import { AppleHealthPreview } from "@/components/home/AppleHealthPreview";
 import { BMIWidget } from "@/components/home/BMIWidget";
 import { CKScore } from "@/components/home/CKScore";
 import { DayProvider } from "@/components/home/DayProvider";
@@ -329,8 +328,6 @@ export default async function HomePage({
         initial={(name[0] ?? "?").toUpperCase()}
       />
 
-      <AppleHealthPreview placement="top" />
-
       {earned ? <NextMilestone text={null} earned={earned} /> : null}
 
       {sp.error === "weight" ? (
@@ -453,8 +450,6 @@ export default async function HomePage({
           </span>
         </Link>
       ) : null}
-
-      <AppleHealthPreview placement="bottom" />
     </>
   );
 }

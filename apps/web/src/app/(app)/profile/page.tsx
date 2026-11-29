@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppleHealthCard } from "@/components/app/AppleHealthCard";
 import { PushButton } from "@/components/app/PushButton";
 import { Button, Cap, Card, Flash } from "@/components/app/ui";
 import { nutritionAccess } from "@/lib/nutrition";
@@ -157,6 +158,8 @@ export default async function ProfilePage({
           Manage membership
         </Link>
       </Card>
+
+      <AppleHealthCard />
 
       <Card>
         <Cap>Notifications</Cap>

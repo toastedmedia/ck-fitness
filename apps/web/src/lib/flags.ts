@@ -12,7 +12,7 @@ export const flags = {
   nutrition_tracker_enabled: false,
   /** Unused since 2026-11-29: Apple Health turns itself on in the iPhone app 1.0.2+ (lib/native-health.ts). */
   apple_health_enabled: false,
-  /** Website and older app versions: show the small "Coming soon" Apple Health card. Set false to hide it. */
+  /** Unused since 2026-11-29: the "Coming soon" Apple Health card was removed from Home (owner wants Home simple). */
   show_apple_health_preview: true,
   progressPhotos: true,
   /**

@@ -87,3 +87,16 @@ export async function setUpNativePush(ask: boolean): Promise<NativePushState> {
   }
   return receive === "denied" ? "blocked" : "prompt";
 }
+
+let settle: () => void = () => undefined;
+const settled = new Promise<void>((r) => (settle = r));
+
+/** Resolves once this visit's notifications question is answered (or was never needed). */
+export function pushSettled(): Promise<void> {
+  return settled;
+}
+
+/** Called by NativePush when its first setup finishes, whatever the answer. */
+export function markPushSettled(): void {
+  settle();
+}

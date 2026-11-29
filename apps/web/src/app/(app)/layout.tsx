@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { HealthPrompt } from "@/components/app/HealthPrompt";
 import { HealthSync } from "@/components/app/HealthSync";
 import { NativePush } from "@/components/app/NativePush";
 import { Nav } from "@/components/app/Nav";
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ScrollTop />
       <NativePush />
       <HealthSync />
+      <HealthPrompt />
       <main
         id="main"
         className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-6 md:max-w-2xl md:pt-10"

@@ -8,7 +8,6 @@ import {
   type ActionStatus,
 } from "@ck/core";
 import { Nav } from "@/components/app/Nav";
-import { AppleHealthPreview } from "@/components/home/AppleHealthPreview";
 import { BMIWidget } from "@/components/home/BMIWidget";
 import { CKScore } from "@/components/home/CKScore";
 import { DayProvider } from "@/components/home/DayProvider";
@@ -120,7 +119,6 @@ export default async function DevHome({
           streak={3}
         />
         <NextMilestone text={milestone?.text ?? null} earned={null} />
-        <AppleHealthPreview placement="bottom" />
       </main>
     </div>
   );
