@@ -60,4 +60,13 @@ if "didRegisterForRemoteNotificationsWithDeviceToken" not in s:
     print("AppDelegate patched for push")
 PY
 
+# Xcode 27 builds for iOS 15 or later only, but Capacitor 7 projects and pods still say 14.0.
+PODFILE="apps/mobile/ios/App/Podfile"
+sed -i '' "s/platform :ios, '14.0'/platform :ios, '15.0'/" "$PODFILE"
+grep -q "CK_MIN_IOS" "$PODFILE" || sed -i '' "s/  assertDeploymentTarget(installer)/  assertDeploymentTarget(installer)\\
+  # CK_MIN_IOS: every pod builds for iOS 15+\\
+  installer.pods_project.targets.each { |t| t.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0' } }/" "$PODFILE"
+sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 14.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' "$PBX"
+if command -v pod >/dev/null 2>&1; then (cd apps/mobile/ios/App && pod install); fi
+
 echo "iPhone settings patched (version $VERSION)"
