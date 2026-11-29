@@ -71,9 +71,14 @@ workflows:
         script: |
           xcode-project build-ipa \
             --workspace apps/mobile/ios/App/App.xcworkspace \
-            --scheme App
+            --scheme App || {
+            # Show Xcode's real error in the build log.
+            grep -h -E "error:|Error |requires|entitlement|Provisioning" /tmp/xcodebuild_logs/*.log | tail -n 40
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
