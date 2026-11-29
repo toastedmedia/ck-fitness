@@ -51,7 +51,7 @@ export function BookPanel({
   const input = aInput;
 
   return (
-    <form action={staffBook} className="grid gap-3">
+    <form action={staffBook} className="grid min-w-0 gap-3">
       <input type="hidden" name="contact_id" value={contactId} />
       <input type="hidden" name="back" value={back} />
       <input type="hidden" name="day" value={day} />

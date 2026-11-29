@@ -291,8 +291,8 @@ export async function LeadDetail({
         ) : null}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <div className="grid content-start gap-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 content-start gap-4">
           <Panel title="Stage">
             <form action={changeStage.bind(null, id)} className="flex flex-wrap gap-2">
               {keep}
@@ -507,7 +507,7 @@ export async function LeadDetail({
           </Panel>
         </div>
 
-        <div className="grid content-start gap-4">
+        <div className="grid min-w-0 content-start gap-4">
           <Panel title="Book a consultation" className="scroll-mt-4">
             <div id="book-consult" className="scroll-mt-4" />
             {sp.book_error ? (
