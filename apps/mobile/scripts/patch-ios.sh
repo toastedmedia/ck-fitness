@@ -60,6 +60,56 @@ if "didRegisterForRemoteNotificationsWithDeviceToken" not in s:
     print("AppDelegate patched for push")
 PY
 
+# Xcode 27 (iOS 27 SDK): UIKit stops apps at launch unless they use the scene life cycle
+# ("UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption"), and Capacitor 7's template does not.
+# Add a scene manifest that loads the same Main storyboard, and a SceneDelegate (kept in AppDelegate.swift
+# so the Xcode project needs no new file) that passes opened links on to Capacitor.
+if ! "$PB" -c "Print :UIApplicationSceneManifest" "$PLIST" >/dev/null 2>&1; then
+  "$PB" -c "Add :UIApplicationSceneManifest dict" "$PLIST"
+  "$PB" -c "Add :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes bool false" "$PLIST"
+  "$PB" -c "Add :UIApplicationSceneManifest:UISceneConfigurations dict" "$PLIST"
+  "$PB" -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication array" "$PLIST"
+  "$PB" -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0 dict" "$PLIST"
+  "$PB" -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneConfigurationName string Default Configuration" "$PLIST"
+  "$PB" -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName string \$(PRODUCT_MODULE_NAME).SceneDelegate" "$PLIST"
+  "$PB" -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile string Main" "$PLIST"
+fi
+python3 - <<'PY'
+p = "apps/mobile/ios/App/App/AppDelegate.swift"
+s = open(p).read()
+if "class SceneDelegate" not in s:
+    s = s.rstrip() + """
+
+/// Scene life cycle (required from the iOS 27 SDK). The window and the Capacitor view controller come
+/// from Main.storyboard; links that open the app are handed to Capacitor like the AppDelegate does.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        for context in connectionOptions.urlContexts {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: context.url, options: [:])
+        }
+        if let activity = connectionOptions.userActivities.first {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: activity, restorationHandler: { _ in })
+        }
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        for context in URLContexts {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: context.url, options: [:])
+        }
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+    }
+}
+"""
+    open(p, "w").write(s)
+    print("SceneDelegate added")
+PY
+
 # Xcode 27 builds for iOS 15 or later only, but Capacitor 7 projects and pods still say 14.0.
 PODFILE="apps/mobile/ios/App/Podfile"
 sed -i '' "s/platform :ios, '14.0'/platform :ios, '15.0'/" "$PODFILE"
