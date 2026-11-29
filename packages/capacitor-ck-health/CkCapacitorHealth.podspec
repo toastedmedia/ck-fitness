@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.author = 'Chardikala Fitness & Performance'
   s.source = { :git => 'https://github.com/toastedmedia/ck-fitness.git', :tag => s.version.to_s }
   s.source_files = 'ios/Sources/**/*.{swift,h,m}'
-  s.ios.deployment_target = '15.0'
+  s.ios.deployment_target = '14.0'
   s.frameworks = 'HealthKit'
   s.dependency 'Capacitor'
   s.swift_version = '5.1'
