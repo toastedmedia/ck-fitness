@@ -10,9 +10,9 @@ export const flags = {
    * until the owners enable it after iOS approval. Owners/admins can still open /nutrition to test it.
    */
   nutrition_tracker_enabled: false,
-  /** Apple Health needs the native iPhone app (Phase 2). Flip to true when it ships. */
+  /** Unused since 2026-11-29: Apple Health turns itself on in the iPhone app 1.0.2+ (lib/native-health.ts). */
   apple_health_enabled: false,
-  /** While Apple Health is not ready, show a small "Coming in Phase 2" card. Set false to hide it entirely. */
+  /** Website and older app versions: show the small "Coming soon" Apple Health card. Set false to hide it. */
   show_apple_health_preview: true,
   progressPhotos: true,
   /**

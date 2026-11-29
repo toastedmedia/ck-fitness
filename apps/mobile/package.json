@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "CK Fitness iPhone and Android app shell (Capacitor). Loads the live web app.",
   "scripts": {
@@ -24,6 +24,7 @@
     "@capacitor/push-notifications": "^7.0.7",
     "@capacitor/share": "^7.0.4",
     "@capacitor/splash-screen": "^7.0.5",
-    "@capacitor/status-bar": "^7.0.6"
+    "@capacitor/status-bar": "^7.0.6",
+    "@ck/capacitor-health": "*"
   }
 }

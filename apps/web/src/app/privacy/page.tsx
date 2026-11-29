@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto max-w-2xl px-4 pt-10">
         <h1 className="font-display text-3xl text-brand">Privacy Policy</h1>
         <p className="mt-2 text-muted">
-          Last updated: November 27, 2026. Who we are: Chardikala Fitness &amp;
+          Last updated: November 29, 2026. Who we are: Chardikala Fitness &amp;
           Performance, operating the Chardikala Fitness app, based in Surrey, British
           Columbia, Canada. Contact: support@chardikalafitness.com.
         </p>
@@ -34,6 +34,14 @@ export default function PrivacyPage() {
             Health and fitness information you choose to give us: height, weight,
             measurements, goals, training preferences, injuries or limitations, pregnancy
             or postpartum status, check-in answers, water and steps.
+          </li>
+          <li>
+            Apple Health, only if you connect it in the iPhone app: we read your daily
+            step totals for the last 7 days and your latest body weight, and save them as
+            your steps and weigh-ins, the same as if you typed them. We do not read any
+            other Health data, we never write to Apple Health, and Health data is never
+            used for advertising or shared with anyone outside the people listed below.
+            You can stop it any time in the Health app or on Home.
           </li>
           <li>
             How you use the app: trainings started, lessons and videos watched, last time

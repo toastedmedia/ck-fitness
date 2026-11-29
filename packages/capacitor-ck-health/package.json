@@ -1,0 +1,19 @@
+{
+  "name": "@ck/capacitor-health",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chardikala Fitness bridge to Apple Health (read daily steps and latest weight). Native only.",
+  "files": [
+    "ios/Sources",
+    "Package.swift",
+    "CkCapacitorHealth.podspec"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=7.0.0"
+  }
+}

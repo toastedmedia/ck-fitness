@@ -28,6 +28,17 @@ Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices o
    because Push was ticked on the App ID). TestFlight and App Store builds use Apple's production push service.
 5. Test: install from TestFlight, sign in, tap Allow, then send yourself a coach message (Admin -> member -> Send message).
 
+## Apple Health (version 1.0.2 and later)
+
+- App ID `com.chardikalafitness.app` has **HealthKit** ticked (2026-11-29); `ck_appstore_profile` was regenerated and fetched
+  into Codemagic as `ck_appstore_profile_health`, which `codemagic.yaml` names explicitly. Any future capability change means:
+  regenerate the profile in Apple Developer, Fetch profiles in Codemagic, update the name in `codemagic.yaml`.
+- Native code: local plugin `packages/capacitor-ck-health` (Swift, `HKStatisticsCollectionQuery` daily step sums + latest
+  body mass). `patch-ios.sh` adds the HealthKit entitlement and `NSHealthShareUsageDescription`.
+- App Review: say Health is read only (steps, weight), optional (Home -> Apple Health -> Connect), used only to fill in the
+  member's own steps and weigh-ins, never for ads, and named in the Privacy Policy. App Privacy label: Health & Fitness data
+  is already declared (steps and weight typed by members); check it still says "linked to the user, not used for tracking".
+
 ## Before you submit
 
 - [ ] Review account: create `appreview@chardikalafitness.com` (Admin, Users, Add member, give it a paid training) with a password you

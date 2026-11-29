@@ -25,6 +25,7 @@ Staff cross-member reads (Admin) go through server routes after a role check and
 Account deletion removes all of the above by cascade; export gives the member a copy (Profile).
 | Progress photos (if enabled) | progress_photos + private `progress-photos` bucket | The member only. No staff policy of any kind; deleted with the account |
 | Daily check-in answers | daily_checkins | The member only |
+| Apple Health (app 1.0.2+, only if the member taps Connect) | habit_logs (steps), weigh_ins | Same as steps and weigh-ins she types. Read only from Apple Health: daily step totals for the last 7 days and the latest body weight; nothing is written to Health; never used for ads |
 | iPhone push token (app 1.0.1+) | native_push_tokens | Server only (no member or staff policy). Moves to whoever signs in on that phone; removed on sign-out, when Apple says it is gone, and with the account. Sent only to Apple (APNs) with the notification title and text |
 
 ## Leads and consultation bookings (own CRM, 2026-11-27)

@@ -45,9 +45,13 @@ workflows:
       node: 20
       xcode: latest
       cocoapods: default
+      # Named on purpose: the profile was regenerated with HealthKit on 2026-11-29 and fetched into
+      # Codemagic as ck_appstore_profile_health (the old ck_appstore_profile copy is invalid).
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.chardikalafitness.app
+        provisioning_profiles:
+          - ck_appstore_profile_health
+        certificates:
+          - ck_app_store_connect
       vars:
         BUNDLE_ID: com.chardikalafitness.app
     scripts:

@@ -11,6 +11,8 @@ set_str CFBundleDisplayName "Chardikala"
 set_str NSPhotoLibraryUsageDescription "Choose photos for your progress photos and community posts. They stay private unless you share them."
 set_str NSCameraUsageDescription "Take a photo for your progress photos or a community post."
 set_bool ITSAppUsesNonExemptEncryption false
+# Apple Health (1.0.2): read steps and weight only. Apple shows this text in its Health permission sheet.
+set_str NSHealthShareUsageDescription "Chardikala reads your steps and weight from Apple Health to fill in your daily steps and weigh-ins automatically. Health data is never used for advertising."
 
 # iPhone, portrait only (keeps layouts predictable and avoids iPad review requirements).
 "$PB" -c "Delete :UISupportedInterfaceOrientations" "$PLIST" 2>/dev/null || true
@@ -25,7 +27,7 @@ set_str CFBundleShortVersionString "$VERSION"
 # iPhone only (no iPad build): TARGETED_DEVICE_FAMILY 1 = iPhone.
 PBX="apps/mobile/ios/App/App.xcodeproj/project.pbxproj"
 sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' "$PBX"
-# Native push (1.0.1): the push entitlement, and pass Apple's device token to the Capacitor plugin.
+# Native push (1.0.1) and Apple Health (1.0.2): the entitlements, and pass Apple's device token to the Capacitor plugin.
 ENT="apps/mobile/ios/App/App/App.entitlements"
 cat > "$ENT" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -34,6 +36,10 @@ cat > "$ENT" <<'PLIST'
 <dict>
 	<key>aps-environment</key>
 	<string>production</string>
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
 </dict>
 </plist>
 PLIST
