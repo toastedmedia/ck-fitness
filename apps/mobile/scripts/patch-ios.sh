@@ -13,6 +13,8 @@ set_str NSCameraUsageDescription "Take a photo for your progress photos or a com
 set_bool ITSAppUsesNonExemptEncryption false
 # Apple Health (1.0.2): read steps and weight only. Apple shows this text in its Health permission sheet.
 set_str NSHealthShareUsageDescription "Chardikala reads your steps and weight from Apple Health to fill in your daily steps and weigh-ins automatically. Health data is never used for advertising."
+# Apple requires this text too (upload error 90683), even though the app only reads.
+set_str NSHealthUpdateUsageDescription "Chardikala only reads steps and weight today. If a later update offers to save your Chardikala workouts to Apple Health, it will ask you first."
 
 # iPhone, portrait only (keeps layouts predictable and avoids iPad review requirements).
 "$PB" -c "Delete :UISupportedInterfaceOrientations" "$PLIST" 2>/dev/null || true
