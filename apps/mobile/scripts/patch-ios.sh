@@ -25,4 +25,39 @@ set_str CFBundleShortVersionString "$VERSION"
 # iPhone only (no iPad build): TARGETED_DEVICE_FAMILY 1 = iPhone.
 PBX="apps/mobile/ios/App/App.xcodeproj/project.pbxproj"
 sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' "$PBX"
+# Native push (1.0.1): the push entitlement, and pass Apple's device token to the Capacitor plugin.
+ENT="apps/mobile/ios/App/App/App.entitlements"
+cat > "$ENT" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>
+PLIST
+grep -q "CODE_SIGN_ENTITLEMENTS" "$PBX" ||
+  sed -i '' 's#INFOPLIST_FILE = App/Info.plist;#INFOPLIST_FILE = App/Info.plist; CODE_SIGN_ENTITLEMENTS = App/App.entitlements;#g' "$PBX"
+python3 - <<'PY'
+p = "apps/mobile/ios/App/App/AppDelegate.swift"
+s = open(p).read()
+if "didRegisterForRemoteNotificationsWithDeviceToken" not in s:
+    add = """
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
+}
+"""
+    i = s.rstrip().rfind("}")
+    s = s[:i] + add.lstrip("\n")
+    open(p, "w").write(s)
+    print("AppDelegate patched for push")
+PY
+
 echo "iPhone settings patched (version $VERSION)"

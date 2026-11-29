@@ -1,4 +1,4 @@
--- CK Fitness: checks that every database change (0001 to 0032; 0030 is CK Food Scan, on its own branch) is applied. Read-only, safe to run any time.
+-- CK Fitness: checks that every database change (0001 to 0038; 0030 is CK Food Scan, on its own branch) is applied. Read-only, safe to run any time.
 with need(mig, kind, tbl, col) as (values
   ('0001','table','profiles',null),('0001','table','staff_roles',null),('0001','table','app_settings',null),('0001','table','admin_audit_log',null),
   ('0002','table','onboarding_profiles',null),('0002','table','notification_preferences',null),
@@ -34,7 +34,8 @@ with need(mig, kind, tbl, col) as (values
   ('0034','column','programs','members_included'),
   ('0035','table','program_emails',null),('0035','table','program_email_log',null),
   ('0036','table','crm_contacts',null),('0036','table','bookings',null),('0036','table','booking_availability',null),
-  ('0037','column','crm_contacts','unsubscribed_at'),('0037','table','crm_automations',null),('0037','table','google_calendar_link',null)
+  ('0037','column','crm_contacts','unsubscribed_at'),('0037','table','crm_automations',null),('0037','table','google_calendar_link',null),
+  ('0038','table','native_push_tokens',null)
 ), found as (
   select n.*, case n.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=n.tbl)

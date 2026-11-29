@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NativePush } from "@/components/app/NativePush";
 import { Nav } from "@/components/app/Nav";
 import { ScrollTop } from "@/components/app/ScrollTop";
 import { TopActions } from "@/components/app/TopActions";
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-dvh pb-24 md:pb-8 md:pl-56">
       <Nav />
       <ScrollTop />
+      <NativePush />
       <main
         id="main"
         className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-6 md:max-w-2xl md:pt-10"

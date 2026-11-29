@@ -38,6 +38,8 @@ const config: CapacitorConfig = {
     },
     StatusBar: { style: "DARK", backgroundColor: "#1b1b36" },
     Keyboard: { resize: "body" },
+    // Show notifications as a banner with sound even while the app is open (1.0.1).
+    PushNotifications: { presentationOptions: ["badge", "sound", "alert"] },
   },
 };
 

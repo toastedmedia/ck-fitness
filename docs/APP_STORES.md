@@ -46,8 +46,9 @@ Bundle / package id: `com.chardikalafitness.app`. Builds run in the cloud (Codem
 ## Notes
 
 - Apple rejects bare website wrappers (guideline 4.2). The shell adds native splash, status bar, keyboard handling, an offline screen and
-  haptics/share plugins. **Native push notifications** (Apple APNs key + Firebase for Android) are the next feature to add to make the app
-  clearly more than a website; web push does not work inside the iPhone shell.
+  haptics/share plugins. **Native push notifications** are built for iPhone from 1.0.1 (`@capacitor/push-notifications`; `patch-ios.sh`
+  adds the push entitlement and the AppDelegate hooks; the server sends through Apple with `lib/apns.ts`). Android still needs
+  Firebase before it gets push. Web push does not work inside the iPhone shell.
 - Test locally on Android with Android Studio: `cd apps/mobile && npx cap sync android && npx cap open android`.
 - The iOS project is generated in the cloud build (`npx cap add ios`) so it does not need CocoaPods on this laptop.
 - Bump the version in `apps/mobile/android/app/build.gradle` (`versionName`) and the Xcode project for user-visible releases; build numbers are

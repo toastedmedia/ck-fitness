@@ -207,9 +207,7 @@ export default async function ProfilePage({
             on={prefs?.sms ?? false}
           />
           <Toggle name="push" label="Push notifications" on={prefs?.push ?? false} />
-          {process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ? (
-            <PushButton publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
-          ) : null}
+          <PushButton publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY} />
           <div className="mt-2 grid grid-cols-2 gap-2">
             <label className="text-xs font-bold text-brand">
               Quiet from

@@ -2201,3 +2201,40 @@ describe("leads email, automations and Google link (0037)", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("native push tokens (0038)", () => {
+  const M = "00000000-0000-0000-0000-000000000f38";
+  const T = "ab".repeat(32);
+  beforeAll(async () => {
+    await addUser(db, M);
+    await db.query(
+      "insert into public.native_push_tokens (token, user_id) values ($1, $2)",
+      [T, M],
+    );
+  });
+  it("keeps phone tokens server only, even from their owner", async () => {
+    await asUser(db, M, async () => {
+      expect(
+        (await db.query("select * from public.native_push_tokens")).rows,
+      ).toHaveLength(0);
+      await expect(
+        db.query(
+          "insert into public.native_push_tokens (token, user_id) values ($1, $2)",
+          ["cd".repeat(32), M],
+        ),
+      ).rejects.toThrow();
+    });
+  });
+  it("rejects junk tokens and removes tokens with the account", async () => {
+    await expect(
+      db.query(
+        "insert into public.native_push_tokens (token, user_id) values ('x', $1)",
+        [M],
+      ),
+    ).rejects.toThrow();
+    await db.query("delete from auth.users where id = $1", [M]);
+    expect((await db.query("select * from public.native_push_tokens")).rows).toHaveLength(
+      0,
+    );
+  });
+});

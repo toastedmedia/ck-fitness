@@ -63,8 +63,9 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Notifications centre, support requests with staff replies, Profile (details, units, who-can-see-your-records explanation, notification switches, data download, delete account)
 - ✅ Forms remember what was typed after an error (passwords and files excepted); a thin gold loading line when tapping links and forms
 - ✅ Real Privacy Policy (updated 2026-10-17: names who sees records, OpenAI) and Terms; billing section hidden inside the store app
-- 🔌 **iPhone app** (Capacitor shell, "Chardikala Fitness", free, adults 18+): **iOS 1.0 (build 7) resubmitted on 2026-11-20 after Apple's 2.1(a) request; expedited review accepted; Waiting for Review; release is manual.** Community was taken out of this version. It loads the live site, so website changes appear instantly; fixed navy bars behind the clock and home indicator; flame icon. Android is built and waiting on a Google Play account
-- 🔌 Web push notifications (switches on when the three VAPID variables are in Vercel; per-device button in Profile). ⏳ Native iPhone push (next, ships as 1.0.1, together with email links opening the app)
+- 🔌 **iPhone app** (Capacitor shell, "Chardikala Fitness", free, adults 18+): **iOS 1.0 (build 7) approved by Apple and RELEASED on the App Store on 2026-11-29** (https://apps.apple.com/app/chardikala-fitness/id6822478487, 150 countries, EU excluded). Version 1.0.1 (native push) is next. Community was taken out of this version. It loads the live site, so website changes appear instantly; fixed navy bars behind the clock and home indicator; flame icon. Android is built and waiting on a Google Play account
+- 🔌 Web push notifications (switches on when the three VAPID variables are in Vercel; per-device button in Profile).
+- 🧪 **Native iPhone push (app 1.0.1, built 2026-11-29):** after sign-in the app asks Apple's "Allow notifications?" once; every in-app notification (check-in reminders, coach messages, support replies, meal plans, nudges) also arrives on the phone, tapping one opens its page; Profile shows the phone's state; signing out stops them on that phone. Needs `APNS_KEY` + `APNS_KEY_ID` in Vercel and SQL 0038; ships to members after Apple reviews 1.0.1
 
 ## Automatic messages and reminders (members)
 
@@ -122,7 +123,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 ## Next (me)
 
 - ⏳ The $10/day consultation ad campaign (after booking is switched on), SMS/WhatsApp steps in lead automations, email open/click stats
-- ⏳ Paid membership again when the owners decide (website and/or In-App Purchase; Apple answers must be updated first), native push for the iPhone app and universal links (1.0.1, needs the Apple push key), in-app camera for meal photos, barcode scanning, Apple Health, logged-in automated tests, week description and image in the builder, Progress-page nutrition charts, Android once Google Play is set up
+- ⏳ Paid membership again when the owners decide (website and/or In-App Purchase; Apple answers must be updated first), universal links (email links opening the app), in-app camera for meal photos, barcode scanning, Apple Health, logged-in automated tests, week description and image in the builder, Progress-page nutrition charts, Android once Google Play is set up
 
 ## Still to do before launch (owners)
 

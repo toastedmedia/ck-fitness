@@ -1,5 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import {
+  nativePushState,
+  setUpNativePush,
+  type NativePushState,
+} from "@/lib/native-push";
 
 const toKey = (b64: string) => {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
@@ -9,8 +14,58 @@ const toKey = (b64: string) => {
 
 type State = "loading" | "unsupported" | "blocked" | "off" | "on";
 
-/** Switches push notifications on or off for this device only. */
-export function PushButton({ publicKey }: { publicKey: string }) {
+/** Push for this phone inside the iPhone app (Apple's own permission, managed in iPhone Settings). */
+function NativePushBox({ initial }: { initial: Exclude<NativePushState, "web"> }) {
+  const [state, setState] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const note =
+    state === "old-app"
+      ? "Notifications on this phone come with the next app update. Keep the app updated from the App Store."
+      : state === "blocked"
+        ? "Notifications are off for this app. Turn them on in iPhone Settings > Chardikala > Notifications."
+        : state === "on"
+          ? "Notifications are on for this phone. To pause them, switch off Push notifications above."
+          : "Get reminders and replies on this phone, even when the app is closed.";
+  return (
+    <div className="mt-1 rounded-2xl border-2 border-line p-3">
+      <p className="text-xs text-muted" aria-live="polite">
+        {note}
+      </p>
+      {state === "prompt" ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const next = await setUpNativePush(true).catch(() => state);
+            setState(next === "web" ? state : next);
+            setBusy(false);
+          }}
+          className="mt-2 min-h-11 rounded-button border-2 border-line px-4 text-xs font-bold text-brand disabled:opacity-60"
+        >
+          Turn on for this phone
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Switches push notifications on or off for this device only (website or iPhone app). */
+export function PushButton({ publicKey }: { publicKey?: string }) {
+  const [native, setNative] = useState<NativePushState | null>(null);
+  useEffect(() => {
+    void nativePushState()
+      .catch(() => "web" as const)
+      .then(setNative);
+  }, []);
+  if (native === null) return null;
+  if (native !== "web") return <NativePushBox initial={native} />;
+  if (!publicKey) return null;
+  return <WebPushBox publicKey={publicKey} />;
+}
+
+/** Browser push (service worker). */
+function WebPushBox({ publicKey }: { publicKey: string }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");

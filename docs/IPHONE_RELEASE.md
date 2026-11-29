@@ -16,6 +16,18 @@ Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices o
 6. Install the build with **TestFlight** on your phone and walk through `docs/QA_CHECKLIST.md`.
 7. Fill in the App Store page (copy below), upload screenshots, pick the build, **Submit for Review**.
 
+## Native push (version 1.0.1 and later)
+
+1. Apple Developer -> Keys: use the APNs key (Key ID `74T4RJT33F`, "Apple Push Notifications service", Sandbox & Production,
+   team scoped) if its `.p8` file was kept, otherwise create a new key with **Apple Push Notifications service (APNs)** ticked and
+   download the `.p8` (only once; keep it in the password manager).
+2. Vercel -> ck-fitness -> Settings -> Environment Variables (Production, Sensitive): `APNS_KEY` = the whole text of the `.p8`
+   file (including the BEGIN and END lines), `APNS_KEY_ID` = the Key ID. Redeploy.
+3. Run SQL `supabase/migrations/20261129000038_native_push.sql` (table `native_push_tokens`).
+4. Build in Codemagic (the push entitlement is added by `patch-ios.sh`; the App Store profile must include Push, which it does
+   because Push was ticked on the App ID). TestFlight and App Store builds use Apple's production push service.
+5. Test: install from TestFlight, sign in, tap Allow, then send yourself a coach message (Admin -> member -> Send message).
+
 ## Before you submit
 
 - [ ] Review account: create `appreview@chardikalafitness.com` (Admin, Users, Add member, give it a paid training) with a password you
