@@ -329,6 +329,8 @@ export default async function HomePage({
         initial={(name[0] ?? "?").toUpperCase()}
       />
 
+      <AppleHealthPreview placement="top" />
+
       {earned ? <NextMilestone text={null} earned={earned} /> : null}
 
       {sp.error === "weight" ? (
@@ -452,7 +454,7 @@ export default async function HomePage({
         </Link>
       ) : null}
 
-      <AppleHealthPreview />
+      <AppleHealthPreview placement="bottom" />
     </>
   );
 }

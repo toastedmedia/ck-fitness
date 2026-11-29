@@ -29,6 +29,7 @@ type Loaded = { health: HealthPlugin };
 
 const CONNECTED = "ck-health-connected";
 const LAST_SYNC = "ck-health-last-sync";
+const ASKED = "ck-health-asked";
 const MIN_GAP_MS = 10 * 60_000;
 
 let loading: Promise<Loaded | null> | null = null;
@@ -106,4 +107,13 @@ export async function connectHealth(): Promise<HealthSyncResult | null> {
 export function disconnectHealth(): void {
   store(CONNECTED, null);
   store(LAST_SYNC, null);
+}
+
+/** True once this phone has seen the "Connect Apple Health?" popup (shown once, like Apple's own prompts). */
+export function healthAsked(): boolean {
+  return Boolean(store(ASKED));
+}
+
+export function markHealthAsked(): void {
+  store(ASKED, "1");
 }

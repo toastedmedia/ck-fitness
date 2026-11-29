@@ -120,7 +120,7 @@ export default async function DevHome({
           streak={3}
         />
         <NextMilestone text={milestone?.text ?? null} earned={null} />
-        <AppleHealthPreview />
+        <AppleHealthPreview placement="bottom" />
       </main>
     </div>
   );
