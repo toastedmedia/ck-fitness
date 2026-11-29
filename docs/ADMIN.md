@@ -92,9 +92,12 @@ test to yourself, then send.
 ## Leads and consultation calendar (our own CRM)
 
 **Admin -> Leads** is the pipeline: every person who booked a consultation or contacted us, in columns New lead, Contacted,
-Consult booked, Consult done, Client and Lost. On the phone, swipe sideways between columns. Change a stage with the dropdown
-on the card (it saves at once). Tap a name for the contact page: Call, WhatsApp, Email, Book a consult, tags (type a new tag
-name to create it), follow-ups with a due date, and notes (pick Note, Call, WhatsApp, Email or Met in person first). Add people
+Consult booked, Consult done, Client and Lost. On the phone, swipe sideways between columns. Drag a card to another column to
+change its stage (it saves at once). Click a name to open the lead in a popup over the board (Escape or Close returns to the
+board): Call, WhatsApp, Email, stage, notes (pick Note, Call, WhatsApp, Email or Met in person first), follow-ups with a due
+date, tags (type a new tag name to create it), details, and **Book a consultation** right there: pick a day (free times,
+existing bookings and blocked time are shown), tap a time or choose "Another time", then Book. On a phone, open the lead and
+use Stage instead of dragging. Add people
 from Instagram, WhatsApp or walk-ins with **+ Add contact**.
 
 **Admin -> Calendar** lists the consultations by day. Use Done or No-show after the call, Move to change the time (they get

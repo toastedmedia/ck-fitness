@@ -20,10 +20,12 @@ import {
   aInput,
   td,
 } from "@/components/admin/ui";
-import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
+import { LeadBoard, type BoardCard } from "@/components/admin/LeadBoard";
+import { LeadModal } from "@/components/admin/LeadModal";
 import { requireStaff } from "@/lib/admin";
 import { CRM_ROLES, contactName, readAll, type ContactRow } from "@/lib/leads";
-import { bulkLeads, changeStage, createContact } from "./actions";
+import { bulkLeads, createContact } from "./actions";
+import { LeadDetail } from "./LeadDetail";
 
 export const metadata: Metadata = { title: "Leads" };
 
@@ -62,6 +64,10 @@ export default async function LeadsPage({
     add?: string;
     page?: string;
     bulk?: string;
+    lead?: string;
+    saved?: string;
+    booked?: string;
+    book_error?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -142,80 +148,20 @@ export default async function LeadsPage({
     }).filter(([, v]) => v),
   ).toString()}`;
 
-  const card = (c: ContactRow) => (
-    <li key={c.id} className="rounded-card border border-line bg-surface p-3 shadow-sm">
-      <Link
-        href={`/admin/leads/${c.id}`}
-        className="block font-bold text-brand underline-offset-2 hover:underline"
-      >
-        {contactName(c)}
-      </Link>
-      <p className="mt-0.5 text-xs text-muted">
-        {sourceLabel(c.source)} · {ago(c.last_activity_at)}
-      </p>
-      {nextConsult.has(c.id) ? (
-        <p className="mt-1 text-xs font-bold text-success">
-          Consult {shortDay(nextConsult.get(c.id)!)}, {timeLabel(nextConsult.get(c.id)!)}
-        </p>
-      ) : null}
-      {tasksDue.get(c.id) ? (
-        <p className="mt-1 text-xs font-bold text-danger">Follow-up due</p>
-      ) : null}
-      {(tagsOf.get(c.id) ?? []).length ? (
-        <p className="mt-1.5 flex flex-wrap gap-1">
-          {(tagsOf.get(c.id) ?? []).map((t) => (
-            <span
-              key={t}
-              className="rounded-full bg-page px-2 py-0.5 text-[11px] font-semibold text-brand"
-            >
-              {t}
-            </span>
-          ))}
-        </p>
-      ) : null}
-      <div className="mt-2 flex items-center gap-1.5">
-        {c.phone ? (
-          <>
-            <a
-              href={`tel:${c.phone}`}
-              className="inline-flex min-h-9 items-center rounded-button border-2 border-line px-2.5 text-xs font-bold text-brand"
-            >
-              Call
-            </a>
-            <a
-              href={`https://wa.me/${digits(c.phone)}`}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex min-h-9 items-center rounded-button border-2 border-line px-2.5 text-xs font-bold text-brand"
-            >
-              WhatsApp
-            </a>
-          </>
-        ) : null}
-        <form action={changeStage.bind(null, c.id)} className="ml-auto">
-          <input type="hidden" name="back" value={here} />
-          <label className="sr-only" htmlFor={`st-${c.id}`}>
-            Stage for {contactName(c)}
-          </label>
-          <AutoSubmitSelect
-            id={`st-${c.id}`}
-            name="stage"
-            defaultValue={c.stage}
-            className="min-h-9 max-w-[9.5rem] rounded-lg border-2 border-line bg-surface px-1.5 text-xs font-semibold"
-          >
-            {CRM_STAGES.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </AutoSubmitSelect>
-          <noscript>
-            <button className="ml-1 text-xs font-bold underline">Save</button>
-          </noscript>
-        </form>
-      </div>
-    </li>
-  );
+  const leadHref = `${here}&lead=`;
+  const openLead = /^[0-9a-f-]{36}$/.test(sp.lead ?? "") ? sp.lead! : null;
+  const cards: BoardCard[] = list.map((c) => ({
+    id: c.id,
+    name: contactName(c),
+    meta: `${sourceLabel(c.source)} · ${ago(c.last_activity_at)}`,
+    stage: c.stage,
+    phone: c.phone,
+    tags: tagsOf.get(c.id) ?? [],
+    consult: nextConsult.has(c.id)
+      ? `${shortDay(nextConsult.get(c.id)!)}, ${timeLabel(nextConsult.get(c.id)!)}`
+      : null,
+    followUpDue: Boolean(tasksDue.get(c.id)),
+  }));
 
   return (
     <>
@@ -259,7 +205,9 @@ export default async function LeadsPage({
       </H1>
       <p className="text-sm text-muted">
         Everyone who booked a consultation or messaged us, and where they are. Website
-        bookings land here on their own. Change a stage with the dropdown on each card.
+        bookings land here on their own. Drag a card to another column to change its
+        stage, or click a name to open the lead (notes, follow-ups, booking) without
+        leaving this page.
       </p>
       {error ? (
         <Flash bad>Leads are not ready yet. Run the latest database update (0036).</Flash>
@@ -276,7 +224,7 @@ export default async function LeadsPage({
           </Link>
         </p>
       ) : null}
-      {sp.error ? (
+      {sp.error && !openLead ? (
         <Flash bad>
           {sp.error === "email"
             ? "That email address does not look right."
@@ -377,38 +325,11 @@ export default async function LeadsPage({
       </div>
 
       {view === "board" ? (
-        <div className="-mx-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
-          <div className="flex snap-x snap-mandatory gap-3">
-            {CRM_STAGES.map((s) => {
-              const col = list.filter((c) => c.stage === s.key);
-              return (
-                <section
-                  key={s.key}
-                  className="w-[82vw] max-w-[300px] shrink-0 snap-start rounded-card bg-page p-2 sm:w-[270px]"
-                  aria-label={s.label}
-                >
-                  <h2 className="flex items-center justify-between px-1 pb-2 text-sm font-bold text-brand">
-                    {s.label}
-                    <span className="rounded-full bg-surface px-2 text-xs text-muted">
-                      {col.length}
-                    </span>
-                  </h2>
-                  <ul className="grid gap-2">
-                    {col.slice(0, 100).map(card)}
-                    {col.length > 100 ? (
-                      <li className="px-1 text-xs text-muted">
-                        +{col.length - 100} more. Use search or the List view.
-                      </li>
-                    ) : null}
-                    {!col.length ? (
-                      <li className="px-1 py-3 text-xs text-muted">No one here yet.</li>
-                    ) : null}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
-        </div>
+        <LeadBoard
+          stages={CRM_STAGES.map((st) => ({ key: st.key, label: st.label }))}
+          cards={cards}
+          leadHref={leadHref}
+        />
       ) : (
         <Panel>
           <form action={bulkLeads} className="grid gap-3">
@@ -489,7 +410,8 @@ export default async function LeadsPage({
                   </td>
                   <td className={td}>
                     <Link
-                      href={`/admin/leads/${c.id}`}
+                      href={`${leadHref}${c.id}`}
+                      scroll={false}
                       className="font-bold text-brand underline"
                     >
                       {contactName(c)}
@@ -631,6 +553,23 @@ export default async function LeadsPage({
           </div>
         </form>
       </Panel>
+
+      {openLead ? (
+        <LeadModal closeHref={here}>
+          <LeadDetail
+            id={openLead}
+            base={`${leadHref}${openLead}`}
+            close={here}
+            sp={{
+              saved: sp.saved,
+              error: sp.error,
+              booked: sp.booked,
+              book_error: sp.book_error,
+            }}
+            inModal
+          />
+        </LeadModal>
+      ) : null}
     </>
   );
 }

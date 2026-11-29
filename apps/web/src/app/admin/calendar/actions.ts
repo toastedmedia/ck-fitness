@@ -29,9 +29,14 @@ async function booking(db: Awaited<ReturnType<typeof staff>>["db"], id: string) 
 
 export async function staffBook(formData: FormData): Promise<void> {
   const { db, user, supabase } = await staff();
+  // Booking from a lead's popup or page returns there instead of the calendar.
+  const backTo = str(formData, "back", 600);
+  const fromLead = /^\/admin\/leads(\/|\?)/.test(backTo);
+  const leadQ = (q: string) => `${backTo}${backTo.includes("?") ? "&" : "?"}${q}`;
   const day = str(formData, "day", 10);
   const time = str(formData, "time", 5);
-  if (!DAY.test(day) || !isTime(time)) redirect("/admin/calendar?error=time#book");
+  if (!DAY.test(day) || !isTime(time))
+    redirect(fromLead ? leadQ("book_error=time") : "/admin/calendar?error=time#book");
   let first = str(formData, "first_name", 80);
   let last = str(formData, "last_name", 80);
   let email = cleanEmail(str(formData, "email", 200));
@@ -51,7 +56,11 @@ export async function staffBook(formData: FormData): Promise<void> {
     }
   }
   if (!email)
-    redirect(`/admin/calendar?error=email${contactId ? `&book=${contactId}` : ""}#book`);
+    redirect(
+      fromLead
+        ? leadQ("book_error=email")
+        : `/admin/calendar?error=email${contactId ? `&book=${contactId}` : ""}#book`,
+    );
   const r = await createBooking(db, {
     start: zonedTime(day, time, BOOKING_TZ).toISOString(),
     first_name: first,
@@ -64,9 +73,14 @@ export async function staffBook(formData: FormData): Promise<void> {
     byStaff: user.id,
     silent: formData.get("email_her") !== "on",
   });
-  if (!r.ok) redirect(`/admin/calendar?error=${r.reason}#book`);
+  if (!r.ok)
+    redirect(
+      fromLead
+        ? leadQ(`book_error=${r.reason}`)
+        : `/admin/calendar?error=${r.reason}#book`,
+    );
   await audit(supabase, user.id, "booking.create", r.booking.id);
-  redirect(`/admin/calendar?saved=booked&day=${day}`);
+  redirect(fromLead ? leadQ("booked=1") : `/admin/calendar?saved=booked&day=${day}`);
 }
 
 export async function setBookingStatus(

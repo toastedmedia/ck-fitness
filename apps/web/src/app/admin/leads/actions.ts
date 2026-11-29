@@ -28,9 +28,14 @@ const str = (f: FormData, k: string, max = 500) =>
     .trim()
     .slice(0, max);
 const back = (f: FormData, fallback: string) => {
-  const b = str(f, "back", 300);
+  const b = str(f, "back", 600);
   return /^\/admin\/(leads|calendar)(\/|\?|$)/.test(b) ? b : fallback;
 };
+/** Adds a query flag to an address that may already have a query. */
+const withQ = (url: string, q: string) => `${url}${url.includes("?") ? "&" : "?"}${q}`;
+/** Where a lead action returns: the popup on the Leads board, or the full lead page. */
+const leadBack = (f: FormData | undefined, id: string) =>
+  f ? back(f, `/admin/leads/${id}`) : `/admin/leads/${id}`;
 
 export async function createContact(formData: FormData): Promise<void> {
   const { db, user, supabase } = await staff();
@@ -77,14 +82,14 @@ export async function createContact(formData: FormData): Promise<void> {
       .eq("id", c.id);
   }
   await audit(supabase, user.id, "crm.contact_create", c.id);
-  redirect(`/admin/leads/${c.id}?saved=1`);
+  redirect(`/admin/leads?lead=${c.id}&saved=1`);
 }
 
 export async function updateContact(id: string, formData: FormData): Promise<void> {
   const { db, user } = await staff();
   const rawEmail = str(formData, "email", 200);
   const email = rawEmail ? cleanEmail(rawEmail) : null;
-  if (rawEmail && !email) redirect(`/admin/leads/${id}?error=email`);
+  if (rawEmail && !email) redirect(withQ(leadBack(formData, id), "error=email"));
   const source = str(formData, "source", 40);
   const { error } = await db
     .from("crm_contacts")
@@ -100,9 +105,14 @@ export async function updateContact(id: string, formData: FormData): Promise<voi
     })
     .eq("id", id);
   if (error)
-    redirect(`/admin/leads/${id}?error=${error.code === "23505" ? "duplicate" : "save"}`);
+    redirect(
+      withQ(
+        leadBack(formData, id),
+        `error=${error.code === "23505" ? "duplicate" : "save"}`,
+      ),
+    );
   await logActivity(db, id, "edit", "Details updated", user.id);
-  redirect(`/admin/leads/${id}?saved=1`);
+  redirect(withQ(leadBack(formData, id), "saved=1"));
 }
 
 export async function changeStage(id: string, formData: FormData): Promise<void> {
@@ -123,13 +133,17 @@ export async function addContactTag(id: string, formData: FormData): Promise<voi
         { contact_id: id, tag_id: tagId },
         { onConflict: "contact_id,tag_id", ignoreDuplicates: true },
       );
-  redirect(`/admin/leads/${id}`);
+  redirect(leadBack(formData, id));
 }
 
-export async function removeContactTag(id: string, tagId: string): Promise<void> {
+export async function removeContactTag(
+  id: string,
+  tagId: string,
+  formData?: FormData,
+): Promise<void> {
   const { db } = await staff();
   await untagContacts(db, tagId, [id]);
-  redirect(`/admin/leads/${id}`);
+  redirect(leadBack(formData, id));
 }
 
 export async function addActivity(id: string, formData: FormData): Promise<void> {
@@ -153,13 +167,17 @@ export async function addActivity(id: string, formData: FormData): Promise<void>
       .maybeSingle();
     if (data?.stage === "new") await setStage(db, id, "contacted", user.id);
   }
-  redirect(`/admin/leads/${id}`);
+  redirect(leadBack(formData, id));
 }
 
-export async function deleteActivity(id: string, activityId: string): Promise<void> {
+export async function deleteActivity(
+  id: string,
+  activityId: string,
+  formData?: FormData,
+): Promise<void> {
   const { db } = await staff();
   await db.from("crm_activities").delete().eq("id", activityId).eq("contact_id", id);
-  redirect(`/admin/leads/${id}`);
+  redirect(leadBack(formData, id));
 }
 
 export async function addTask(id: string, formData: FormData): Promise<void> {
@@ -174,7 +192,7 @@ export async function addTask(id: string, formData: FormData): Promise<void> {
       created_by: user.id,
       assigned_to: user.id,
     });
-  redirect(`/admin/leads/${id}`);
+  redirect(leadBack(formData, id));
 }
 
 export async function toggleTask(
@@ -188,16 +206,19 @@ export async function toggleTask(
     .from("crm_tasks")
     .update({ done_at: done ? new Date().toISOString() : null })
     .eq("id", taskId);
-  redirect(formData ? back(formData, `/admin/leads/${id}`) : `/admin/leads/${id}`);
+  redirect(leadBack(formData, id));
 }
 
 export async function deleteContact(id: string, formData: FormData): Promise<void> {
   const { db, user, supabase } = await staff();
   if (str(formData, "confirm", 10) !== "DELETE")
-    redirect(`/admin/leads/${id}?error=confirm`);
+    redirect(withQ(leadBack(formData, id), "error=confirm"));
   await db.from("crm_contacts").delete().eq("id", id);
   await audit(supabase, user.id, "crm.contact_delete", id);
-  redirect("/admin/leads?deleted=1");
+  const close = str(formData, "close", 600);
+  redirect(
+    withQ(/^\/admin\/leads(\?|$)/.test(close) ? close : "/admin/leads", "deleted=1"),
+  );
 }
 
 /** Leads list: add or remove a tag, or move a stage, for the ticked people or everyone in the filter. */
@@ -278,10 +299,14 @@ export async function setEmailPermission(id: string, formData: FormData): Promis
       : `Email permission recorded: ${String(patch.consent_note)}`,
     user.id,
   );
-  redirect(`/admin/leads/${id}?saved=1`);
+  redirect(withQ(leadBack(formData, id), "saved=1"));
 }
 
-export async function stopAutomationRun(id: string, automationId: string): Promise<void> {
+export async function stopAutomationRun(
+  id: string,
+  automationId: string,
+  formData?: FormData,
+): Promise<void> {
   const { db } = await staff();
   await db
     .from("crm_automation_runs")
@@ -292,5 +317,14 @@ export async function stopAutomationRun(id: string, automationId: string): Promi
     })
     .eq("contact_id", id)
     .eq("automation_id", automationId);
-  redirect(`/admin/leads/${id}`);
+  redirect(leadBack(formData, id));
+}
+
+/** Drag and drop on the Leads board: move one lead to another stage without leaving the page. */
+export async function moveLead(id: string, stage: string): Promise<{ ok: boolean }> {
+  const { db, user } = await staff();
+  if (!/^[0-9a-f-]{36}$/.test(id) || !isStage(stage)) return { ok: false };
+  await setStage(db, id, stage, user.id);
+  revalidatePath("/admin/leads");
+  return { ok: true };
 }
