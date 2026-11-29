@@ -18,9 +18,9 @@ Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices o
 
 ## Native push (version 1.0.1 and later)
 
-1. Apple Developer -> Keys: use the APNs key (Key ID `74T4RJT33F`, "Apple Push Notifications service", Sandbox & Production,
-   team scoped) if its `.p8` file was kept, otherwise create a new key with **Apple Push Notifications service (APNs)** ticked and
-   download the `.p8` (only once; keep it in the password manager).
+1. Apple Developer -> Keys: the key in use is **CK Fitness Push** (Key ID `WSX45AQZQM`, Production, topic specific to
+   `com.chardikalafitness.app`, created 2026-11-29). The team already has the maximum two team-scoped Sandbox & Production keys,
+   so a replacement must also be Production + Topic Specific. The `.p8` can be downloaded only once: keep it in the password manager.
 2. Vercel -> ck-fitness -> Settings -> Environment Variables (Production, Sensitive): `APNS_KEY` = the whole text of the `.p8`
    file (including the BEGIN and END lines), `APNS_KEY_ID` = the Key ID. Redeploy.
 3. Run SQL `supabase/migrations/20261129000038_native_push.sql` (table `native_push_tokens`).
