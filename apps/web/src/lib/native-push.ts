@@ -4,22 +4,27 @@
  * Native push inside the iPhone app (1.0.1 and later, which include the Capacitor push plugin).
  * The 1.0 app and every browser report "unavailable" here, so this is safe to ship to the website
  * before the new app build is live.
+ *
+ * IMPORTANT: a Capacitor plugin is a Proxy that answers every property, including "then". Never return
+ * it from an async function or await it directly: the promise would treat it as a thenable and wait
+ * forever (that froze 1.0.1 (11) with no permission popup). It only ever travels inside `{ push }`.
  */
 
 export type NativePushState = "web" | "old-app" | "prompt" | "on" | "blocked";
 
 type Plugin = (typeof import("@capacitor/push-notifications"))["PushNotifications"];
+type Loaded = { push: Plugin };
 
-let plugin: Promise<Plugin | null> | null = null;
+let loading: Promise<Loaded | null> | null = null;
 let listening = false;
 
 function inApp(): boolean {
   return typeof navigator !== "undefined" && navigator.userAgent.includes("CKFitnessApp");
 }
 
-async function load(): Promise<Plugin | null> {
-  if (!plugin)
-    plugin = (async () => {
+function load(): Promise<Loaded | null> {
+  if (!loading)
+    loading = (async (): Promise<Loaded | null> => {
       if (!inApp()) return null;
       const { Capacitor } = await import("@capacitor/core");
       if (
@@ -27,23 +32,25 @@ async function load(): Promise<Plugin | null> {
         !Capacitor.isPluginAvailable("PushNotifications")
       )
         return null;
-      return (await import("@capacitor/push-notifications")).PushNotifications;
+      const mod = await import("@capacitor/push-notifications");
+      return { push: mod.PushNotifications };
     })().catch(() => null);
-  return plugin;
+  return loading;
 }
 
 /** Where this device stands: a browser, the old 1.0 app, or the new app's permission state. */
 export async function nativePushState(): Promise<NativePushState> {
   if (!inApp()) return "web";
-  const p = await load();
-  if (!p) return "old-app";
-  const { receive } = await p.checkPermissions();
+  const loaded = await load();
+  if (!loaded) return "old-app";
+  const { receive } = await loaded.push.checkPermissions();
   return receive === "granted" ? "on" : receive === "denied" ? "blocked" : "prompt";
 }
 
-async function listen(p: Plugin) {
+async function listen(loaded: Loaded) {
   if (listening) return;
   listening = true;
+  const p = loaded.push;
   await p.addListener("registration", ({ value }) => {
     void fetch("/api/push/native", {
       method: "POST",
@@ -67,9 +74,10 @@ async function listen(p: Plugin) {
  * true) shows Apple's one-time "Allow notifications?" question. Returns the new state.
  */
 export async function setUpNativePush(ask: boolean): Promise<NativePushState> {
-  const p = await load();
-  if (!p) return inApp() ? "old-app" : "web";
-  await listen(p);
+  const loaded = await load();
+  if (!loaded) return inApp() ? "old-app" : "web";
+  await listen(loaded);
+  const p = loaded.push;
   let { receive } = await p.checkPermissions();
   if (receive !== "granted" && receive !== "denied" && ask)
     receive = (await p.requestPermissions()).receive;
