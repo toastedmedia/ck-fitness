@@ -61,19 +61,22 @@ export function renderCampaign(
   const name = (data.name ?? "").trim() || "there";
   const url = c.ctaLabel.trim() ? safeCtaUrl(c.ctaUrl, opts.siteUrl) : null;
   const blocks = campaignBlocks(c.body);
-  const body = blocks
-    .map((b) =>
-      b.type === "p"
-        ? `<p style="margin:0 0 16px">${esc(fill(b.text, name))}</p>`
-        : `<ul style="margin:0 0 16px;padding-left:20px">${b.items.map((i) => `<li style="margin:0 0 6px">${esc(fill(i, name))}</li>`).join("")}</ul>`,
-    )
-    .join("");
-  const img =
-    c.imageUrl && /^https:\/\//.test(c.imageUrl)
-      ? `<tr><td><img src="${esc(c.imageUrl)}" alt="" width="480" style="display:block;width:100%;height:auto;border:0" /></td></tr>`
-      : "";
+  const parts = blocks.map((b) =>
+    b.type === "p"
+      ? `<p style="margin:0 0 16px">${esc(fill(b.text, name))}</p>`
+      : `<ul style="margin:0 0 16px;padding-left:20px">${b.items.map((i) => `<li style="margin:0 0 6px">${esc(fill(i, name))}</li>`).join("")}</ul>`,
+  );
+  // The picture sits in the middle of the email (after the greeting and first lines), smaller than
+  // the card and with curved corners. "blob:" is the editor's preview of a file not saved yet.
+  if (c.imageUrl && /^(https:\/\/|blob:)/.test(c.imageUrl))
+    parts.splice(
+      Math.min(2, parts.length),
+      0,
+      `<p style="margin:4px 0 20px;text-align:center"><img src="${esc(c.imageUrl)}" alt="" width="360" style="display:inline-block;width:100%;max-width:360px;height:auto;border:0;border-radius:18px" /></p>`,
+    );
+  const body = parts.join("");
   const cta = url
-    ? `<p style="margin:0 0 20px"><a href="${esc(url)}" style="display:inline-block;background:#c8a84b;color:#1b1b36;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px">${esc(c.ctaLabel.trim())}</a></p>`
+    ? `<p style="margin:0 0 20px;text-align:center"><a href="${esc(url)}" style="display:inline-block;background:#c8a84b;color:#1b1b36;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px">${esc(c.ctaLabel.trim())}</a></p>`
     : "";
   const reason =
     opts.reason ?? "You are getting this because you chose to receive offers and news.";
@@ -90,7 +93,6 @@ export function renderCampaign(
 <div style="background:#f3f4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden">
 <tr><td style="background:#1b1b36;padding:20px 24px"><div style="color:#c8a84b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">Chardikala Fitness &amp; Performance</div><div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:4px">Chardikala Fitness</div></td></tr>
-${img}
 <tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55">${c.heading.trim() ? `<h1 style="margin:0 0 12px;font-size:20px">${esc(fill(c.heading, name))}</h1>` : ""}${body}${cta}</td></tr>
 <tr><td style="padding:0 24px 8px">${WHATSAPP_BUTTON}</td></tr>
 <tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">${esc(sender)} Questions? Reply to this email.${unsub}</td></tr>

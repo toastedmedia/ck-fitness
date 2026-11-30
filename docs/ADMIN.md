@@ -195,10 +195,11 @@ automation to stop them.
 
 ### Pictures and GIFs in emails (needs SQL 0040)
 
-Create or edit an email -> **Picture or GIF** (up to 2 MB) -> Save -> send yourself a test. It shows above the words, so
-the message can be short. Ready-made GIFs from CK training clips are in `~/Downloads/Edited Videos` ("CK Fitness - Email
-GIF - ..."): Welcome to the App, New Meal Plans, New Training, CK Membership, Weekly Motivation, Free Consultation, We Miss
-You. To rebuild or change them: `marketing/email-gifs/make.py`. Outlook for Windows may show only the first frame.
+Create or edit an email -> **Picture or GIF** (up to 2 MB) -> Save -> send yourself a test. It shows **after the first two paragraphs**,
+centred, with curved corners. Ready-made workout GIFs (Winter Challenge demos, one exercise each) are in
+`~/Downloads/Edited Videos` ("CK Fitness - Email GIF - Workout - ..."): Squat to Press, Reverse Lunge, Romanian Deadlift,
+Bent-Over Row, Step-Ups. To rebuild or add exercises: `marketing/email-gifs/make.py`. Outlook for Windows may show only the
+first frame and square corners on your own uploads.
 
 ### Google Calendar (two-way)
 

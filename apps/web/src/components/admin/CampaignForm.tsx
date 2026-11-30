@@ -234,7 +234,7 @@ export function CampaignForm({
             className={`${aInput} py-2`}
           />
         </Field>
-        <Field label="Picture or GIF (optional, JPG/PNG/WebP/GIF up to 2 MB). It shows above your words.">
+        <Field label="Picture or GIF (optional, JPG/PNG/WebP/GIF up to 2 MB). It shows after your first two paragraphs.">
           <input
             type="file"
             name="image"
