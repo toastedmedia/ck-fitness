@@ -182,7 +182,8 @@ work): Resend -> Webhooks -> Add -> address `https://app.chardikalafitness.com/a
 | Day 14            | Questions? Free consultation            | email 3                                     | Not a CK member                                 |
 | Any time          | CK Membership for free app members      | Emails -> "Membership for free app members" | Free members who turned on Offers and news      |
 
-1. Import the leads (Admin -> Leads -> Import CSV) and record their permission; tag 30 trusted people **Test group**.
+1. Leads: Go High Level list imported 2026-11-30. Mark anyone who unsubscribed there (open the lead -> email permission ->
+   Unsubscribe), then tag 30 trusted people **Test group**. For the full send leave out **lost** and **Check email**.
 2. Open Automations -> Launch follow-up, read the three emails, send each to yourself, tick **On**, save.
 3. Open "Launch 1 (test group)", send a test to yourself, then Send. Follow-ups start for each person when Email 1
    reaches them (the campaign's **Follow-up emails** box). A person goes through a series once.
