@@ -10,7 +10,62 @@ export interface Campaign {
   ctaLabel: string;
   ctaUrl: string;
 }
-export type Block = { type: "p"; text: string } | { type: "ul"; items: string[] };
+export type Block =
+  | { type: "p"; text: string }
+  | { type: "ul"; items: string[] }
+  | { type: "h"; text: string }
+  | { type: "offer"; label: string; big: string; line: string; code: string }
+  | { type: "cards"; items: { title: string; text: string }[] };
+
+/**
+ * Blank line = new section. "- " lines = a list, "## " = a section title, a section starting with
+ * "::offer" = a highlighted box (label, big words, small line, "code: X"), and "::cards" = up to three
+ * small cards, one "Title | text" per line. Everything else is a paragraph.
+ */
+export function campaignBlocks(body: string): Block[] {
+  const blocks: Block[] = [];
+  for (const chunk of body.replace(/\r/g, "").split(/\n{2,}/)) {
+    let lines = chunk
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines[0]?.startsWith("## ")) {
+      blocks.push({ type: "h", text: lines[0].slice(3).trim() });
+      lines = lines.slice(1);
+    }
+    if (!lines.length) continue;
+    const kind = lines[0]!.toLowerCase();
+    if (kind === "::offer") {
+      const code =
+        lines
+          .find((l) => /^code:/i.test(l))
+          ?.slice(5)
+          .trim() ?? "";
+      const words = lines.slice(1).filter((l) => !/^code:/i.test(l));
+      const [label, big, ...rest] = words.length > 1 ? words : ["", ...words];
+      if (big || code)
+        blocks.push({
+          type: "offer",
+          label: label ?? "",
+          big: big ?? "",
+          line: rest.join(" "),
+          code,
+        });
+    } else if (kind === "::cards") {
+      const items = lines
+        .slice(1, 4)
+        .map((l) => {
+          const [title = "", ...text] = l.split("|");
+          return { title: title.trim(), text: text.join("|").trim() };
+        })
+        .filter((i) => i.title || i.text);
+      if (items.length) blocks.push({ type: "cards", items });
+    } else if (lines.every((l) => l.startsWith("- "))) {
+      blocks.push({ type: "ul", items: lines.map((l) => l.slice(2).trim()) });
+    } else blocks.push({ type: "p", text: lines.join(" ") });
+  }
+  return blocks;
+}
 
 const esc = (s: string) =>
   s
@@ -19,20 +74,64 @@ const esc = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-/** Blank line = new paragraph. Lines that start with "- " become a bullet list. */
-export function campaignBlocks(body: string): Block[] {
-  const blocks: Block[] = [];
-  for (const chunk of body.replace(/\r/g, "").split(/\n{2,}/)) {
-    const lines = chunk
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (!lines.length) continue;
-    if (lines.every((l) => l.startsWith("- "))) {
-      blocks.push({ type: "ul", items: lines.map((l) => l.slice(2).trim()) });
-    } else blocks.push({ type: "p", text: lines.join(" ") });
+const NAVY = "#1b1b36";
+const GOLD = "#c8a84b";
+const SOFT = "#f6f3ea";
+
+function blockHtml(b: Block, text: (s: string) => string): string {
+  switch (b.type) {
+    case "p":
+      return `<p style="margin:0 0 16px">${text(b.text)}</p>`;
+    case "h":
+      return `<h2 style="margin:28px 0 12px;font-size:19px;line-height:1.25;letter-spacing:1px;text-transform:uppercase;color:${NAVY}">${text(b.text)}</h2>`;
+    case "ul":
+      return `<table role="presentation" width="100%" style="margin:0 0 20px;background:${SOFT};border-radius:16px;text-align:left"><tr><td style="padding:14px 18px 6px">${b.items
+        .map(
+          (i) =>
+            `<table role="presentation" width="100%" style="margin:0 0 8px"><tr><td width="24" valign="top" style="color:${GOLD};font-weight:bold">&#10003;</td><td style="font-size:15px;line-height:1.45">${text(i)}</td></tr></table>`,
+        )
+        .join("")}</td></tr></table>`;
+    case "offer":
+      return `<table role="presentation" width="100%" style="margin:4px 0 22px;background:#f4e6b0;border-radius:18px"><tr><td style="padding:22px 18px;text-align:center">${
+        b.label
+          ? `<div style="font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">${text(b.label)}</div>`
+          : ""
+      }${
+        b.big
+          ? `<div style="font-size:32px;line-height:1.15;font-weight:bold;text-transform:uppercase;margin:6px 0">${text(b.big)}</div>`
+          : ""
+      }${b.line ? `<div style="font-size:14px">${text(b.line)}</div>` : ""}${
+        b.code
+          ? `<div style="display:inline-block;margin-top:12px;padding:9px 18px;border:2px dashed ${NAVY};border-radius:10px;font-size:17px;font-weight:bold;letter-spacing:3px">${text(b.code)}</div>`
+          : ""
+      }</td></tr></table>`;
+    case "cards":
+      // Side by side, on phones too.
+      return `<div style="margin:4px 0 18px;font-size:0;text-align:center">${b.items
+        .map(
+          (i) =>
+            `<div style="display:inline-block;vertical-align:top;width:31%;margin:0 1% 8px;background:${SOFT};border-radius:14px"><div style="padding:14px 6px"><div style="font-size:13px;line-height:1.3;font-weight:bold;text-transform:uppercase">${text(i.title)}</div><div style="margin-top:6px;font-size:12px;line-height:1.45;color:#4a4d66">${text(i.text)}</div></div></div>`,
+        )
+        .join("")}</div>`;
   }
-  return blocks;
+}
+
+function blockText(b: Block, text: (s: string) => string): string {
+  switch (b.type) {
+    case "p":
+      return text(b.text);
+    case "h":
+      return text(b.text).toUpperCase();
+    case "ul":
+      return b.items.map((i) => `- ${text(i)}`).join("\n");
+    case "offer":
+      return [b.label, b.big, b.line, b.code ? `Code: ${b.code}` : ""]
+        .filter(Boolean)
+        .map(text)
+        .join("\n");
+    case "cards":
+      return b.items.map((i) => text(`${i.title}: ${i.text}`)).join("\n");
+  }
 }
 
 /** A button link must be https, or a path inside the app. Anything else (like javascript:) is dropped. */
@@ -61,11 +160,7 @@ export function renderCampaign(
   const name = (data.name ?? "").trim() || "there";
   const url = c.ctaLabel.trim() ? safeCtaUrl(c.ctaUrl, opts.siteUrl) : null;
   const blocks = campaignBlocks(c.body);
-  const parts = blocks.map((b) =>
-    b.type === "p"
-      ? `<p style="margin:0 0 16px">${esc(fill(b.text, name))}</p>`
-      : `<ul style="margin:0 0 16px;padding-left:20px">${b.items.map((i) => `<li style="margin:0 0 6px">${esc(fill(i, name))}</li>`).join("")}</ul>`,
-  );
+  const parts = blocks.map((x) => blockHtml(x, (t) => esc(fill(t, name))));
   // The picture sits in the middle of the email (after the greeting and first lines), smaller than
   // the card and with curved corners. "data:image" is the editor's preview of a file not saved yet.
   if (
@@ -79,7 +174,7 @@ export function renderCampaign(
     );
   const body = parts.join("");
   const cta = url
-    ? `<p style="margin:0 0 20px;text-align:center"><a href="${esc(url)}" style="display:inline-block;background:#c8a84b;color:#1b1b36;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px">${esc(c.ctaLabel.trim())}</a></p>`
+    ? `<p style="margin:8px 0 24px"><a href="${esc(url)}" style="display:inline-block;background:${NAVY};color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;letter-spacing:1px;text-transform:uppercase;padding:15px 24px;border-radius:999px">${esc(c.ctaLabel.trim())}</a></p>`
     : "";
   const reason =
     opts.reason ?? "You are getting this because you chose to receive offers and news.";
@@ -92,22 +187,22 @@ export function renderCampaign(
   const sender = postal
     ? `Chardikala Fitness & Performance, ${postal.replace(/[.\s]+$/, "")}.`
     : "Chardikala Fitness & Performance, Surrey, British Columbia, Canada.";
-  const html = `<!doctype html><html><body style="margin:0"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(fill(c.preheader, name))}</span>
-<div style="background:#f3f4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
-<table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden">
-<tr><td style="background:#1b1b36;padding:20px 24px"><div style="color:#c8a84b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">Chardikala Fitness &amp; Performance</div><div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:4px">Chardikala Fitness</div></td></tr>
-<tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55">${c.heading.trim() ? `<h1 style="margin:0 0 12px;font-size:20px">${esc(fill(c.heading, name))}</h1>` : ""}${body}${cta}</td></tr>
-<tr><td style="padding:0 24px 8px">${WHATSAPP_BUTTON}</td></tr>
-<tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">${esc(sender)} Questions? Reply to this email.${unsub}</td></tr>
-</table></div></body></html>`;
+  const heading = c.heading.trim()
+    ? `<h1 style="margin:0 0 10px;font-size:29px;line-height:1.15;letter-spacing:0.5px;text-transform:uppercase;color:${NAVY}">${esc(fill(c.heading, name))}</h1><div style="width:48px;height:3px;background:${GOLD};margin:0 auto 22px;font-size:0">&nbsp;</div>`
+    : "";
+  const html = `<!doctype html><html><body style="margin:0;background:#efece3"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(fill(c.preheader, name))}</span>
+<div style="background:#efece3;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:24px;overflow:hidden">
+<tr><td style="background:${NAVY};padding:22px 24px;text-align:center"><div style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:3px;text-transform:uppercase">Chardikala Fitness</div><div style="color:${GOLD};font-size:10px;letter-spacing:3px;text-transform:uppercase;font-weight:bold;margin-top:6px">&amp; Performance</div></td></tr>
+<tr><td style="padding:30px 24px 4px;color:${NAVY};font-size:16px;line-height:1.6;text-align:center">${heading}${body}${cta}</td></tr>
+<tr><td style="padding:0 24px 20px;text-align:center">${WHATSAPP_BUTTON}</td></tr>
+</table>
+<table role="presentation" width="100%" style="max-width:480px;margin:0 auto"><tr><td style="padding:16px 24px;text-align:center;color:#5b6075;font-size:12px;line-height:1.6">${esc(sender)} Questions? Reply to this email.${unsub}</td></tr></table>
+</div></body></html>`;
   const text = [
     c.heading.trim() ? fill(c.heading, name) : "",
     "",
-    ...blocks.map((b) =>
-      b.type === "p"
-        ? fill(b.text, name)
-        : b.items.map((i) => `- ${fill(i, name)}`).join("\n"),
-    ),
+    ...blocks.map((b) => blockText(b, (t) => fill(t, name))),
     ...(url ? ["", `${c.ctaLabel.trim()}: ${url}`] : []),
     "",
     WHATSAPP_TEXT,

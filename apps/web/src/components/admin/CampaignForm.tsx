@@ -37,6 +37,20 @@ export interface CampaignValues {
   dailyPlan?: string;
 }
 
+/** Ready-made sections: [words in square brackets] are for the writer to replace. */
+const SECTIONS: [string, string][] = [
+  ["Section title", "## [Title]"],
+  ["Ticked list", "- [First point]\n- [Second point]\n- [Third point]"],
+  [
+    "Offer box",
+    "::offer\n[Small label]\n[Big words, like 50% off]\n[One short line]\ncode: [CODE]",
+  ],
+  [
+    "Three cards",
+    "::cards\n[Title] | [Short line]\n[Title] | [Short line]\n[Title] | [Short line]",
+  ],
+];
+
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <label className="block text-xs font-bold text-brand">
     {label}
@@ -223,7 +237,7 @@ export function CampaignForm({
             className={aInput}
           />
         </Field>
-        <Field label="Message (blank line = new paragraph, start a line with - for bullets, {{name}} = first name)">
+        <Field label="Message (blank line = new section, start a line with - for a ticked list, {{name}} = first name)">
           <textarea
             name="body"
             required
@@ -234,6 +248,30 @@ export function CampaignForm({
             className={`${aInput} py-2`}
           />
         </Field>
+        <div className="-mt-1">
+          <p className="mb-1 text-xs font-bold text-brand">Add a section to the end</p>
+          <div className="flex flex-wrap gap-2">
+            {SECTIONS.map(([label, snippet]) => (
+              <button
+                type="button"
+                key={label}
+                onClick={() =>
+                  setV((o) => ({
+                    ...o,
+                    body: `${o.body.trimEnd()}${o.body.trim() ? "\n\n" : ""}${snippet}`,
+                  }))
+                }
+                className="min-h-10 rounded-full border-2 border-line px-3 text-xs font-bold text-brand"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Cut and paste a section to move it. Keep the first line (like ::offer) as it
+            is.
+          </p>
+        </div>
         <Field label="Picture or GIF (optional, JPG/PNG/WebP/GIF up to 2 MB). It shows after your first two paragraphs.">
           <input
             type="file"

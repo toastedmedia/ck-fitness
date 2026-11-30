@@ -201,6 +201,18 @@ centred, with curved corners. Ready-made workout GIFs (Winter Challenge demos, o
 Bent-Over Row, Step-Ups. To rebuild or add exercises: `marketing/email-gifs/make.py`. Outlook for Windows may show only the
 first frame and square corners on your own uploads.
 
+### Designing an email
+
+The layout is automatic: brand header, big centred heading, centred text, the picture after the first two sections, a
+large button, WhatsApp, and the footer. Under the message, **Add a section** inserts:
+
+- **Section title** (`## Title`), **Ticked list** (lines starting `- `)
+- **Offer box** (`::offer`, then small label, big words, one line, `code: ABC`)
+- **Three cards** (`::cards`, then three lines `Title | short line`)
+
+Replace everything in [square brackets]. A blank line separates sections. Welcome, announcement and follow-up emails use
+the same layout.
+
 ### Google Calendar (two-way)
 
 One-time setup (Google Cloud, by Kv): create an OAuth client (Web application) with the redirect
