@@ -42,7 +42,7 @@ measurements and photos.
 | Problem                | Fix                                                                               |
 | ---------------------- | --------------------------------------------------------------------------------- |
 | No confirmation email  | Check spam; staff can resend it from Admin                                        |
-| A training is locked   | It is for studio clients or buyers; the coach switches it on                      |
+| A training is locked   | Tap **Ask about member access**; the team replies and switches it on              |
 | No phone notifications | iPhone Settings -> Chardikala -> Notifications, and Profile -> Push notifications |
 | Steps stay at 0        | Health app -> your picture -> Apps -> Chardikala -> turn on Steps and Weight      |
 | Video buffering        | Wait a few seconds for the quality to adjust; check the connection                |
@@ -56,7 +56,7 @@ Sign in at app.chardikalafitness.com, then open `/admin`. What you see depends o
 1. **Dashboard:** open help requests and anything flagged.
 2. **Accountability:** answer who asked for help; **Call today** list (call, then Save call with the outcome); send a quick
    message to anyone who missed a workout.
-3. **Support:** reply to requests.
+3. **Support:** reply to requests, including "member access" messages from free accounts (answer the same day).
 4. **Calendar:** today's consultations; afterwards mark **Done** or **No-show**.
 5. **Leads:** follow-ups due.
 
