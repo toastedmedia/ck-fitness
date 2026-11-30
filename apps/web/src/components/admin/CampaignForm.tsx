@@ -83,6 +83,7 @@ export function CampaignForm({
     trainings.some((t) => `/programs/${t.slug}` === url);
   const [custom, setCustom] = useState(() => !known(initial.cta_url));
   const [pic, setPic] = useState<string | null>(null);
+  const [big, setBig] = useState(false);
   const set = (k: keyof CampaignValues) => (e: { target: { value: string } }) =>
     setV((p) => ({ ...p, [k]: e.target.value }));
   // Live "This goes to N people" whenever the audience changes.
@@ -233,17 +234,26 @@ export function CampaignForm({
             className={`${aInput} py-2`}
           />
         </Field>
-        <Field label="Picture (optional, JPG/PNG/WebP up to 2 MB)">
+        <Field label="Picture or GIF (optional, JPG/PNG/WebP/GIF up to 2 MB). It shows above your words.">
           <input
             type="file"
             name="image"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              setPic(f ? URL.createObjectURL(f) : null);
+              const tooBig = Boolean(f && f.size > 2_097_152);
+              // Say so now: a file that is too big cannot be saved.
+              if (tooBig) e.target.value = "";
+              setBig(tooBig);
+              setPic(f && !tooBig ? URL.createObjectURL(f) : null);
             }}
             className="text-sm"
           />
+          {big ? (
+            <span className="mt-1 block text-xs text-danger" role="alert">
+              That file is over 2 MB. Choose a smaller one.
+            </span>
+          ) : null}
           {imageUrl ? (
             <label className="mt-1 flex items-center gap-2 text-xs">
               <input type="checkbox" name="remove_image" /> Remove the saved picture

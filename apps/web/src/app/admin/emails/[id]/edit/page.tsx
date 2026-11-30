@@ -48,7 +48,8 @@ export default async function EditCampaign({
       <H1>Edit email</H1>
       {sp.error ? (
         <Flash bad>
-          Could not save. Add a subject and a message, and keep any picture under 2 MB.
+          Could not save. Add a subject and a message, and keep any picture or GIF under 2
+          MB.
         </Flash>
       ) : null}
       <CampaignForm

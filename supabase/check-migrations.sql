@@ -1,4 +1,4 @@
--- CK Fitness: checks that every database change (0001 to 0039; 0030 is CK Food Scan, on its own branch) is applied. Read-only, safe to run any time.
+-- CK Fitness: checks that every database change (0001 to 0039; 0030 is CK Food Scan, on its own branch; 0040 only changes a storage setting and is not listed) is applied. Read-only, safe to run any time.
 with need(mig, kind, tbl, col) as (values
   ('0001','table','profiles',null),('0001','table','staff_roles',null),('0001','table','app_settings',null),('0001','table','admin_audit_log',null),
   ('0002','table','onboarding_profiles',null),('0002','table','notification_preferences',null),

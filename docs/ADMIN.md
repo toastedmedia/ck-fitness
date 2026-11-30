@@ -193,6 +193,13 @@ work): Resend -> Webhooks -> Add -> address `https://app.chardikalafitness.com/a
 Follow-ups go every 15 minutes as they fall due and are not paused by the campaign's Pause button: untick **On** in the
 automation to stop them.
 
+### Pictures and GIFs in emails (needs SQL 0040)
+
+Create or edit an email -> **Picture or GIF** (up to 2 MB) -> Save -> send yourself a test. It shows above the words, so
+the message can be short. Ready-made GIFs from CK training clips are in `~/Downloads/Edited Videos` ("CK Fitness - Email
+GIF - ..."): Welcome to the App, New Meal Plans, New Training, CK Membership, Weekly Motivation, Free Consultation, We Miss
+You. To rebuild or change them: `marketing/email-gifs/make.py`. Outlook for Windows may show only the first frame.
+
 ### Google Calendar (two-way)
 
 One-time setup (Google Cloud, by Kv): create an OAuth client (Web application) with the redirect

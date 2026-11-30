@@ -1650,6 +1650,14 @@ function audienceFrom(formData: FormData): Audience {
   };
 }
 
+/** Picture types an email may carry, with the file ending used to store them. */
+const EMAIL_PICTURES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
 /** Create or update a marketing email draft. */
 export async function saveCampaign(id: string, formData: FormData): Promise<void> {
   const { supabase, user } = await requireStaff(OPS);
@@ -1669,12 +1677,9 @@ export async function saveCampaign(id: string, formData: FormData): Promise<void
   };
   const file = formData.get("image");
   if (file instanceof File && file.size > 0) {
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 2_097_152
-    )
+    if (!(file.type in EMAIL_PICTURES) || file.size > 2_097_152)
       redirect(`/admin/emails/${id === "new" ? "new" : `${id}/edit`}?error=image`);
-    const path = `emails/${crypto.randomUUID()}.jpg`;
+    const path = `emails/${crypto.randomUUID()}.${EMAIL_PICTURES[file.type]}`;
     const { error } = await supabase.storage
       .from("program-thumbnails")
       .upload(path, file, { contentType: file.type });
