@@ -183,6 +183,18 @@ export interface AutomationStep {
   body: string;
   cta_label: string;
   cta_url: string;
+  /** Leave this email out for people who already did it. "" or missing = everyone gets it. */
+  skip_if?: "" | "joined" | "member";
+}
+
+/** Whether a step is left out for this person. */
+export function skipStep(
+  skipIf: AutomationStep["skip_if"],
+  person: { joined: boolean; member: boolean },
+): boolean {
+  if (skipIf === "joined") return person.joined;
+  if (skipIf === "member") return person.member;
+  return false;
 }
 
 /** When the next email of a sequence is due, or null when the sequence is finished. */
@@ -217,6 +229,7 @@ export function cleanSteps(raw: Partial<AutomationStep>[]): AutomationStep[] {
       cta_url: String(s.cta_url ?? "")
         .trim()
         .slice(0, 500),
+      ...(s.skip_if === "joined" || s.skip_if === "member" ? { skip_if: s.skip_if } : {}),
     }))
     .filter((s) => s.subject && s.body)
     .slice(0, 10);

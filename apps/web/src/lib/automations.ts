@@ -3,8 +3,11 @@ import {
   leadEmailable,
   nextStepAt,
   renderCampaign,
+  resolveMembership,
+  skipStep,
   type AutomationStep,
   type AutomationTrigger,
+  type MembershipRow,
 } from "@ck/core";
 import { mailingAddress } from "@/lib/email/mailing";
 import { signLeadUnsubscribe } from "@/lib/email/token";
@@ -76,6 +79,54 @@ export async function triggerAutomations(
   } catch (e) {
     console.error("automation trigger failed", (e as Error).message);
   }
+}
+
+/** Starts one series for these leads (used when a campaign has a follow-up). Only if it is on. */
+export async function enrollLeads(db: Db, automationId: string, contactIds: string[]) {
+  try {
+    const { data } = await db
+      .from("crm_automations")
+      .select("id, active, steps")
+      .eq("id", automationId)
+      .maybeSingle();
+    if (!data?.active) return;
+    const next = nextStepAt((data.steps ?? []) as AutomationStep[], 0, new Date());
+    if (!next) return;
+    await db.from("crm_automation_runs").upsert(
+      contactIds.map((contact_id) => ({
+        automation_id: automationId,
+        contact_id,
+        step: 0,
+        next_at: next,
+      })),
+      { onConflict: "automation_id,contact_id", ignoreDuplicates: true },
+    );
+  } catch (e) {
+    console.error("follow-up start failed", (e as Error).message);
+  }
+}
+
+/** Does this lead have an app account, and is it a member today? */
+async function progressOf(db: Db, userId: string | null, email: string) {
+  let id = userId;
+  if (!id) {
+    const { data } = await db
+      .from("profiles")
+      .select("user_id")
+      .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+      .limit(1);
+    id = (data?.[0]?.user_id as string | undefined) ?? null;
+  }
+  if (!id) return { joined: false, member: false };
+  const { data } = await db
+    .from("memberships")
+    .select("entitlement,status,period_end,cancel_at_period_end")
+    .eq("user_id", id)
+    .maybeSingle();
+  return {
+    joined: true,
+    member: resolveMembership(data as MembershipRow | null).entitlement !== "free",
+  };
 }
 
 /** A lead reached a stage: stop the series that end at that stage. */
@@ -154,7 +205,7 @@ export async function processAutomations(db: Db, limit = 200) {
     const { data: c } = await db
       .from("crm_contacts")
       .select(
-        "id, first_name, email, stage, email_consent_at, implied_consent_until, unsubscribed_at",
+        "id, user_id, first_name, email, stage, email_consent_at, implied_consent_until, unsubscribed_at",
       )
       .eq("id", r.contact_id)
       .maybeSingle();
@@ -167,6 +218,15 @@ export async function processAutomations(db: Db, limit = 200) {
       await stop(c.unsubscribed_at ? "Unsubscribed" : "No email permission");
       continue;
     }
+    // Left out (the series carries on with the next one) if they already did this.
+    if (
+      step.skip_if &&
+      skipStep(
+        step.skip_if,
+        await progressOf(db, c.user_id as string | null, c.email as string),
+      )
+    )
+      continue;
     const unsub = leadUnsubscribeUrl(c.id as string);
     const mail = renderCampaign(
       {

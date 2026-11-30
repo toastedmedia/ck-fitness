@@ -12,7 +12,7 @@ import {
   type Campaign,
 } from "@ck/core";
 import { signUnsubscribe } from "@/lib/email/token";
-import { LEAD_EMAIL_REASON, leadUnsubscribeUrl } from "@/lib/automations";
+import { enrollLeads, LEAD_EMAIL_REASON, leadUnsubscribeUrl } from "@/lib/automations";
 import { readAll } from "@/lib/leads";
 import { deliver } from "@/lib/email/deliver";
 import { mailingAddress } from "@/lib/email/mailing";
@@ -34,6 +34,8 @@ export interface Audience {
   plan?: "all" | "free" | "member";
   /** Leads: only those who have ("yes") or have not ("no") created an app account. */
   lead_joined?: "yes" | "no";
+  /** Leads: the automation each person starts when this email reaches them. */
+  follow_up?: string;
   /** Leads: how many to send on each sending day, e.g. [30, 100]. Missing = all at once. */
   daily_plan?: number[];
   /** Training announcement: the training it is about (Admin -> training -> Emails). */
@@ -660,6 +662,8 @@ async function processLeadCampaign(
       // People who were skipped do not use up today's number.
       if (ok || result.rejected.has(id)) done++;
     }
+    if (result.sent.size && c.audience?.follow_up)
+      await enrollLeads(db, c.audience.follow_up, [...result.sent.keys()]);
     if (result.sent.size)
       await db.from("crm_activities").insert(
         [...result.sent.keys()].map((contact_id) => ({

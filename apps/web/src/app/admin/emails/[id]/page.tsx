@@ -121,6 +121,13 @@ export default async function CampaignPage({
           .filter(Boolean)
           .join(" ");
   const leads = a.kind === "leads";
+  const { data: followUp } = a.follow_up
+    ? await db
+        .from("crm_automations")
+        .select("name,active")
+        .eq("id", a.follow_up)
+        .maybeSingle()
+    : { data: null };
   const unit = leads ? "lead" : "member";
   const draft = c.status === "draft";
   const sending = c.status === "sending";
@@ -184,6 +191,19 @@ export default async function CampaignPage({
                 : "all at once"}
             </b>
             .{allowance !== null ? ` Room to send right now: ${allowance}.` : ""}
+          </p>
+        ) : null}
+        {followUp ? (
+          <p className="mt-1 text-sm">
+            Then follow-up emails: <b>{followUp.name}</b>
+            {followUp.active ? (
+              "."
+            ) : (
+              <span className="text-danger">
+                {" "}
+                is switched OFF. Switch it on before sending, or no follow-ups start.
+              </span>
+            )}
           </p>
         ) : null}
         {sending && c.paused_at ? (

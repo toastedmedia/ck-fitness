@@ -27,6 +27,10 @@ export default async function NewCampaign({
     supabase.from("member_tags").select("id,name").order("name"),
     supabase.from("programs").select("id,title,slug").order("sort_order"),
   ]);
+  const { data: automations } = await supabase
+    .from("crm_automations")
+    .select("id,name,active")
+    .order("name");
   return (
     <>
       <Link href="/admin/emails" className="text-sm font-bold text-brand underline">
@@ -57,6 +61,7 @@ export default async function NewCampaign({
           leadTags: sp.lead_tag ? [sp.lead_tag] : [],
           leadExclude: [],
           leadStages: [],
+          followUp: "",
           leadJoined: "",
           dailyPlan: DEFAULT_DAILY_PLAN,
         }}
@@ -64,6 +69,7 @@ export default async function NewCampaign({
         trainings={trainings ?? []}
         imageUrl={null}
         siteUrl={siteBase()}
+        automations={automations ?? []}
         mailingAddress={await mailingAddress(supabase)}
       />
     </>

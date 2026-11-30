@@ -33,6 +33,10 @@ export default async function EditCampaign({
     supabase.from("member_tags").select("id,name").order("name"),
     supabase.from("programs").select("id,title,slug").order("sort_order"),
   ]);
+  const { data: automations } = await supabase
+    .from("crm_automations")
+    .select("id,name,active")
+    .order("name");
   return (
     <>
       <Link
@@ -70,6 +74,7 @@ export default async function EditCampaign({
           leadTags: c.audience?.lead_tags ?? [],
           leadExclude: c.audience?.lead_exclude ?? [],
           leadStages: c.audience?.lead_stages ?? [],
+          followUp: c.audience?.follow_up ?? "",
           leadJoined: c.audience?.lead_joined ?? "",
           // A leads draft saved without numbers stays "all at once".
           dailyPlan:
@@ -81,6 +86,7 @@ export default async function EditCampaign({
         trainings={trainings ?? []}
         imageUrl={imageUrlOf(c.image_path)}
         siteUrl={siteBase()}
+        automations={automations ?? []}
         mailingAddress={await mailingAddress(supabase)}
       />
     </>

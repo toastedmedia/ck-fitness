@@ -31,6 +31,8 @@ export interface CampaignValues {
   leadStages?: string[];
   /** Leads: "" = everyone, "no" = not joined the app yet, "yes" = joined. */
   leadJoined?: string;
+  /** Leads: the follow-up automation ("" = none). */
+  followUp?: string;
   /** Leads: emails per day ("30, 100"); "" = all at once. */
   dailyPlan?: string;
 }
@@ -51,6 +53,7 @@ export function CampaignForm({
   imageUrl,
   siteUrl,
   mailingAddress = "",
+  automations = [],
 }: {
   action: (formData: FormData) => void | Promise<void>;
   initial: CampaignValues;
@@ -58,6 +61,7 @@ export function CampaignForm({
   trainings?: { id: string; title: string; slug: string }[];
   imageUrl: string | null;
   siteUrl: string;
+  automations?: { id: string; name: string; active: boolean }[];
   /** Shown in the footer of the preview (Admin -> Settings). */
   mailingAddress?: string;
 }) {
@@ -406,6 +410,22 @@ export function CampaignForm({
                   />
                 </Field>
               </div>
+              <Field label="Follow-up emails (start for each person when this one reaches them)">
+                <select
+                  name="follow_up"
+                  value={v.followUp ?? ""}
+                  onChange={set("followUp")}
+                  className={aInput}
+                >
+                  <option value="">None</option>
+                  {automations.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                      {a.active ? "" : " (switched off)"}
+                    </option>
+                  ))}
+                </select>
+              </Field>
               <p className="text-xs text-muted">
                 With daily numbers, the first day sends the first number, the next sending
                 day the second, and so on; the last one repeats. It sends between 9 am and

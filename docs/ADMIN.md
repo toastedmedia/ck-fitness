@@ -172,6 +172,26 @@ work): Resend -> Webhooks -> Add -> address `https://app.chardikalafitness.com/a
 `email.delivered`, `email.bounced`, `email.complained`. Copy its signing secret into Vercel as
 `RESEND_WEBHOOK_SECRET` and redeploy. A permanent bounce or spam report then stops further emails to that person.
 
+### Launch email flow (drafts saved 2026-11-30; nothing is sent until you send it)
+
+| When (per person) | Email                                   | Where                                       | Who gets it                                     |
+| ----------------- | --------------------------------------- | ------------------------------------------- | ----------------------------------------------- |
+| Day 0             | Your app is ready                       | Emails -> "Launch 1 (test group)"           | Leads tagged **Test group** who have not joined |
+| Day 3             | Your free account is waiting            | Automations -> "Launch follow-up", email 1  | Not joined yet                                  |
+| Day 7             | CK Membership invitation (payment link) | email 2                                     | Not a CK member                                 |
+| Day 14            | Questions? Free consultation            | email 3                                     | Not a CK member                                 |
+| Any time          | CK Membership for free app members      | Emails -> "Membership for free app members" | Free members who turned on Offers and news      |
+
+1. Import the leads (Admin -> Leads -> Import CSV) and record their permission; tag 30 trusted people **Test group**.
+2. Open Automations -> Launch follow-up, read the three emails, send each to yourself, tick **On**, save.
+3. Open "Launch 1 (test group)", send a test to yourself, then Send. Follow-ups start for each person when Email 1
+   reaches them (the campaign's **Follow-up emails** box). A person goes through a series once.
+4. After checking results, **Duplicate** the email, choose the tags for the full list, leave out Test group, keep the daily
+   numbers, and send. Leave out current studio clients with a tag.
+
+Follow-ups go every 15 minutes as they fall due and are not paused by the campaign's Pause button: untick **On** in the
+automation to stop them.
+
 ### Google Calendar (two-way)
 
 One-time setup (Google Cloud, by Kv): create an OAuth client (Web application) with the redirect

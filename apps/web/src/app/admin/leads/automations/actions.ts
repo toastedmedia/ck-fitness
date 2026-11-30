@@ -48,6 +48,7 @@ export async function saveAutomation(id: string, formData: FormData): Promise<vo
       body: str(formData, `s${i}_body`, 6000),
       cta_label: str(formData, `s${i}_cta_label`, 40),
       cta_url: str(formData, `s${i}_cta_url`, 500),
+      skip_if: str(formData, `s${i}_skip`, 10) as "" | "joined" | "member",
     })),
   );
   if (!steps.length) redirect(`/admin/leads/automations/${id}?error=steps`);

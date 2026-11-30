@@ -207,6 +207,18 @@ export default async function AutomationPage({
                 />
               </label>
               <label className="text-xs font-bold text-brand sm:col-span-2">
+                Who gets this email
+                <select
+                  name={`s${i}_skip`}
+                  defaultValue={s.skip_if ?? ""}
+                  className={field}
+                >
+                  <option value="">Everyone in the series</option>
+                  <option value="joined">Only if they have NOT joined the app</option>
+                  <option value="member">Only if they are NOT a CK member</option>
+                </select>
+              </label>
+              <label className="text-xs font-bold text-brand sm:col-span-2">
                 Heading (optional, big text at the top)
                 <input
                   name={`s${i}_heading`}

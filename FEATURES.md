@@ -58,6 +58,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ **Trainings:** All trainings (each shown once), My Trainings, Free, Member Library, categories, filters, search; training page with instructor, **phases shown as headings above their weeks and modules**, lesson player (resume, autoplay next, auto-complete), PDF via signed link, Mark complete, Previous/Next
 - 🔌 Secure video (Cloudflare R2 private bucket, signed 6-hour links, no viewing fees, any length or size, tracks furthest point and real watch time)
 - ✅ **Smooth streaming (live since 2026-11-13):** every video has 1080p/720p/480p/360p streaming versions (never bigger than the original), so playback adapts to the client's connection instead of buffering (phone data, gym Wi-Fi, AirPlay/TV). Plays start at about 480p and step up within seconds; Apple's own player on iPhone/iPad/Safari/the app, hls.js on Chrome/Android/Edge; falls back to the original file if a stream fails. All 72 existing lesson videos are converted. New uploads are converted automatically (the job starts right after the upload, plus a 6-hourly catch-up); a 30-minute video is usually ready in 30-45 minutes. A real dead zone still pauses any video
+- ✅ **Follow-up series from a campaign (2026-11-30):** each recipient starts an automation; emails can skip people who joined or are already members. Launch emails saved as drafts
 - ✅ **Payment emails and contact (2026-11-30):** receipt for every membership payment (with sign-up and iPhone app links on joining), one "Your card was declined" email, WhatsApp button on every email, Profile -> WhatsApp us, support inbox told about new app messages
 - ✅ **Paid membership by payment link (2026-11-30):** automatic access by email, 3-day rule, rejoin link on the website Membership page for former members; billing portal to update a card or cancel (web only)
 - 🙈 In-app/website checkout button: built, switched off since 2026-11-03 (`flags.selfServeMembership = false`)
@@ -116,7 +117,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Cron jobs: hourly reminders, nutrition nudges, daily at-risk detection, lifecycle emails, meal-plan announcements, campaign queue (every 5 minutes), consultation reminders and lead email automations (every 15 minutes), CRM sync (every 10 minutes), missed-workout texts, daily cleanup
 - ✅ GitHub Actions CI and daily live smoke tests, security headers, privacy-safe Sentry hooks (needs DSN), PWA icons, error and loading pages, accessibility fixes
 - ✅ Account deletion removes data, photos and nutrition and cancels Stripe; data download includes nutrition
-- ✅ Automated checks: 256 core tests, 43 web tests, 107 database tests, production build (2026-11-30, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
+- ✅ Automated checks: 258 core tests, 43 web tests, 107 database tests, production build (2026-11-30, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
 
 ## Switched off or hidden on purpose (owners decide when)
 

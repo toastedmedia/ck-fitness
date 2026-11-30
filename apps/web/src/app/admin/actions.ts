@@ -1634,6 +1634,9 @@ function audienceFrom(formData: FormData): Audience {
       ...(parseDailyPlan(str(formData, "daily_plan", 300))
         ? { daily_plan: parseDailyPlan(str(formData, "daily_plan", 300))! }
         : {}),
+      ...(/^[0-9a-f-]{36}$/.test(str(formData, "follow_up"))
+        ? { follow_up: str(formData, "follow_up") }
+        : {}),
     };
   }
   const mode = str(formData, "audience_training_mode");
