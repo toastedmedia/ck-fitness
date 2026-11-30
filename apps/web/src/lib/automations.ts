@@ -6,6 +6,7 @@ import {
   type AutomationStep,
   type AutomationTrigger,
 } from "@ck/core";
+import { mailingAddress } from "@/lib/email/mailing";
 import { signLeadUnsubscribe } from "@/lib/email/token";
 import { sendRaw } from "@/lib/email/send";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
@@ -178,7 +179,12 @@ export async function processAutomations(db: Db, limit = 200) {
         ctaUrl: step.cta_url,
       },
       { name: (c.first_name as string) || undefined },
-      { siteUrl: APP(), unsubscribeUrl: unsub, reason: LEAD_EMAIL_REASON },
+      {
+        siteUrl: APP(),
+        unsubscribeUrl: unsub,
+        reason: LEAD_EMAIL_REASON,
+        mailingAddress: await mailingAddress(db),
+      },
     );
     const ok = await sendRaw({ to: c.email as string, ...mail, unsubscribeUrl: unsub });
     await db.from("crm_activities").insert({

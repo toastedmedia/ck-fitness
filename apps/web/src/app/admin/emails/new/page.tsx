@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DEFAULT_DAILY_PLAN } from "@ck/core";
 import { CampaignForm } from "@/components/admin/CampaignForm";
 import { Flash, H1 } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { siteBase } from "@/lib/email/campaign";
+import { mailingAddress } from "@/lib/email/mailing";
 import { saveCampaign } from "../../actions";
 
 export const metadata: Metadata = { title: "Create email" };
@@ -55,11 +57,14 @@ export default async function NewCampaign({
           leadTags: sp.lead_tag ? [sp.lead_tag] : [],
           leadExclude: [],
           leadStages: [],
+          leadJoined: "",
+          dailyPlan: DEFAULT_DAILY_PLAN,
         }}
         tags={tags ?? []}
         trainings={trainings ?? []}
         imageUrl={null}
         siteUrl={siteBase()}
+        mailingAddress={await mailingAddress(supabase)}
       />
     </>
   );

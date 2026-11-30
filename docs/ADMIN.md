@@ -143,6 +143,27 @@ Export: Leads -> Export CSV (with a tag filter on, only that tag).
   10 emails with the days between them, tick On, save. "Send email 1 to me" tests it. Emails go out every 15 minutes.
 - Every email has an unsubscribe link; unsubscribed people and people without permission are skipped automatically.
 
+### Send a big list a little at a time, and see the results (needs SQL 0039)
+
+1. Admin -> Settings -> **Studio mailing address**: type it once. It is shown at the bottom of marketing emails
+   (Canada's anti-spam law asks for a postal address).
+2. Create email -> Who gets it -> **Leads** -> tick the tags. **Have they joined the app?** picks everyone, only
+   those who have NOT joined (use this for reminders) or only those who have. It is checked again on the day of sending.
+3. **Emails per day** starts at `30, 100, 150, 200, 250, 300`: the first sending day sends 30, the next 100, and so
+   on; the last number repeats. Sending is between 9 am and 7 pm Vancouver time. Blank = all at once.
+4. Open the email's page to follow it. **Results** shows sent, delivered, bounced, opened, clicked, joined, using the
+   app, notifications on, paying and access given, with the same for each person (click a filter or a name).
+   "Opened" is a rough guide. Some work-email security tools tap links by themselves, so a click can be a machine.
+5. **Pause** and **Resume** hold and continue; **Save speed** changes the daily numbers; **Stop sending** ends it.
+   It pauses by itself if more than 5% bounce (after 20 sends) or people mark it as spam.
+6. If the email service's limit is reached, the rest wait and are tried again by themselves. Resend's free plan
+   allows 100 emails a day for everything (including sign-up emails), so upgrade it before sending 100+ a day.
+
+**One-time connection for delivered / bounced / spam** (until then those show a dash and the bounce pause cannot
+work): Resend -> Webhooks -> Add -> address `https://app.chardikalafitness.com/api/email/events`, events
+`email.delivered`, `email.bounced`, `email.complained`. Copy its signing secret into Vercel as
+`RESEND_WEBHOOK_SECRET` and redeploy. A permanent bounce or spam report then stops further emails to that person.
+
 ### Google Calendar (two-way)
 
 One-time setup (Google Cloud, by Kv): create an OAuth client (Web application) with the redirect

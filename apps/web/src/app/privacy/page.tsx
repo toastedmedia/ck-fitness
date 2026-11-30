@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto max-w-2xl px-4 pt-10">
         <h1 className="font-display text-3xl text-brand">Privacy Policy</h1>
         <p className="mt-2 text-muted">
-          Last updated: November 29, 2026. Who we are: Chardikala Fitness &amp;
+          Last updated: November 30, 2026. Who we are: Chardikala Fitness &amp;
           Performance, operating the Chardikala Fitness app, based in Surrey, British
           Columbia, Canada. Contact: support@chardikalafitness.com.
         </p>
@@ -26,8 +26,11 @@ export default function PrivacyPage() {
             follow up on your consultation, send you the confirmation and reminders, and
             keep notes of our conversations with you. We only send you tips and offers by
             email if you tick that box, or for a limited time after you asked about our
-            services, as Canadian law allows; every such email has an unsubscribe link.
-            The consultation time, your name, phone number and goal are also added to our
+            services, as Canadian law allows; every such email has an unsubscribe link. In
+            those emails we note whether it arrived, was opened (a small invisible
+            picture) and which link was tapped, and whether the same email address later
+            created an app account, so we send fewer and more useful emails. The
+            consultation time, your name, phone number and goal are also added to our
             coach&apos;s Google Calendar so she can call you.
           </li>
           <li>
@@ -95,8 +98,8 @@ export default function PrivacyPage() {
           and sign-in), Vercel (hosting), Cloudflare (video and file storage), Stripe
           (membership payments, outside the app), OpenAI (AI estimates of meals you choose
           to scan, using only the photo and note you send, never your name or email),
-          Resend (account emails), Toasted Media CRM (follow-up messages you have agreed
-          to), and, on our website only, Google Analytics and Meta (Facebook and
+          Resend (account and news emails), Toasted Media CRM (follow-up messages you have
+          agreed to), and, on our website only, Google Analytics and Meta (Facebook and
           Instagram) for measuring visits and our advertising (see Cookies below). Some of
           these may store data outside Canada, including in the United States. We may also
           share information if the law requires it.

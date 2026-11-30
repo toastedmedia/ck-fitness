@@ -1,6 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { CAMPAIGN_PRESETS, CRM_STAGES, renderCampaign } from "@ck/core";
+import {
+  CAMPAIGN_PRESETS,
+  CRM_STAGES,
+  DEFAULT_DAILY_PLAN,
+  renderCampaign,
+} from "@ck/core";
 import { ABtn, aInput } from "@/components/admin/ui";
 import { previewCampaignAudience } from "@/app/admin/actions";
 
@@ -24,6 +29,10 @@ export interface CampaignValues {
   leadTags?: string[];
   leadExclude?: string[];
   leadStages?: string[];
+  /** Leads: "" = everyone, "no" = not joined the app yet, "yes" = joined. */
+  leadJoined?: string;
+  /** Leads: emails per day ("30, 100"); "" = all at once. */
+  dailyPlan?: string;
 }
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -41,6 +50,7 @@ export function CampaignForm({
   trainings = [],
   imageUrl,
   siteUrl,
+  mailingAddress = "",
 }: {
   action: (formData: FormData) => void | Promise<void>;
   initial: CampaignValues;
@@ -48,6 +58,8 @@ export function CampaignForm({
   trainings?: { id: string; title: string; slug: string }[];
   imageUrl: string | null;
   siteUrl: string;
+  /** Shown in the footer of the preview (Admin -> Settings). */
+  mailingAddress?: string;
 }) {
   const [v, setV] = useState<CampaignValues>(initial);
   // Pages inside the app a button can open; anything else is "Another link".
@@ -86,6 +98,7 @@ export function CampaignForm({
     for (const t of v.leadTags ?? []) fd.append("audience_lead_tag", t);
     for (const t of v.leadExclude ?? []) fd.append("audience_lead_exclude", t);
     for (const t of v.leadStages ?? []) fd.append("audience_lead_stage", t);
+    fd.set("audience_lead_joined", v.leadJoined ?? "");
     let live = true;
     setCounting(true);
     const t = setTimeout(() => {
@@ -108,6 +121,7 @@ export function CampaignForm({
     v.leadTags,
     v.leadExclude,
     v.leadStages,
+    v.leadJoined,
   ]);
   const leads = v.kind === "leads";
   const toggle = (k: "leadTags" | "leadExclude" | "leadStages", id: string) =>
@@ -131,6 +145,7 @@ export function CampaignForm({
     {
       siteUrl,
       unsubscribeUrl: `${siteUrl}/unsubscribe-sample`,
+      mailingAddress,
       reason:
         v.kind === "leads"
           ? "You are getting this because you contacted or trained with Chardikala Fitness & Performance."
@@ -367,6 +382,35 @@ export function CampaignForm({
                   ))}
                 </div>
               </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Have they joined the app?">
+                  <select
+                    name="audience_lead_joined"
+                    value={v.leadJoined ?? ""}
+                    onChange={set("leadJoined")}
+                    className={aInput}
+                  >
+                    <option value="">Everyone</option>
+                    <option value="no">Only those who have NOT joined</option>
+                    <option value="yes">Only those who have joined</option>
+                  </select>
+                </Field>
+                <Field label="Emails per day (blank = all at once)">
+                  <input
+                    name="daily_plan"
+                    value={v.dailyPlan ?? ""}
+                    onChange={set("dailyPlan")}
+                    maxLength={300}
+                    placeholder={DEFAULT_DAILY_PLAN}
+                    className={aInput}
+                  />
+                </Field>
+              </div>
+              <p className="text-xs text-muted">
+                With daily numbers, the first day sends the first number, the next sending
+                day the second, and so on; the last one repeats. It sends between 9 am and
+                7 pm Vancouver time and pauses by itself if too many bounce.
+              </p>
               <p className="text-xs text-muted">
                 Only leads we may email are counted: they agreed, or are recent clients or
                 enquiries, and have not unsubscribed. Every email has an unsubscribe link.

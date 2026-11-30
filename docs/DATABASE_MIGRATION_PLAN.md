@@ -43,5 +43,6 @@ One file per change in `supabase/migrations`, never edited after it has run; eac
 | 0036      | own CRM and consultation calendar                                                                            |
 | 0037      | lead import, email permission, automations, Google Calendar link                                             |
 | 0038      | iPhone push tokens                                                                                           |
+| 0039      | lead email tracking, daily sending pause, who has used the iPhone app                                        |
 
 Every table gets row-level security in the same migration that creates it.

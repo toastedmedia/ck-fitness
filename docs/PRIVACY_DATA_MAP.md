@@ -33,6 +33,8 @@ gives the member a copy (Profile).
 | Consultation bookings (time, name, email, phone, goal, private team note)                    | bookings                                                 | Server only (owner/admin/coach); the person through their private manage link |
 | Opening hours, days off, booking settings                                                    | booking_availability, booking_blocks, booking_settings   | Server only                                                                   |
 | Lead email sends and automations                                                             | crm_campaign_sends, crm_automations, crm_automation_runs | Server only                                                                   |
+| Lead email results: delivered, bounced, spam report, opened, tapped link                     | crm_campaign_sends                                       | Server only; owners and admins see it per person in Admin -> Emails           |
+| Whether an account has used the iPhone app (first date)                                      | native_app_seen                                          | Server only; deleted with the account                                         |
 | Google Calendar connection (encrypted refresh token)                                         | google_calendar_link                                     | Server only; the token is sealed with the server key                          |
 
 Leads are kept when a linked app account is deleted (the link is removed); deleting a lead in Admin removes its notes, tags,

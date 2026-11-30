@@ -70,6 +70,9 @@ on a real iPhone (Safari), a real Android phone (Chrome) and a desktop browser. 
 - [ ] Emails -> Create email -> Leads by tag: count matches; test send; unsubscribe link marks the lead unsubscribed
 - [ ] Automation on a test tag: tag a test lead, the first email arrives within 15 minutes; Stop works
 
+- [ ] A leads email with daily numbers: only today's number goes out, inside 9 am to 7 pm Vancouver; Pause and
+      Resume work; a tapped link shows as Clicked; "NOT joined" leaves out people with an account
+
 ## iPhone app (TestFlight, real phone)
 
 - [ ] The app opens (no crash) and sign-up, login and a training video work

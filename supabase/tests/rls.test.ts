@@ -2238,3 +2238,20 @@ describe("native push tokens (0038)", () => {
     );
   });
 });
+
+describe("email tracking (0039)", () => {
+  const M = "00000000-0000-0000-0000-000000000f39";
+  beforeAll(async () => {
+    await addUser(db, M);
+    await db.query("insert into public.native_app_seen (user_id) values ($1)", [M]);
+  });
+  it("keeps app usage server only and removes it with the account", async () => {
+    await asUser(db, M, async () => {
+      expect((await db.query("select * from public.native_app_seen")).rows).toHaveLength(
+        0,
+      );
+    });
+    await db.query("delete from auth.users where id = $1", [M]);
+    expect((await db.query("select * from public.native_app_seen")).rows).toHaveLength(0);
+  });
+});

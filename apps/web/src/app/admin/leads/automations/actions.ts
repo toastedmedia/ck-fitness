@@ -8,6 +8,7 @@ import {
   cleanSteps,
   isStage,
 } from "@ck/core";
+import { mailingAddress } from "@/lib/email/mailing";
 import { audit, requireStaff } from "@/lib/admin";
 import { triggerAutomations } from "@/lib/automations";
 import { CRM_ROLES, readAll } from "@/lib/leads";
@@ -147,6 +148,7 @@ export async function testStep(id: string, step: number): Promise<void> {
     { name: "Priya" },
     {
       siteUrl: site,
+      mailingAddress: await mailingAddress(db),
       unsubscribeUrl: `${site}/unsubscribe-sample`,
       reason: "Test of an automation email.",
     },

@@ -95,6 +95,7 @@ Columns: New lead, Contacted, Consult booked, Consult done, Client, Lost.
 | In-app news               | Announcements                         | Chosen audience's bell                              |
 | Email to members or leads | Emails -> Create email                | Only people who allow that kind of email            |
 | Automatic lead emails     | Leads -> Automations                  | Leads with permission                               |
+| Big lead list, day by day | Emails -> Create email -> Leads       | Set daily numbers; watch Results; Pause if needed   |
 | Texts                     | Text messages (once Twilio is set up) | Only members who opted in (welcome text excepted)   |
 
 ### Calendar settings

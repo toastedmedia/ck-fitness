@@ -52,6 +52,8 @@ export function renderCampaign(
     unsubscribeUrl?: string;
     /** Why she gets this email (footer). Defaults to the offers-and-news wording. */
     reason?: string;
+    /** Postal address shown in the footer (required by Canada's anti-spam law). */
+    mailingAddress?: string;
   },
 ): { subject: string; html: string; text: string } {
   const name = (data.name ?? "").trim() || "there";
@@ -78,13 +80,17 @@ export function renderCampaign(
     : opts.reason
       ? `<br />${esc(opts.reason)}`
       : "";
+  const postal = (opts.mailingAddress ?? "").trim();
+  const sender = postal
+    ? `Chardikala Fitness & Performance, ${postal.replace(/[.\s]+$/, "")}.`
+    : "Chardikala Fitness & Performance, Surrey, British Columbia, Canada.";
   const html = `<!doctype html><html><body style="margin:0"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(fill(c.preheader, name))}</span>
 <div style="background:#f3f4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden">
 <tr><td style="background:#1b1b36;padding:20px 24px"><div style="color:#c8a84b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">Chardikala Fitness &amp; Performance</div><div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:4px">Chardikala Fitness</div></td></tr>
 ${img}
 <tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55">${c.heading.trim() ? `<h1 style="margin:0 0 12px;font-size:20px">${esc(fill(c.heading, name))}</h1>` : ""}${body}${cta}</td></tr>
-<tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">Chardikala Fitness &amp; Performance, Surrey, British Columbia, Canada. Questions? Reply to this email.${unsub}</td></tr>
+<tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">${esc(sender)} Questions? Reply to this email.${unsub}</td></tr>
 </table></div></body></html>`;
   const text = [
     c.heading.trim() ? fill(c.heading, name) : "",
@@ -96,7 +102,7 @@ ${img}
     ),
     ...(url ? ["", `${c.ctaLabel.trim()}: ${url}`] : []),
     "",
-    "Chardikala Fitness & Performance, Surrey, British Columbia, Canada.",
+    sender,
     ...(opts.unsubscribeUrl ? [`Unsubscribe: ${opts.unsubscribeUrl}`] : []),
   ].join("\n");
   return { subject: fill(c.subject, name), html, text };

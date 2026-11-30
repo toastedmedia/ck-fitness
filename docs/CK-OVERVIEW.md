@@ -38,7 +38,7 @@ The Winter Challenge is sold separately on the website through Stripe.
 
 ## Status (2026-11-29)
 
-- **Live:** app 1.0 on the App Store, web app, website, consultation booking (weekday evenings), leads CRM, emails.
+- **Live:** app 1.0 on the App Store, web app, website, consultation booking (weekday evenings), leads CRM, emails (with daily sending and results for lead lists, 2026-11-30).
 - **With Apple:** 1.0.1, phone notifications.
 - **Tested, next in line:** 1.0.2, Apple Health steps and weight.
 - **Built but switched off:** Community; CK Nutrition with AI meal scanner and food barcode scanner; paid membership; welcome texts.

@@ -15,7 +15,9 @@ export async function GET(request: NextRequest) {
     .from("email_campaigns")
     .select("id")
     .eq("status", "sending")
-    .limit(3);
+    .is("paused_at", null)
+    .order("created_at")
+    .limit(10);
   const results = [];
   for (const c of (data ?? []) as { id: string }[])
     results.push(await processCampaign(db, c.id, 270));

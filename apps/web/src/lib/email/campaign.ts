@@ -1,16 +1,23 @@
 import "server-only";
 import {
   canAccess,
+  dailyAllowance,
   leadEmailable,
+  parseDailyPlan,
   renderCampaign,
   resolveMembership,
+  sendingProblem,
+  trackLinks,
   type AccessLevel,
   type Campaign,
 } from "@ck/core";
 import { signUnsubscribe } from "@/lib/email/token";
 import { LEAD_EMAIL_REASON, leadUnsubscribeUrl } from "@/lib/automations";
 import { readAll } from "@/lib/leads";
+import { deliver } from "@/lib/email/deliver";
+import { mailingAddress } from "@/lib/email/mailing";
 import { emailConfigured } from "@/lib/email/send";
+import { clickUrl, openUrl } from "@/lib/email/tracking";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 
 type Db = ReturnType<typeof createAdminSupabase>;
@@ -25,6 +32,10 @@ export interface Audience {
   lead_stages?: string[];
   tag_id?: string;
   plan?: "all" | "free" | "member";
+  /** Leads: only those who have ("yes") or have not ("no") created an app account. */
+  lead_joined?: "yes" | "no";
+  /** Leads: how many to send on each sending day, e.g. [30, 100]. Missing = all at once. */
+  daily_plan?: number[];
   /** Training announcement: the training it is about (Admin -> training -> Emails). */
   training?: string;
   /** Announcement only to the people given that training one at a time. */
@@ -60,6 +71,9 @@ export interface CampaignRow {
   failed: number;
   created_at: string;
   sent_at: string | null;
+  paused_at?: string | null;
+  paused_reason?: string | null;
+  resumed_at?: string | null;
 }
 
 const FROM = () =>
@@ -213,6 +227,19 @@ interface LeadPick {
   unsubscribed_at: string | null;
 }
 
+/** Emails of everyone who has an app account. */
+export async function joinedEmails(db: Db): Promise<Set<string>> {
+  const { rows } = await readAll<{ email: string | null }>((x, y) =>
+    db.from("profiles").select("email").order("user_id").range(x, y),
+  );
+  return new Set(rows.map((r) => (r.email ?? "").toLowerCase()).filter(Boolean));
+}
+
+export const hasJoined = (
+  c: { user_id: string | null; email: string | null },
+  emails: Set<string>,
+) => Boolean(c.user_id) || emails.has((c.email ?? "").toLowerCase());
+
 /**
  * Leads an email may go to: chosen tags/stages, minus excluded tags, and only people we may email
  * (permission recorded, not unsubscribed; linked app members who turned email or offers off are left out).
@@ -244,9 +271,11 @@ export async function audienceLeads(db: Db, a: Audience): Promise<LeadPick[]> {
   const skip = await tagSet(a.lead_exclude ?? []);
   const stages = a.lead_stages ?? [];
   const now = new Date();
+  const joined = a.lead_joined ? await joinedEmails(db) : null;
   let list = rows.filter(
     (c) =>
       leadEmailable(c, now) &&
+      (!joined || hasJoined(c, joined) === (a.lead_joined === "yes")) &&
       (!want || want.has(c.id)) &&
       (!skip || !skip.has(c.id)) &&
       (!stages.length || stages.includes(c.stage)),
@@ -329,6 +358,7 @@ export async function processCampaign(
   if (!c || c.status !== "sending") return { sent: 0, left: 0 };
   if (isLeadAudience(c.audience)) return processLeadCampaign(db, c, limit);
   const campaign = toCampaign(c);
+  const address = await mailingAddress(db);
   let done = 0;
   while (done < limit) {
     const { data: pend } = await db
@@ -363,6 +393,7 @@ export async function processCampaign(
         {
           siteUrl: siteBase(),
           unsubscribeUrl: unsub,
+          mailingAddress: address,
           reason: training
             ? "You are getting this because you get news about trainings and the app."
             : undefined,
@@ -370,7 +401,7 @@ export async function processCampaign(
       );
       return [
         {
-          uid,
+          id: uid,
           msg: {
             from: FROM(),
             to: [p.email],
@@ -386,38 +417,29 @@ export async function processCampaign(
         },
       ];
     });
-    const sentIds = new Set<string>();
-    let error = "";
-    if (messages.length) {
-      try {
-        const res = await fetch("https://api.resend.com/emails/batch", {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            "content-type": "application/json",
-          },
-          body: JSON.stringify(messages.map((m) => m.msg)),
-        });
-        if (res.ok) messages.forEach((m) => sentIds.add(m.uid));
-        else error = `Resend ${res.status}: ${(await res.text()).slice(0, 150)}`;
-      } catch (e) {
-        error = (e as Error).message.slice(0, 150);
-      }
-    }
+    const result = await deliver(`campaign/${id}`, messages);
     const now = new Date().toISOString();
     for (const uid of ids) {
-      const ok = sentIds.has(uid);
+      const ok = result.sent.has(uid);
+      const has = messages.some((m) => m.id === uid);
+      const rejected = result.rejected.get(uid);
+      // Neither sent nor refused: it stays in the queue for the next run.
+      if (has && !ok && !rejected) continue;
       await db
         .from("email_campaign_sends")
         .update({
           status: ok ? "sent" : "failed",
-          error: ok ? null : error || "No email address",
+          error: ok ? null : (rejected ?? "No email address"),
           sent_at: ok ? now : null,
         })
         .eq("campaign_id", id)
         .eq("user_id", uid);
+      done++;
     }
-    done += ids.length;
+    if (result.retry) {
+      console.warn("campaign waiting", result.retry);
+      break;
+    }
     await sleep(600);
   }
   const count = async (status: string) =>
@@ -483,27 +505,82 @@ export async function audiencePeople(
   return { total: ids.length, people };
 }
 
-/** Sends up to `limit` pending emails of a leads campaign (batches of 90). Logs each on the lead. */
+/** Stops a leads campaign by itself when too many emails bounce or are marked as spam. */
+async function pauseIfNeeded(db: Db, c: CampaignRow): Promise<boolean> {
+  const since = c.resumed_at ?? "1970-01-01T00:00:00Z";
+  const count = async (column: "sent_at" | "bounced_at" | "complained_at") =>
+    (
+      await db
+        .from("crm_campaign_sends")
+        .select("*", { count: "exact", head: true })
+        .eq("campaign_id", c.id)
+        .gte("sent_at", since)
+        .not(column, "is", null)
+    ).count ?? 0;
+  const [sent, bounced, complained] = await Promise.all([
+    count("sent_at"),
+    count("bounced_at"),
+    count("complained_at"),
+  ]);
+  const problem = sendingProblem({ sent, bounced, complained });
+  if (!problem) return false;
+  await db
+    .from("email_campaigns")
+    .update({ paused_at: new Date().toISOString(), paused_reason: problem })
+    .eq("id", c.id);
+  return true;
+}
+
+/** How many a leads campaign with a daily plan may send right now. */
+export async function allowanceNow(db: Db, c: CampaignRow): Promise<number | null> {
+  const plan = parseDailyPlan(c.audience?.daily_plan);
+  if (!plan) return null;
+  const { rows } = await readAll<{ sent_at: string }>((x, y) =>
+    db
+      .from("crm_campaign_sends")
+      .select("sent_at")
+      .eq("campaign_id", c.id)
+      .eq("status", "sent")
+      .order("contact_id")
+      .range(x, y),
+  );
+  return dailyAllowance(
+    plan,
+    rows.map((r) => r.sent_at),
+    new Date(),
+  );
+}
+
+/**
+ * Sends up to `limit` pending emails of a leads campaign (batches of 90), inside its daily plan and
+ * never while paused. Logs each on the lead.
+ */
 async function processLeadCampaign(
   db: Db,
   c: CampaignRow,
   limit: number,
 ): Promise<{ sent: number; left: number }> {
   const campaign = toCampaign(c);
+  const stopped = Boolean(c.paused_at) || (await pauseIfNeeded(db, c));
+  const allowance = stopped ? 0 : await allowanceNow(db, c);
+  const most = allowance === null ? limit : Math.min(limit, allowance);
+  const address = most > 0 ? await mailingAddress(db) : "";
+  const wanted = c.audience?.lead_joined;
   let done = 0;
-  while (done < limit) {
+  while (done < most) {
     const { data: pend } = await db
       .from("crm_campaign_sends")
       .select("contact_id")
       .eq("campaign_id", c.id)
       .eq("status", "pending")
-      .limit(90);
+      .order("contact_id")
+      .limit(Math.min(90, most - done));
     const ids = ((pend ?? []) as { contact_id: string }[]).map((p) => p.contact_id);
     if (!ids.length) break;
     const { data: people } = await db
       .from("crm_contacts")
       .select(
-        "id,first_name,email,email_consent_at,implied_consent_until,unsubscribed_at",
+        "id,first_name,email,user_id,email_consent_at,implied_consent_until,unsubscribed_at",
       )
       .in("id", ids);
     const byId = new Map(
@@ -511,20 +588,39 @@ async function processLeadCampaign(
         (people ?? []) as (Parameters<typeof leadEmailable>[0] & {
           id: string;
           first_name: string;
+          user_id: string | null;
         })[]
       ).map((p) => [p.id, p]),
     );
+    const joined = wanted ? await joinedEmails(db) : null;
     const now = new Date();
+    const skipped = new Map<string, string>();
     const messages = ids.flatMap((id) => {
       const p = byId.get(id);
-      // Permission is checked again at send time (someone may have unsubscribed since).
-      if (!p || !leadEmailable(p, now)) return [];
+      // Permission and "joined" are checked again at send time (things change between days).
+      if (!p || !leadEmailable(p, now)) {
+        skipped.set(id, "No permission or unsubscribed");
+        return [];
+      }
+      if (joined && hasJoined(p, joined) !== (wanted === "yes")) {
+        skipped.set(id, wanted === "no" ? "Already joined" : "Has not joined");
+        return [];
+      }
       const unsub = leadUnsubscribeUrl(id);
       const e = renderCampaign(
         campaign,
         { name: p.first_name || undefined },
-        { siteUrl: siteBase(), unsubscribeUrl: unsub, reason: LEAD_EMAIL_REASON },
+        {
+          siteUrl: siteBase(),
+          unsubscribeUrl: unsub,
+          reason: LEAD_EMAIL_REASON,
+          mailingAddress: address,
+        },
       );
+      const tracked = trackLinks(e.html, e.text, (url) =>
+        clickUrl(siteBase(), c.id, id, url),
+      );
+      const pixel = `<img src="${openUrl(siteBase(), c.id, id).replace(/&/g, "&amp;")}" width="1" height="1" alt="" />`;
       return [
         {
           id,
@@ -533,8 +629,8 @@ async function processLeadCampaign(
             to: [p.email!],
             reply_to: REPLY_TO(),
             subject: e.subject,
-            html: e.html,
-            text: e.text,
+            html: tracked.html.replace("</body>", `${pixel}</body>`),
+            text: tracked.text,
             headers: {
               "List-Unsubscribe": `<${unsub}>`,
               "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -543,47 +639,37 @@ async function processLeadCampaign(
         },
       ];
     });
-    const sentIds = new Set<string>();
-    let error = "";
-    if (messages.length) {
-      try {
-        const res = await fetch("https://api.resend.com/emails/batch", {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-            "content-type": "application/json",
-          },
-          body: JSON.stringify(messages.map((m) => m.msg)),
-        });
-        if (res.ok) messages.forEach((m) => sentIds.add(m.id));
-        else error = `Resend ${res.status}: ${(await res.text()).slice(0, 150)}`;
-      } catch (e) {
-        error = (e as Error).message.slice(0, 150);
-      }
-    }
+    const result = await deliver(`lead/${c.id}`, messages);
     const at = new Date().toISOString();
+    let saveFailed = false;
     for (const id of ids) {
-      const ok = sentIds.has(id);
-      const allowed = messages.some((m) => m.id === id);
-      await db
+      const ok = result.sent.has(id);
+      const why = result.rejected.get(id) ?? skipped.get(id);
+      const row = ok
+        ? { status: "sent", error: null, sent_at: at, message_id: result.sent.get(id) }
+        : why
+          ? { status: skipped.has(id) ? "skipped" : "failed", error: why }
+          : // Neither sent nor refused: it stays in the queue for the next run.
+            { error: result.retry };
+      const { error } = await db
         .from("crm_campaign_sends")
-        .update({
-          status: ok ? "sent" : allowed ? "failed" : "skipped",
-          error: ok ? null : allowed ? error : "No permission or unsubscribed",
-          sent_at: ok ? at : null,
-        })
+        .update(row)
         .eq("campaign_id", c.id)
         .eq("contact_id", id);
+      if (error) saveFailed = true;
+      // People who were skipped do not use up today's number.
+      if (ok || result.rejected.has(id)) done++;
     }
-    if (sentIds.size)
+    if (result.sent.size)
       await db.from("crm_activities").insert(
-        [...sentIds].map((contact_id) => ({
+        [...result.sent.keys()].map((contact_id) => ({
           contact_id,
           kind: "sent",
           body: `Email sent (campaign "${c.name}"): ${c.subject}`,
         })),
       );
-    done += ids.length;
+    // If the result cannot be saved, stop: carrying on could email the same people again.
+    if (result.retry || saveFailed) break;
     await sleep(600);
   }
   const count = async (status: string) =>

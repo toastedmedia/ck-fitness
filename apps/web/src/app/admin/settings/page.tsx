@@ -77,6 +77,16 @@ export default async function AdminSettings({
               />
             </label>
             <label className={lab}>
+              Studio mailing address (shown at the bottom of marketing emails)
+              <input
+                name="mailing_address"
+                maxLength={200}
+                defaultValue={text("mailing_address")}
+                placeholder="Unit, street, Surrey, BC, postal code"
+                className={aInput}
+              />
+            </label>
+            <label className={lab}>
               Privacy Policy link
               <input
                 name="privacy_url"

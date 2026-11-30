@@ -5,6 +5,7 @@ import { NativePush } from "@/components/app/NativePush";
 import { Nav } from "@/components/app/Nav";
 import { ScrollTop } from "@/components/app/ScrollTop";
 import { TopActions } from "@/components/app/TopActions";
+import { recordNativeApp } from "@/lib/native-seen";
 import { getContext } from "@/lib/app";
 import { track } from "@/lib/events";
 import { visibleNotifications } from "@/lib/notifications-filter";
@@ -25,6 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .eq("user_id", user.id);
     await track(user.id, "dashboard_viewed");
   }
+  await recordNativeApp(user.id);
 
   let unreadQuery = supabase
     .from("notifications")

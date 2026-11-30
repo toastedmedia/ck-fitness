@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { renderCampaign, stageLabel } from "@ck/core";
-import { ABtn, Flash, H1, Panel } from "@/components/admin/ui";
+import { DEFAULT_DAILY_PLAN, parseDailyPlan, renderCampaign, stageLabel } from "@ck/core";
+import { CampaignResults } from "@/components/admin/CampaignResults";
+import { ABtn, aInput, Flash, H1, Panel } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import {
+  allowanceNow,
   audiencePeople,
   usesNewsConsent,
   imageUrlOf,
@@ -12,13 +14,18 @@ import {
   toCampaign,
   type CampaignRow,
 } from "@/lib/email/campaign";
+import { mailingAddress } from "@/lib/email/mailing";
+import { campaignResults } from "@/lib/email/results";
 import { emailConfigured } from "@/lib/email/send";
 import {
   cancelCampaign,
   deleteCampaign,
   duplicateCampaign,
   launchCampaign,
+  pauseCampaign,
+  resumeCampaign,
   sendCampaignTest,
+  setDailyPlan,
 } from "../../actions";
 
 export const metadata: Metadata = { title: "Email" };
@@ -34,6 +41,7 @@ export default async function CampaignPage({
     started?: string;
     error?: string;
     confirm?: string;
+    show?: string;
   }>;
 }) {
   const { id } = await params;
@@ -47,11 +55,13 @@ export default async function CampaignPage({
   if (!data) notFound();
   const c = data as CampaignRow;
   const site = siteBase();
+  const address = await mailingAddress(db);
   const e = renderCampaign(
     { ...toCampaign(c), imageUrl: imageUrlOf(c.image_path) },
     { name: "Priya" },
     {
       siteUrl: site,
+      mailingAddress: address,
       unsubscribeUrl: `${site}/unsubscribe-sample`,
       reason: usesNewsConsent(c.audience ?? {})
         ? "You are getting this because you get news about trainings and the app."
@@ -88,6 +98,8 @@ export default async function CampaignPage({
           a.lead_tags?.length ? `tagged ${tagNames(a.lead_tags)}` : "(all)",
           a.lead_stages?.length ? `in ${a.lead_stages.map(stageLabel).join(", ")}` : "",
           a.lead_exclude?.length ? `except ${tagNames(a.lead_exclude)}` : "",
+          a.lead_joined === "no" ? "who have NOT joined the app" : "",
+          a.lead_joined === "yes" ? "who have joined the app" : "",
           "(only those we may email)",
         ]
           .filter(Boolean)
@@ -108,8 +120,14 @@ export default async function CampaignPage({
         ]
           .filter(Boolean)
           .join(" ");
-  const unit = a.kind === "leads" ? "lead" : "member";
+  const leads = a.kind === "leads";
+  const unit = leads ? "lead" : "member";
   const draft = c.status === "draft";
+  const sending = c.status === "sending";
+  const plan = parseDailyPlan(a.daily_plan);
+  const results = leads && !draft ? await campaignResults(db, id) : null;
+  const allowance = leads && sending && !c.paused_at ? await allowanceNow(db, c) : null;
+  const waitingNote = results?.find((r) => r.status === "pending" && r.note)?.note;
   return (
     <>
       <Link href="/admin/emails" className="text-sm font-bold text-brand underline">
@@ -122,8 +140,10 @@ export default async function CampaignPage({
       ) : null}
       {sp.started ? (
         <Flash>
-          Sending started to {sp.started} {sp.started === "1" ? "person" : "people"}. Big
-          lists finish in the background within a few minutes.
+          Sending is on for {sp.started} {sp.started === "1" ? "person" : "people"}.{" "}
+          {plan
+            ? "It goes out day by day, between 9 am and 7 pm Vancouver time."
+            : "Big lists finish in the background within a few minutes."}
         </Flash>
       ) : null}
       {sp.error ? (
@@ -155,6 +175,44 @@ export default async function CampaignPage({
         <p className="mt-1 text-sm">
           Who gets it: <b>{who}</b>.
         </p>
+        {leads ? (
+          <p className="mt-1 text-sm">
+            Speed:{" "}
+            <b>
+              {plan
+                ? `${plan.join(", ")} a day (the last number repeats), 9 am to 7 pm Vancouver time`
+                : "all at once"}
+            </b>
+            .{allowance !== null ? ` Room to send right now: ${allowance}.` : ""}
+          </p>
+        ) : null}
+        {sending && c.paused_at ? (
+          <p className="mt-2 rounded-xl border-2 border-danger p-3 text-sm" role="status">
+            {c.paused_reason ?? "Paused."}
+          </p>
+        ) : null}
+        {sending && waitingNote ? (
+          <p className="mt-2 text-xs text-muted">
+            Last try was held back and will be tried again: {waitingNote}
+          </p>
+        ) : null}
+        {leads && sending ? (
+          <form
+            action={setDailyPlan.bind(null, id)}
+            className="mt-3 flex flex-wrap items-end gap-2"
+          >
+            <label className="flex flex-col gap-1 text-xs font-bold text-brand">
+              Emails per day (blank = all at once)
+              <input
+                name="daily_plan"
+                defaultValue={plan?.join(", ") ?? ""}
+                placeholder={DEFAULT_DAILY_PLAN}
+                className={aInput}
+              />
+            </label>
+            <ABtn>Save speed</ABtn>
+          </form>
+        ) : null}
         {reach?.people.length ? (
           <details className="mt-1">
             <summary className="cursor-pointer text-xs font-bold text-brand underline">
@@ -186,12 +244,19 @@ export default async function CampaignPage({
                   href={`/admin/emails/${id}?confirm=1`}
                   className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
                 >
-                  Send to members…
+                  {leads ? "Send to leads…" : "Send to members…"}
                 </Link>
               )}
             </>
           ) : null}
-          {c.status === "sending" ? (
+          {leads && sending ? (
+            <form action={(c.paused_at ? resumeCampaign : pauseCampaign).bind(null, id)}>
+              <ABtn variant={c.paused_at ? "primary" : undefined}>
+                {c.paused_at ? "Resume" : "Pause"}
+              </ABtn>
+            </form>
+          ) : null}
+          {sending ? (
             <form action={cancelCampaign.bind(null, id)}>
               <ABtn variant="danger">Stop sending</ABtn>
             </form>
@@ -211,8 +276,10 @@ export default async function CampaignPage({
             className="mt-3 rounded-xl border-2 border-danger p-3"
           >
             <p className="text-sm">
-              This will email about <b>{estimate}</b> member{estimate === 1 ? "" : "s"}{" "}
-              and cannot be undone. Have you sent yourself a test?
+              This will email about <b>{estimate}</b> {unit}
+              {estimate === 1 ? "" : "s"}
+              {plan ? `, ${plan[0]} on the first day,` : ""} and sent emails cannot be
+              undone. Have you sent yourself a test?
             </p>
             <div className="mt-2 flex gap-2">
               <ABtn variant="primary">Yes, send now</ABtn>
@@ -226,6 +293,20 @@ export default async function CampaignPage({
           </form>
         ) : null}
       </Panel>
+      {leads && !address ? (
+        <Flash bad>
+          Add the studio mailing address in Admin → Settings: marketing emails in Canada
+          need it.
+        </Flash>
+      ) : null}
+      {results ? (
+        <CampaignResults
+          campaignId={id}
+          rows={results}
+          show={sp.show}
+          deliveryKnown={Boolean(process.env.RESEND_WEBHOOK_SECRET)}
+        />
+      ) : null}
       <Panel title="Preview">
         <p className="text-xs text-muted">
           Subject: <b className="text-brand">{e.subject}</b>

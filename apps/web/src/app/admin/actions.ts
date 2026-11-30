@@ -10,6 +10,7 @@ import {
   isDiet,
   insertIndex,
   movePhase,
+  parseDailyPlan,
   parseTesters,
   validateTargets,
   needsSafetyGuidance,
@@ -31,6 +32,7 @@ import {
 } from "@ck/core";
 import { CONTENT, OPS, SUPPORT, audit, requireStaff } from "@/lib/admin";
 import { processCrmQueue } from "@/lib/crm";
+import { mailingAddress } from "@/lib/email/mailing";
 import { loadProgramEmail, renderWelcome, sendWelcomeEmails } from "@/lib/email/training";
 import {
   audiencePeople,
@@ -896,6 +898,7 @@ export async function saveSettings(formData: FormData): Promise<void> {
         : 29.99,
     ),
     support_email: JSON.stringify(str(formData, "support_email", 120)),
+    mailing_address: JSON.stringify(str(formData, "mailing_address", 200)),
     referral_reward: JSON.stringify(str(formData, "referral_reward", 160)),
     privacy_url: JSON.stringify(str(formData, "privacy_url", 200)),
     terms_url: JSON.stringify(str(formData, "terms_url", 200)),
@@ -1625,6 +1628,12 @@ function audienceFrom(formData: FormData): Audience {
       lead_tags: list("audience_lead_tag"),
       lead_exclude: list("audience_lead_exclude"),
       lead_stages: list("audience_lead_stage"),
+      ...(["yes", "no"].includes(str(formData, "audience_lead_joined"))
+        ? { lead_joined: str(formData, "audience_lead_joined") as "yes" | "no" }
+        : {}),
+      ...(parseDailyPlan(str(formData, "daily_plan", 300))
+        ? { daily_plan: parseDailyPlan(str(formData, "daily_plan", 300))! }
+        : {}),
     };
   }
   const mode = str(formData, "audience_training_mode");
@@ -1722,6 +1731,7 @@ export async function sendCampaignTest(id: string): Promise<void> {
     { name: me.first_name ?? undefined },
     {
       siteUrl: site,
+      mailingAddress: await mailingAddress(db),
       unsubscribeUrl: `${site}/api/email/unsubscribe?c=${usesNewsConsent(c.audience ?? {}) ? "content" : "marketing"}&t=sample`,
       reason: usesNewsConsent(c.audience ?? {})
         ? "You are getting this because you get news about trainings and the app."
@@ -1748,6 +1758,46 @@ export async function launchCampaign(id: string): Promise<void> {
   await audit(supabase, user.id, "campaign.send", id, { recipients: n });
   if (n > 0) await processCampaign(db, id, 180);
   redirect(`/admin/emails/${id}?started=${n}`);
+}
+
+/** Holds a sending email without losing the list. Resume carries on where it stopped. */
+export async function pauseCampaign(id: string): Promise<void> {
+  const { supabase, user, db } = await loadCampaign(id);
+  await db
+    .from("email_campaigns")
+    .update({ paused_at: new Date().toISOString(), paused_reason: "Paused by you." })
+    .eq("id", id)
+    .eq("status", "sending");
+  await audit(supabase, user.id, "campaign.pause", id);
+  redirect(`/admin/emails/${id}`);
+}
+
+export async function resumeCampaign(id: string): Promise<void> {
+  const { supabase, user, db } = await loadCampaign(id);
+  await db
+    .from("email_campaigns")
+    .update({
+      paused_at: null,
+      paused_reason: null,
+      resumed_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("status", "sending");
+  await audit(supabase, user.id, "campaign.resume", id);
+  await processCampaign(db, id, 180);
+  redirect(`/admin/emails/${id}`);
+}
+
+/** Changes how many go out each day while a leads email is sending (blank = all at once). */
+export async function setDailyPlan(id: string, formData: FormData): Promise<void> {
+  const { supabase, user, db, c } = await loadCampaign(id);
+  const plan = parseDailyPlan(str(formData, "daily_plan", 300));
+  const audience = { ...(c.audience ?? {}) };
+  if (plan) audience.daily_plan = plan;
+  else delete audience.daily_plan;
+  await db.from("email_campaigns").update({ audience }).eq("id", id);
+  await audit(supabase, user.id, "campaign.plan", id, { plan });
+  redirect(`/admin/emails/${id}?saved=1`);
 }
 
 export async function cancelCampaign(id: string): Promise<void> {
@@ -2270,6 +2320,7 @@ export async function announceTraining(
       { name: me.first_name ?? undefined },
       {
         siteUrl: site,
+        mailingAddress: await mailingAddress(db),
         unsubscribeUrl: `${site}/api/email/unsubscribe?c=content&t=sample`,
         reason: "You are getting this because you get news about new trainings.",
       },
