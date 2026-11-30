@@ -26,8 +26,15 @@ Apple's server notifications or RevenueCat, without changing any access check. T
 - **$200 CAD one-time joining fee + $30 CAD per month**, both **before tax**; tax is added by the buyer's location at
   checkout. This replaces the $31.49 (GST included) price below when the new checkout is built.
 - Two coupons for the **joining fee only** (the monthly price never changes): 50% off ($100) and 100% off ($0).
-  In Stripe: separate product for the joining fee, coupons limited to that product, duration "once", with promotion
-  codes. Not created yet.
+- **Created in Stripe 2026-11-30** (live account CHARDIKALA FITNESS AND PERFORMANCE INC.): a new $30.00 CAD monthly
+  price on the product "CK Membership"; product "CK Membership joining fee" ($200.00 CAD, one time); coupons "Half off
+  joining fee" and "Free joining fee", each limited to the joining fee product, duration once, no expiry or use limit,
+  one promotion code each (see Stripe -> Product catalogue -> Coupons; codes are not kept in the repo).
+- Tax: the account already has a **Canada GST/HST** registration in Stripe Tax; the new checkout must turn automatic
+  tax on. Product category "General - Electronically Supplied Services" (same as before); in the price preview BC
+  showed GST 5% and no PST. **Ask the accountant to confirm the category.**
+- Still to do at checkout build: allow promotion codes, update the CK Membership product description (it still shows
+  the old $31.49 wording) and point `STRIPE_PRICE_ID` at the $30 price. Until then the app is unchanged.
 
 ## Stripe setup checklist
 
