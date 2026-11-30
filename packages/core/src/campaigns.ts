@@ -67,8 +67,11 @@ export function renderCampaign(
       : `<ul style="margin:0 0 16px;padding-left:20px">${b.items.map((i) => `<li style="margin:0 0 6px">${esc(fill(i, name))}</li>`).join("")}</ul>`,
   );
   // The picture sits in the middle of the email (after the greeting and first lines), smaller than
-  // the card and with curved corners. "blob:" is the editor's preview of a file not saved yet.
-  if (c.imageUrl && /^(https:\/\/|blob:)/.test(c.imageUrl))
+  // the card and with curved corners. "data:image" is the editor's preview of a file not saved yet.
+  if (
+    c.imageUrl &&
+    /^(https:\/\/|data:image\/(gif|png|jpeg|webp);base64,)/.test(c.imageUrl)
+  )
     parts.splice(
       Math.min(2, parts.length),
       0,

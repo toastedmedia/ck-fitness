@@ -245,7 +245,13 @@ export function CampaignForm({
               // Say so now: a file that is too big cannot be saved.
               if (tooBig) e.target.value = "";
               setBig(tooBig);
-              setPic(f && !tooBig ? URL.createObjectURL(f) : null);
+              // A data address, because the preview frame is locked and cannot open blob: files.
+              setPic(null);
+              if (f && !tooBig) {
+                const reader = new FileReader();
+                reader.onload = () => setPic(String(reader.result));
+                reader.readAsDataURL(f);
+              }
             }}
             className="text-sm"
           />

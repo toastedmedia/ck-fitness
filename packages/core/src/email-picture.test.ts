@@ -22,7 +22,8 @@ describe("email picture", () => {
     expect(html).toContain("max-width:360px");
   });
   it("shows the editor's unsaved picture but nothing unsafe", () => {
-    expect(render("blob:https://app.test/1")).toContain("<img");
+    expect(render("data:image/gif;base64,R0lGOD")).toContain("<img");
+    expect(render("data:text/html;base64,PHA+")).not.toContain("<img");
     expect(render("javascript:alert(1)")).not.toContain("<img");
     expect(render(null)).not.toContain("<img");
   });
