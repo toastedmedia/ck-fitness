@@ -1,5 +1,8 @@
 # Payments (Stripe Checkout, direct)
 
+> **Selling is switched off since 2026-11-03** (`flags.selfServeMembership = false`): studio clients get CK Membership free, given by
+> staff. Nothing below runs for new members until the owners switch it back on (and re-check Apple's rules first).
+
 **Decision (2026-10-10):** Phase 1 uses Stripe Checkout directly, not RevenueCat. This avoids a 1% fee on top of Stripe's, and
 the `memberships` table is provider-agnostic (`provider`, `source`), so Apple purchases can be added in Phase 2 either through
 Apple's server notifications or RevenueCat, without changing any access check. This is the "smallest safe alternative" to guide §3/§10.
@@ -20,7 +23,7 @@ Apple's server notifications or RevenueCat, without changing any access check. T
 
 ## Stripe setup checklist
 
-- Create a product "CK Membership" with a recurring price of **29.99 CAD / month**; copy the price id to `STRIPE_PRICE_ID`.
+- Create a product "CK Membership" with a recurring price of **31.49 CAD / month including 5% GST** (the live price); copy the price id to `STRIPE_PRICE_ID`.
 - Developers -> Webhooks -> add endpoint `https://<your-domain>/api/stripe/webhook` with events:
   `checkout.session.completed`, `customer.subscription.created|updated|deleted|paused|resumed`, `invoice.paid`, `invoice.payment_failed`.
   Copy the signing secret to `STRIPE_WEBHOOK_SECRET`.

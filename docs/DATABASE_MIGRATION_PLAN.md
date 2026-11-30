@@ -1,12 +1,47 @@
-# Database migration plan (Build Guide §14)
+# Database changes
 
-| Migration        | Milestone | Tables                                                                                                                      |
-| ---------------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 0001_base (done) | 1A        | profiles, staff_roles, app_settings, admin_audit_log                                                                        |
-| 0002             | 1B        | onboarding_profiles, notification_preferences + signup trigger creating profile                                             |
-| 0003             | 1C        | accountability_plans, scheduled_actions, habit_logs, weigh_ins, body_measurements, weekly_checkins, milestones, risk_states |
-| 0004             | 1D        | content_tags, programs, program_tag_map, program_sections, lessons, program_enrollments, lesson_progress; storage buckets   |
-| 0005             | 1E        | memberships (written only by webhook/service role)                                                                          |
-| 0006             | 1F        | notifications, crm_sync_events, support_requests, analytics_events                                                          |
+One file per change in `supabase/migrations`, never edited after it has run; each is safe to run twice. Check what a database has with
+`supabase/check-migrations.sql`. Live database on 2026-11-29: all applied except 0030.
 
-Every table gets RLS in the same migration that creates it.
+| Migration | What it adds                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------ |
+| 0001      | profiles, staff_roles, app_settings, admin_audit_log                                                         |
+| 0002      | onboarding answers, notification preferences, auto-created profile                                           |
+| 0003      | accountability plans, scheduled actions, habits, weigh-ins, measurements, check-ins, milestones, risk states |
+| 0004      | memberships, programs, sections, lessons, enrollments, progress, tags                                        |
+| 0005      | storage buckets and rules                                                                                    |
+| 0006      | notifications, CRM sync queue, support requests, analytics events                                            |
+| 0007      | admin search, notification de-duplication, support replies                                                   |
+| 0008      | daily check-ins                                                                                              |
+| 0009      | progress photos                                                                                              |
+| 0010      | terms acceptance                                                                                             |
+| 0011      | client records for coaches                                                                                   |
+| 0012      | sharing decision (historical)                                                                                |
+| 0013      | client activity and watch tracking                                                                           |
+| 0014      | community                                                                                                    |
+| 0015      | community feed, reactions, photo posts                                                                       |
+| 0016      | web push subscriptions                                                                                       |
+| 0017      | R2 video key and lesson thumbnails                                                                           |
+| 0018      | training settings and instructor                                                                             |
+| 0019      | sign-up name and phone                                                                                       |
+| 0020      | referrals                                                                                                    |
+| 0021      | 3-day grace on failed renewals                                                                               |
+| 0022      | member tags                                                                                                  |
+| 0023      | marketing email campaigns                                                                                    |
+| 0024      | home banners                                                                                                 |
+| 0025      | meal plans                                                                                                   |
+| 0026      | CK Nutrition                                                                                                 |
+| 0027      | staff see everything members enter                                                                           |
+| 0028      | nutrition AI consent                                                                                         |
+| 0029      | video streaming versions                                                                                     |
+| 0030      | CK Food Scan (on branch `claude/confident-diffie-b1bd8e` only; not run)                                      |
+| 0031      | text messages (Twilio)                                                                                       |
+| 0032      | call log and missed-workout texts                                                                            |
+| 0033      | one-training access                                                                                          |
+| 0034      | visible to all members switch                                                                                |
+| 0035      | training emails                                                                                              |
+| 0036      | own CRM and consultation calendar                                                                            |
+| 0037      | lead import, email permission, automations, Google Calendar link                                             |
+| 0038      | iPhone push tokens                                                                                           |
+
+Every table gets row-level security in the same migration that creates it.

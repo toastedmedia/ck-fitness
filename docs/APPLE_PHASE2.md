@@ -1,10 +1,13 @@
-# Phase 2 notes (native iOS)
+# Native iPhone features (status)
 
-Not started. Foundations already in place so Phase 2 does not rebuild anything:
+The iPhone app is a Capacitor shell around the live web app (see `docs/APP_STORES.md`), not a separate Expo app as first planned.
 
-- `memberships` has `provider` (`stripe | apple | manual`) and `source`. Apple purchases write the same table; every access check already reads it.
-- `packages/core` (access rules, scoring, accountability) and `packages/design-tokens` are plain TypeScript, reusable from an Expo/React Native app.
-- Server actions will be exposed as API routes as needed; auth is Supabase, so the mobile app signs in with the same accounts.
-
-Phase 2 work: Expo app, Apple IAP (via Apple server notifications or RevenueCat), Restore Purchases, native push and deep links,
-Apple Health step import (fills `habit_logs` type `steps`), community with moderation/reporting/blocking, live sessions via external links.
+| Item from the original Phase 2 list            | Status (2026-11-29)                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| iPhone app                                     | 1.0 live on the App Store                                                       |
+| Native push                                    | Built, 1.0.1 in Apple review                                                    |
+| Apple Health steps (and weight)                | Built, 1.0.2 tested in TestFlight                                               |
+| Community with moderation, reporting, blocking | Built, switched off for now                                                     |
+| Universal links (email links open the app)     | Not built                                                                       |
+| Apple in-app purchase, Restore Purchases       | Not built; nothing is sold today. `memberships` already has `provider` (`stripe | apple | manual`) |
+| Android                                        | Project committed; needs a Google Play account                                  |

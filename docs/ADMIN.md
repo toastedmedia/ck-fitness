@@ -27,7 +27,7 @@ Further staff are managed in **Admin -> Users -> (member) -> Staff roles**, owne
 
 ## Publishing a program
 
-Create draft -> add weeks and lessons (video ID, instructions, PDF) -> **Preview as Free** and **Preview as Member** -> **Check and publish**
+Create draft -> add weeks and lessons (upload the video, instructions, PDF) -> **Preview as Free** and **Preview as Member** -> **Check and publish**
 (the system lists anything missing in plain English) -> optionally tell members who opted in. **Unpublish** hides it immediately.
 
 ## Video
@@ -40,6 +40,12 @@ training or lesson Access to Member so playback requires a signed link. Keep you
 Ready, Converting now, Waiting to start, Not prepared yet, Failed (with the reason) or Stuck. The page refreshes by itself every
 30 seconds while something is converting. Use **Try again** on a failed or stuck video, or **Prepare every video that is not
 ready** at the top. A cloned lesson uses the same video file, so it appears under the same row and needs no new conversion.
+
+## Phone notifications
+
+Everything that appears in a member's notification bell also reaches their iPhone (app 1.0.1+, after they tap Allow) and any browser
+where they switched push on. To message one person: Users -> name -> Overview -> **Send message** (also on Accountability). It
+arrives as "A message from your CK coach". Marketing is never sent as a notification.
 
 ## Daily operations
 
@@ -97,8 +103,7 @@ change its stage (it saves at once). Click a name to open the lead in a popup ov
 board): Call, WhatsApp, Email, stage, notes (pick Note, Call, WhatsApp, Email or Met in person first), follow-ups with a due
 date, tags (type a new tag name to create it), details, and **Book a consultation** right there: pick a day (free times,
 existing bookings and blocked time are shown), tap a time or choose "Another time", then Book. On a phone, open the lead and
-use Stage instead of dragging. Add people
-from Instagram, WhatsApp or walk-ins with **+ Add contact**.
+use Stage instead of dragging. Add people from Instagram, WhatsApp or walk-ins with **+ Add contact**.
 
 **Admin -> Calendar** lists the consultations by day. Use Done or No-show after the call, Move to change the time (they get
 an email) or Cancel. **+ Add a booking** books anyone at any time that is not already taken.

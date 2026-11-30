@@ -1,0 +1,118 @@
+# Chardikala Fitness: training blueprint
+
+How to use the app and Admin, step by step. Use it to train staff and to help clients. The bigger picture is in
+`CK-OVERVIEW.md`; more Admin detail is in `ADMIN.md`. Updated 2026-11-29.
+
+## Part 1: for clients
+
+### Get started
+
+1. Download **Chardikala Fitness** from the App Store, or open app.chardikalafitness.com in a browser.
+2. Sign up: name, email, phone, password, and tick the Terms box. Open the email we send and confirm.
+3. Answer the five short question steps (about you, goals, training, lifestyle, safety).
+4. Add starting photos (recommended; you can skip).
+5. In the iPhone app, answer **Allow notifications?** and then **Connect Apple Health?** (Health needs app 1.0.2 or later,
+   notifications 1.0.1 or later).
+
+### Every day
+
+- Open **Home**. Do **Today's Workout**, then **Mark complete**.
+- Add water and steps, log your weight when asked, do the 15-second daily check-in.
+- Watch **Today's CK Score** fill up. On a rest day, choose something gentle.
+- Missed a session? Home offers **Do it today**, **Move on** or **Need help**.
+
+### Every week
+
+Do the weekly check-in on Monday: look back, set this week's target and days. **Progress** shows weight, BMI, workouts, water,
+measurements and photos.
+
+### Where things are
+
+| I want to...                 | Go to                                                        |
+| ---------------------------- | ------------------------------------------------------------ |
+| Watch trainings              | **Trainings**                                                |
+| See my meal plan             | Home or Progress -> Meal plan (Vegetarian or Non-vegetarian) |
+| Change reminders or push     | Profile -> Notifications                                     |
+| Connect or stop Apple Health | Profile -> Apple Health                                      |
+| Message a person             | Help and support -> Talk to a real person                    |
+| Download or delete my data   | Profile                                                      |
+
+### Common problems
+
+| Problem                | Fix                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| No confirmation email  | Check spam; staff can resend it from Admin                                        |
+| A training is locked   | It is for studio clients or buyers; the coach switches it on                      |
+| No phone notifications | iPhone Settings -> Chardikala -> Notifications, and Profile -> Push notifications |
+| Steps stay at 0        | Health app -> your picture -> Apps -> Chardikala -> turn on Steps and Weight      |
+| Video buffering        | Wait a few seconds for the quality to adjust; check the connection                |
+
+## Part 2: for staff (Admin)
+
+Sign in at app.chardikalafitness.com, then open `/admin`. What you see depends on your role.
+
+### Daily routine (10 minutes)
+
+1. **Dashboard:** open help requests and anything flagged.
+2. **Accountability:** answer who asked for help; **Call today** list (call, then Save call with the outcome); send a quick
+   message to anyone who missed a workout.
+3. **Support:** reply to requests.
+4. **Calendar:** today's consultations; afterwards mark **Done** or **No-show**.
+5. **Leads:** follow-ups due.
+
+### A new lead calls
+
+1. **Leads** -> click their name (a popup opens over the board).
+2. Add a note (Note, Call, WhatsApp, Email or Met in person) and a follow-up date if needed.
+3. To book: **Book a consultation** -> pick the day (you see free times, bookings and blocked time) -> tap a time, or
+   **Another time** -> choose whether to email them -> **Book**.
+4. Close the popup. Drag their card to the right column if the stage did not change by itself.
+
+Columns: New lead, Contacted, Consult booked, Consult done, Client, Lost.
+
+### Give or remove access
+
+| Situation           | Do this                                                             |
+| ------------------- | ------------------------------------------------------------------- |
+| New studio client   | Users -> name -> Assign manually: **Member**                        |
+| Client stops        | Assign manually: **None**                                           |
+| Bought one training | Users -> name -> Trainings -> Give access -> **This training only** |
+| Many people         | Users -> tick them -> pick a training -> Give access                |
+| Add someone new     | Users -> **+ Add member** (or Import CSV)                           |
+
+### Content
+
+- **Trainings:** build weeks and lessons, upload video (streaming versions are made automatically), preview as Free and Member,
+  then publish. Training -> Emails sends welcome emails and announcements.
+- **Meal plans:** write the weekly or monthly plan per diet and set the announce date.
+- **Home banners:** promo pictures with dates and audience.
+
+### Messages
+
+| Send                      | Use                                   | Reaches                                             |
+| ------------------------- | ------------------------------------- | --------------------------------------------------- |
+| One person                | Users -> name -> **Send message**     | Their bell, and their phone if notifications are on |
+| In-app news               | Announcements                         | Chosen audience's bell                              |
+| Email to members or leads | Emails -> Create email                | Only people who allow that kind of email            |
+| Automatic lead emails     | Leads -> Automations                  | Leads with permission                               |
+| Texts                     | Text messages (once Twilio is set up) | Only members who opted in (welcome text excepted)   |
+
+### Calendar settings
+
+Calendar -> **Hours and settings:** online booking on or off, weekly hours, days off, call length, notice, who is told about new
+bookings, and **Connect Google Calendar**.
+
+### Rules
+
+- Open a client record only to help that client. Every view is logged.
+- Never copy health information into chat or spreadsheets.
+- Record email permission honestly; never email people without it.
+- Never type passwords or keys into messages or documents.
+
+## Part 3: owners
+
+- **Pay and protect:** keep Vercel billing paid; keep Supabase on Pro for backups; keep passwords and the Apple push key in the
+  password manager.
+- **App updates:** website changes go live at once. Phone features need a new build and Apple review (`IPHONE_RELEASE.md`).
+- **While Apple is reviewing:** do not change the review account, its access or the trainings it uses.
+- **Switches** (Community, Nutrition, selling) are turned on by a developer in `apps/web/src/lib/flags.ts`.

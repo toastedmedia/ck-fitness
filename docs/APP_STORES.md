@@ -3,7 +3,12 @@
 The store apps are a thin native shell (Capacitor, `apps/mobile`) around the live web app, so web updates reach members at once.
 Bundle / package id: `com.chardikalafitness.app`. Builds run in the cloud (Codemagic, `codemagic.yaml`); no Mac is needed.
 
-## Model (owner decision, 13 Oct 2026)
+## Model (current, since 3 Nov 2026)
+
+The app is **free** and nothing is sold in it or for it: studio clients get the Member Library free, switched on by staff. Status:
+**iOS 1.0 live on the App Store (29 Nov 2026)**, 1.0.1 (push) in review, 1.0.2 (Apple Health) tested. Android waits for Google Play.
+
+## Earlier plan, for when selling returns (13 Oct 2026)
 
 - The store apps are **free**. Members create an account and use the free programs.
 - Paid membership is sold **on the website** (landing page -> `app.chardikalafitness.com/membership` -> Stripe). The Stripe webhook unlocks
@@ -40,7 +45,7 @@ Bundle / package id: `com.chardikalafitness.app`. Builds run in the cloud (Codem
       tracking; deletable on request.
 - [ ] Age rating: choose a rating that reflects user-generated content and fitness; app is for adults 18+.
 - [ ] Health claims: no medical claims; the safety notice is in the app and Terms.
-- [ ] Apple review note: "Free app. Sign in with the demo account. Community is moderated (report/block/mute)."
+- [ ] Apple review notes: use the current text in `docs/IPHONE_RELEASE.md` (add the Community paragraph only when it is switched on).
 - [ ] Do not mention Android or Google in the iPhone listing, or prices/website purchase anywhere in the app or screenshots.
 
 ## Notes
@@ -51,5 +56,5 @@ Bundle / package id: `com.chardikalafitness.app`. Builds run in the cloud (Codem
   Firebase before it gets push. Web push does not work inside the iPhone shell.
 - Test locally on Android with Android Studio: `cd apps/mobile && npx cap sync android && npx cap open android`.
 - The iOS project is generated in the cloud build (`npx cap add ios`) so it does not need CocoaPods on this laptop.
-- Bump the version in `apps/mobile/android/app/build.gradle` (`versionName`) and the Xcode project for user-visible releases; build numbers are
-  set automatically by Codemagic.
+- iPhone version: `apps/mobile/package.json` (`patch-ios.sh` writes it into the app); Android: `versionName` in
+  `apps/mobile/android/app/build.gradle`. Build numbers are set by Codemagic.

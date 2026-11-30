@@ -3,30 +3,26 @@
 All user health/profile records are private by default (RLS: own rows only).
 Staff see only what their role needs; support does not see body measurements or safety answers.
 
-| Data                                           | Table                    | Who can read                                 |
-| ---------------------------------------------- | ------------------------ | -------------------------------------------- |
-| Name, birth date, preferences                  | profiles                 | The user                                     |
-| Staff roles                                    | staff_roles              | The user (own); changed by service role only |
-| Height, starting weight, goals, safety answers | onboarding_profiles      | The user only (support staff never)          |
-| Reminder and channel consent                   | notification_preferences | The user                                     |
-| Settings/flags (non-secret)                    | app_settings             | Everyone read; owner/admin write             |
-| Admin changes                                  | admin_audit_log          | Owner/admin read; append-only                |
+| Data                                                       | Table                                                                                        | Who can read                                                                                                                                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name, phone, birth date, preferences                       | profiles                                                                                     | The member; staff (owner, admin, coach; support: basic contact only)                                                                                                                        |
+| Staff roles                                                | staff_roles                                                                                  | The user (own); changed by service role only                                                                                                                                                |
+| Onboarding answers (height, weight, goals, safety)         | onboarding_profiles                                                                          | The member; owner, admin, coach. Never support or content                                                                                                                                   |
+| Weigh-ins, measurements, check-ins, water, steps, workouts | weigh_ins, body_measurements, weekly_checkins, daily_checkins, habit_logs, scheduled_actions | The member; owner, admin, coach (read)                                                                                                                                                      |
+| Progress photos                                            | progress_photos + private `progress-photos` bucket                                           | The member; owner, admin, coach (read, logged)                                                                                                                                              |
+| Nutrition (hidden feature)                                 | nutrition_profiles, meal_logs, meal_items + private `meal-photos`                            | The member; owner, admin, coach (read, logged)                                                                                                                                              |
+| Lesson and training progress                               | lesson_progress, program_enrollments                                                         | The member; staff in Admin -> Users                                                                                                                                                         |
+| Membership state and one-training access                   | memberships, program_grants                                                                  | The member reads own; written only by the server/staff                                                                                                                                      |
+| Notifications and channel choices                          | notifications, notification_preferences                                                      | The member                                                                                                                                                                                  |
+| Support messages                                           | support_requests                                                                             | The member; support, coach, admin, owner                                                                                                                                                    |
+| Text messages and call log                                 | sms_settings (token encrypted), sms_messages, member_calls                                   | Server only, through Admin                                                                                                                                                                  |
+| Inactivity state, CRM queue, analytics                     | risk_states, crm_sync_events, analytics_events                                               | Server only. CRM/analytics never contain weight, measurements or health answers                                                                                                             |
+| Admin changes and record views                             | admin_audit_log                                                                              | Owner/admin read; append-only                                                                                                                                                               |
+| Apple Health (app 1.0.2+, only if the member taps Connect) | habit_logs (steps), weigh_ins                                                                | Same as typed steps and weigh-ins. Read only: daily step totals (last 7 days) and latest body weight; nothing written to Health; never used for ads                                         |
+| iPhone push token (app 1.0.1+)                             | native_push_tokens                                                                           | Server only. Moves to whoever signs in on that phone; removed on sign-out, when Apple says it is gone, and with the account. Sent only to Apple (APNs) with the notification title and text |
 
-Updated as each milestone adds tables.
-| Weigh-ins, measurements, check-ins, water, steps, workouts | weigh_ins, body_measurements, weekly_checkins, habit_logs, scheduled_actions | The user only (staff never, including support and coaches) |
-| Lesson and program progress | lesson_progress, program_enrollments | The user; staff see summaries in Admin -> Users |
-| Membership state | memberships | The user; written only by the server |
-| Notifications | notifications | The user |
-| Support messages | support_requests | The user; support, coach, admin, owner |
-| Inactivity state | risk_states | The user; admin portal (server) |
-| CRM queue and analytics | crm_sync_events, analytics_events | Server only. Never contains weight, measurements or health answers |
-
-Staff cross-member reads (Admin) go through server routes after a role check and are limited to name, email, plan, activity and progress summaries.
-Account deletion removes all of the above by cascade; export gives the member a copy (Profile).
-| Progress photos (if enabled) | progress_photos + private `progress-photos` bucket | The member only. No staff policy of any kind; deleted with the account |
-| Daily check-in answers | daily_checkins | The member only |
-| Apple Health (app 1.0.2+, only if the member taps Connect) | habit_logs (steps), weigh_ins | Same as steps and weigh-ins she types. Read only from Apple Health: daily step totals for the last 7 days and the latest body weight; nothing is written to Health; never used for ads |
-| iPhone push token (app 1.0.1+) | native_push_tokens | Server only (no member or staff policy). Moves to whoever signs in on that phone; removed on sign-out, when Apple says it is gone, and with the account. Sent only to Apple (APNs) with the notification title and text |
+Staff cross-member reads (Admin) go through server routes after a role check. Account deletion removes member data by cascade; export
+gives the member a copy (Profile).
 
 ## Leads and consultation bookings (own CRM, 2026-11-27)
 

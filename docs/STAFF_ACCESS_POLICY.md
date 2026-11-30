@@ -15,6 +15,8 @@ Member health and wellness information is sensitive. Since 2026-10-17 (owner dec
 | support         | basic contact + support messages | **never**                                                 | **never** | yes   |
 | content_manager | no member data                   | never                                                     | never     | no    |
 
+The leads CRM and consultation calendar (Admin -> Leads, Calendar) are open to owners, admins and coaches only.
+
 ## Rules for staff
 
 - Open a client record only to help that client or investigate a problem. Do not browse out of curiosity.

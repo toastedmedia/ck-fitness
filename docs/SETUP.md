@@ -9,8 +9,9 @@ Everything Kv and Chanveer need so the project does not depend on one developer.
 | GitHub (org `toastedmedia`)                                    | Code hosting, Vercel auto-deploy          | 1A            |
 | Supabase (one **staging** project, one **production** project) | Database, logins, files                   | 1A            |
 | Vercel                                                         | Hosting (preview + production)            | 1A            |
-| Cloudflare (Stream)                                            | Secure program video                      | 1D            |
-| RevenueCat + Stripe                                            | $29.99/month membership                   | 1E            |
+| Stripe (direct, no RevenueCat)                                 | Membership (built, selling switched off)  | done          |
+| Apple Developer + App Store Connect + Codemagic                | iPhone app, push key, HealthKit           | done          |
+| Twilio                                                         | Welcome and missed-workout texts          | owners        |
 | Toasted Media CRM API token                                    | Lifecycle sync                            | 1F            |
 | Sentry                                                         | Error monitoring                          | 1G            |
 | Support inbox + domain                                         | Support email, legal pages                | before launch |
@@ -22,7 +23,7 @@ Everything Kv and Chanveer need so the project does not depend on one developer.
 ## Local development
 
 ```bash
-nvm use            # Node 20
+nvm use            # Node 22
 npm install
 cp apps/web/.env.example apps/web/.env.local   # then fill in staging values
 npm run dev        # http://localhost:3000
@@ -46,3 +47,4 @@ Everything else is server-only and must be set in Vercel (not committed).
 - Full deploy steps: `docs/DEPLOY.md`
 - Payments: `docs/PAYMENTS.md` · Video and files: `docs/STORAGE.md` · CRM: `docs/TOASTED_MEDIA_CRM.md`
 - Admin guide and making yourselves owners: `docs/ADMIN.md` · QA: `docs/QA_CHECKLIST.md`
+- What it all is: `docs/CK-OVERVIEW.md` · How to use it (training): `docs/CK-BLUEPRINT.md` · iPhone releases: `docs/IPHONE_RELEASE.md`

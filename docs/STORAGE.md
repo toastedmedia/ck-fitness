@@ -1,13 +1,14 @@
 # Storage and video
 
-| Asset              | Where                                                                   | Access                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Program videos     | Cloudflare R2 (private bucket)                                          | Signed link from `/api/video-token` after an access check (6 hour expiry)                              |
-| Video master files | CK's own archive/backup (not the app)                                   | Owners only. Never rely on Stream as the only copy                                                     |
-| Program thumbnails | Supabase Storage `program-thumbnails`                                   | Public read; editors write; JPG/PNG/WebP under 2 MB                                                    |
-| Lesson PDFs        | Supabase Storage `program-resources` (private)                          | Two-minute signed link from `/api/resource` after an access check; under 4 MB (Vercel's request limit) |
-| Avatars            | Supabase Storage `avatars`                                              | Each member manages her own folder; under 1 MB                                                         |
-| Progress photos    | Not built. Planned behind the `progressPhotos` flag, in a private store | See FEATURES.md                                                                                        |
+| Asset              | Where                                                    | Access                                                                                                 |
+| ------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Program videos     | Cloudflare R2 (private bucket)                           | Signed link from `/api/video-token` after an access check (6 hour expiry)                              |
+| Video master files | CK's own archive/backup (not the app)                    | Owners only. Never rely on R2 as the only copy                                                         |
+| Program thumbnails | Supabase Storage `program-thumbnails`                    | Public read; editors write; JPG/PNG/WebP under 2 MB                                                    |
+| Lesson PDFs        | Supabase Storage `program-resources` (private)           | Two-minute signed link from `/api/resource` after an access check; under 4 MB (Vercel's request limit) |
+| Avatars            | Supabase Storage `avatars`                               | Each member manages her own folder; under 1 MB                                                         |
+| Progress photos    | Supabase Storage `progress-photos` (private)             | Signed links; the member and authorised coaching staff (views logged)                                  |
+| Meal photos        | Supabase Storage `meal-photos` (private; hidden feature) | Signed links; the member and authorised coaching staff                                                 |
 
 ## Cloudflare R2 video setup (replaces Stream, 13 Oct 2026)
 
@@ -99,6 +100,6 @@ Not used any more. The `stream_uid` column stays in the database (unused) so not
 
 ## CK Nutrition: meal photos and the AI scanner (built, hidden until the owners enable it)
 
-- Private Supabase bucket `meal-photos` (created by SQL 0026; never public; photos open only through short-lived signed links; staff can open a photo only when the member shares nutrition with the coach).
+- Private Supabase bucket `meal-photos` (created by SQL 0026; never public; photos open only through short-lived signed links; owners, admins and coaches can open them since migration 0027, every view logged).
 - Vercel env vars (server only, never in the browser): `OPENAI_API_KEY`, and optionally `OPENAI_NUTRITION_MODEL` (default `gpt-4o-mini`; change the model here without a code change). Without the key, AI scanning is hidden and members can still log meals manually.
-- Turn the feature on for members by setting `nutrition_tracker_enabled` to `true` in `apps/web/src/lib/flags.ts` and deploying. Do this only after Apple approves iOS 1.0. Until then owners/admins can open `/nutrition` to test.
+- Turn the feature on for members by setting `nutrition_tracker_enabled` to `true` in `apps/web/src/lib/flags.ts` and deploying. Apple has approved 1.0; switch it on when the owners decide (checklist in `CLAUDE.md`). Until then owners/admins can open `/nutrition` to test.

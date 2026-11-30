@@ -3,7 +3,24 @@
 Bundle id `com.chardikalafitness.app` · name **Chardikala Fitness** (home-screen label "Chardikala") · iPhone only · builds run in Codemagic (no Mac needed).
 Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices or buy buttons inside it.
 
-## Owner steps, in order
+## Current releases (2026-11-29)
+
+| Version | Build | What               | Status                                                                      |
+| ------- | ----- | ------------------ | --------------------------------------------------------------------------- |
+| 1.0     | 7     | First release      | Live on the App Store                                                       |
+| 1.0.1   | 11    | Push notifications | Waiting for Review (manual release). Never use build 10: it crashes on open |
+| 1.0.2   | 14    | Apple Health       | Tested in TestFlight; submit after 1.0.1 is approved                        |
+
+## Shipping an update
+
+1. Raise `version` in `apps/mobile/package.json`, commit and push.
+2. Codemagic (account graborderai@gmail.com) -> ck-fitness -> Start new build -> workflow **iPhone (App Store / TestFlight)** (not Android).
+3. Check the Publishing step says "UPLOAD SUCCEEDED"; wait for processing in App Store Connect -> TestFlight (internal group "Team").
+4. Test on a real iPhone, then App Store Connect -> + new version -> What's New, build, review notes -> Add for Review -> Submit.
+5. Build notes learned the hard way: Xcode 27 needs iOS 15+ and the scene life cycle (both done by `patch-ios.sh`); a Capacitor
+   plugin must never be awaited or returned from an async function; Health needs both purpose strings.
+
+## First-time owner steps, in order (done)
 
 1. **Apple Developer** (developer.apple.com, Account, Certificates, Identifiers): add an **App ID**, type App, explicit bundle id
    `com.chardikalafitness.app`, description "Chardikala Fitness". Tick **Push Notifications** now (needed later; avoids redoing it).
@@ -35,7 +52,7 @@ Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices o
   regenerate the profile in Apple Developer, Fetch profiles in Codemagic, update the name in `codemagic.yaml`.
 - Native code: local plugin `packages/capacitor-ck-health` (Swift, `HKStatisticsCollectionQuery` daily step sums + latest
   body mass). `patch-ios.sh` adds the HealthKit entitlement and `NSHealthShareUsageDescription`.
-- App Review: say Health is read only (steps, weight), optional (Home -> Apple Health -> Connect), used only to fill in the
+- App Review: say Health is read only (steps, weight), optional (popup after sign-in, or Profile -> Apple Health -> Connect), used only to fill in the
   member's own steps and weigh-ins, never for ads, and named in the Privacy Policy. App Privacy label: Health & Fitness data
   is already declared (steps and weight typed by members); check it still says "linked to the user, not used for tracking".
 
@@ -83,7 +100,8 @@ Not medical advice. Check with your doctor before starting a new exercise progra
 
 ## Review notes (paste into "Notes" for App Review)
 
-Current text (version 1.0, resubmitted 2026-11-20, Community switched off). Start with what changed since Apple's last message.
+Base text (approved with 1.0). For each update put "WHAT IS NEW IN x.y.z" at the top instead of the resubmission paragraph (1.0.1
+describes the notification prompt and what is sent; 1.0.2 must describe read-only Apple Health).
 
 WHAT CHANGED IN THIS RESUBMISSION: We removed the Community feature from this version. It will come in a later update. This
 version has no user-generated content.
@@ -133,7 +151,7 @@ account sees posts from our team and members." Fill the Community with real post
 Data collected, linked to the user, **not** used for tracking, not sold:
 
 - Contact info: name, email, phone number (app functionality, account)
-- Health & Fitness: weight, measurements, workout and check-in data (app functionality)
+- Health & Fitness: weight, measurements, steps, workout and check-in data, including steps and weight read from Apple Health when the member connects it (app functionality)
 - Photos: optional progress photos (and community photos when Community is on) (app functionality)
 - User content: check-in notes, support messages (and community posts and comments when Community is on); customer support
 - Identifiers: user id
@@ -143,4 +161,5 @@ Data collected, linked to the user, **not** used for tracking, not sold:
 
 ## Age rating
 
-Pick the answers honestly. Expect a 12+ or 13+ style result because of user-generated content. The app is for adults (18+) in its Terms.
+Answered for 1.0 and overridden to **18+** (the Terms are for adults). Apple added two questions (Location Sharing, Dating): answer
+"No" to both before 2027-01-15.

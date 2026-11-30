@@ -18,8 +18,8 @@ on a real iPhone (Safari), a real Android phone (Chrome) and a desktop browser. 
 - [ ] Home shows name, today's date, ring, workout, water, steps, weight, BMI, week
 - [ ] +250 / +500 mL, Undo, and steps entry change the ring correctly
 - [ ] Weight reminder appears from day 5, Log weight clears it, countdown resets
-- [ ] Hide BMI persists after reload
-- [ ] Missed-day card appears for a missed day: Reschedule, Rest, Skip all work
+- [ ] BMI shows as a number only
+- [ ] A missed day shows Needs Attention: Do it today, Move on and Need help all work
 - [ ] Weekly check-in saves and appears in Progress history
 - [ ] Changing training days re-plans the current week
 - [ ] Milestone card appears after the first completed workout
@@ -69,6 +69,15 @@ on a real iPhone (Safari), a real Android phone (Chrome) and a desktop browser. 
 - [ ] Bulk add/remove tag and move stage (ticked, and all in the filter); Export CSV opens in Excel/Sheets
 - [ ] Emails -> Create email -> Leads by tag: count matches; test send; unsubscribe link marks the lead unsubscribed
 - [ ] Automation on a test tag: tag a test lead, the first email arrives within 15 minutes; Stop works
+
+## iPhone app (TestFlight, real phone)
+
+- [ ] The app opens (no crash) and sign-up, login and a training video work
+- [ ] After sign-in: Apple's notifications question appears first, then the "Connect Apple Health?" popup (never on top of each other)
+- [ ] Allow notifications, send yourself a coach message from Admin: it arrives on the lock screen and tapping it opens the message
+- [ ] Sign out: that phone stops getting notifications
+- [ ] Connect Apple Health: today's steps match the Health app; Profile -> Apple Health shows Update now and Stop updating
+- [ ] Leads board (desktop): drag a card to another stage; click a name, save a note, book a time inside the popup
 
 ## Privacy and safety
 
