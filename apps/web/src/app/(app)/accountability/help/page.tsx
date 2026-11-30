@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Talk to a real person" };
 const TOPICS = [
   ["help", "General help"],
   ["coaching", "Coaching with CK"],
-  ["billing", "Billing or membership"],
+  ["billing", "Membership"],
   ["other", "Something else"],
 ] as const;
 
@@ -19,12 +19,14 @@ export default async function HelpPage({
   searchParams: Promise<{
     topic?: string;
     program?: string;
+    ask?: string;
     sent?: string;
     error?: string;
   }>;
 }) {
   const sp = await searchParams;
   const { supabase, user } = await getContext();
+  const askMember = sp.ask === "member" && !sp.sent;
   const { data: mine } = await supabase
     .from("support_requests")
     .select("id,category,message,status,staff_reply,created_at")
@@ -55,7 +57,7 @@ export default async function HelpPage({
             What is this about?
             <select
               name="category"
-              defaultValue={sp.topic ?? "help"}
+              defaultValue={askMember ? "billing" : (sp.topic ?? "help")}
               className="mt-1 min-h-11 w-full rounded-2xl border-2 border-line bg-surface px-3 text-sm font-normal"
             >
               {TOPICS.map(([v, l]) => (
@@ -72,6 +74,9 @@ export default async function HelpPage({
               rows={5}
               maxLength={2000}
               required
+              defaultValue={
+                askMember ? "Hi, I would like to know more about member access." : ""
+              }
               className="mt-1 w-full rounded-2xl border-2 border-line bg-surface p-3 text-sm font-normal"
             />
           </label>

@@ -201,6 +201,7 @@ export default async function ProgramPage({
         </Card>
       ) : (
         <Paywall
+          program={program.slug}
           price={String(price?.value ?? "$31.49 CAD / month (includes GST)").replace(
             /^"|"$/g,
             "",

@@ -57,6 +57,7 @@ export default async function LessonPage({
       <>
         <h1 className="font-display text-[19px] text-brand">{flat[idx].title}</h1>
         <Paywall
+          program={slug}
           price={String(price?.value ?? "$31.49 CAD / month (includes GST)").replace(
             /^"|"$/g,
             "",

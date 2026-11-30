@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { memberAccessHref } from "@/components/app/MemberAccessBar";
 import { Cap, Card } from "@/components/app/ui";
 import { flags } from "@/lib/flags";
 import { isNativeApp } from "@/lib/native";
@@ -7,21 +8,32 @@ import { isNativeApp } from "@/lib/native";
 export async function Paywall({
   price,
   showCta = true,
+  program,
 }: {
   price: string;
   showCta?: boolean;
+  /** The training she is looking at, passed along with her question. */
+  program?: string;
 }) {
   if ((await isNativeApp()) || !flags.selfServeMembership) {
     return (
-      <Card className="bg-page">
+      <Card className="border-2 border-accent bg-page">
         <Cap>CK Membership</Cap>
         <h2 className="mt-1 text-[15px] font-bold text-brand">
-          This one is for CK members
+          This training is for members
         </h2>
         <p className="mt-1 text-xs">
-          Member trainings are included for CK studio clients, and your coach switches
-          them on for you. Already training with us? Make sure you are signed in with your
-          member email. Questions? Contact support from Profile.
+          Would you like to know how to become a member? Send our team a message and we
+          will get back to you.
+        </p>
+        <Link
+          href={memberAccessHref(program)}
+          className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent px-5 text-sm font-bold text-on-accent"
+        >
+          Ask about member access
+        </Link>
+        <p className="mt-2 text-[11px] text-muted">
+          Already a member? Make sure you are signed in with your member email.
         </p>
       </Card>
     );

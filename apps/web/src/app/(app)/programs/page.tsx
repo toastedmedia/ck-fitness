@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { canAccess, type AccessLevel } from "@ck/core";
+import { MemberAccessBar } from "@/components/app/MemberAccessBar";
 import { ProgramCard, type CardProgram } from "@/components/app/ProgramCard";
 import { getContext } from "@/lib/app";
 import { coverUrl } from "@/lib/programs";
@@ -115,6 +116,10 @@ export default async function ProgramsPage({
           : null,
     };
   };
+  // Free accounts with something still locked see the "Message us" bar.
+  const showAccessBar =
+    !canAccess(viewer, "member") &&
+    all.some((p) => p.access_level === "member" && !canAccess(viewer, "member", p.id));
   const hasTag = (p: Row, group: string, slug?: string) =>
     !slug ||
     p.program_tag_map.some(
@@ -295,6 +300,7 @@ export default async function ProgramsPage({
         </div>
       </details>
       {body}
+      {showAccessBar ? <MemberAccessBar /> : null}
     </>
   );
 }
