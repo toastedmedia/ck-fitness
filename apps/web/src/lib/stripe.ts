@@ -1,12 +1,16 @@
 import "server-only";
 import Stripe from "stripe";
 import {
+  MEMBERSHIP_OFFER,
   membershipEvents,
   membershipFromSubscription,
+  outdatedSubscription,
+  unpaidTooLong,
   type MembershipRow,
 } from "@ck/core";
 import { sendMemberEmail } from "@/lib/email/send";
 import { notifyUser, queueCrm, track } from "@/lib/events";
+import { checkRejoinFee } from "@/lib/rejoin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export function stripeClient(): Stripe {
@@ -15,18 +19,61 @@ export function stripeClient(): Stripe {
   return new Stripe(key);
 }
 
+const productId = () => process.env.STRIPE_PRODUCT_ID ?? MEMBERSHIP_OFFER.productId;
+
+/** Only CK Membership unlocks the app: studio sessions and other payments are left alone. */
+const isMembership = (sub: Stripe.Subscription) =>
+  sub.items.data.some((i) => {
+    const p = i.price.product;
+    return (typeof p === "string" ? p : p.id) === productId();
+  });
+
+/**
+ * Someone who paid through a payment link: find the app account with the same email, and remember it
+ * on the subscription. Nothing found = they have not signed up yet; the 5-minute job tries again.
+ */
+async function matchByEmail(
+  stripe: Stripe,
+  db: ReturnType<typeof createAdminSupabase>,
+  sub: Stripe.Subscription,
+  customerId: string,
+): Promise<string | undefined> {
+  const customer = await stripe.customers.retrieve(customerId);
+  const email = customer.deleted ? null : customer.email?.trim();
+  if (!email) return undefined;
+  const { data } = await db
+    .from("profiles")
+    .select("user_id")
+    .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+    .limit(1);
+  const userId = data?.[0]?.user_id as string | undefined;
+  if (userId)
+    await stripe.subscriptions.update(sub.id, {
+      metadata: { ...sub.metadata, user_id: userId },
+    });
+  return userId;
+}
+
 /**
  * Brings our memberships table in line with Stripe's current truth for one subscription.
  * Called for every relevant webhook; it re-reads the subscription, so out-of-order or repeated
- * events cannot leave us with stale data.
+ * events cannot leave us with stale data. False = nothing to change for any account.
  */
-export async function syncSubscription(subscriptionId: string, fallbackUserId?: string) {
+export async function syncSubscription(
+  subscriptionId: string,
+  fallbackUserId?: string,
+): Promise<boolean> {
   const stripe = stripeClient();
   const db = createAdminSupabase();
   const sub = await stripe.subscriptions.retrieve(subscriptionId);
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+  if (!isMembership(sub)) return false;
 
   let userId = sub.metadata?.user_id || fallbackUserId;
+  if (userId && !sub.metadata?.user_id)
+    await stripe.subscriptions.update(sub.id, {
+      metadata: { ...sub.metadata, user_id: userId },
+    });
   if (!userId) {
     const { data } = await db
       .from("memberships")
@@ -35,9 +82,12 @@ export async function syncSubscription(subscriptionId: string, fallbackUserId?: 
       .maybeSingle();
     userId = data?.user_id;
   }
+  // A subscription that never got paid or has ended must not be attached to a new account.
+  if (!userId && ["active", "trialing", "past_due"].includes(sub.status))
+    userId = await matchByEmail(stripe, db, sub, customerId);
   if (!userId) {
-    console.error("stripe webhook: no member found for subscription", subscriptionId);
-    return;
+    console.warn("stripe: no app account yet for subscription", subscriptionId);
+    return false;
   }
 
   const periodEnd =
@@ -58,19 +108,23 @@ export async function syncSubscription(subscriptionId: string, fallbackUserId?: 
 
   const { data: previous } = await db
     .from("memberships")
-    .select("status,cancel_at_period_end,period_end")
+    .select("provider,provider_subscription_id,status,cancel_at_period_end,period_end")
     .eq("user_id", userId)
     .maybeSingle();
-  // Manually assigned premium clients are managed by staff, never overwritten by Stripe.
-  const { data: manual } = await db
-    .from("memberships")
-    .select("provider")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (manual?.provider === "manual") return;
+  // Memberships given by hand are managed by staff, never overwritten by Stripe.
+  if (previous?.provider === "manual") return false;
+  if (outdatedSubscription(previous, row)) return false;
+  const returning = Boolean(
+    previous?.provider_subscription_id &&
+    previous.provider_subscription_id !== row.provider_subscription_id,
+  );
 
   const { error } = await db.from("memberships").upsert(row, { onConflict: "user_id" });
   if (error) throw new Error(`memberships upsert failed: ${error.message}`);
+
+  // A former member paying again: check once that the rejoin fee was paid.
+  if (returning && (row.status === "active" || row.status === "trialing"))
+    await checkRejoinFee(stripe, db, subscriptionId, userId);
 
   for (const event of membershipEvents(
     previous as Pick<MembershipRow, "status" | "cancel_at_period_end"> | null,
@@ -104,6 +158,42 @@ export async function syncSubscription(subscriptionId: string, fallbackUserId?: 
       });
     if (event === "membership_expired") await sendMemberEmail(userId, "membership_ended");
   }
+  return true;
+}
+
+/**
+ * Every few minutes: cancels memberships still unpaid after 3 days, and unlocks people who paid
+ * before they had an app account.
+ */
+export async function reconcileMemberships(now: Date = new Date()) {
+  const stripe = stripeClient();
+  const out = { cancelled: 0, matched: 0, errors: 0 };
+  for await (const price of stripe.prices.list({ product: productId(), limit: 100 })) {
+    for await (const sub of stripe.subscriptions.list({
+      price: price.id,
+      status: "all",
+      limit: 100,
+    })) {
+      if (!["active", "trialing", "past_due", "unpaid"].includes(sub.status)) continue;
+      try {
+        const late = unpaidTooLong(
+          { status: sub.status, period_start: sub.items.data[0]?.current_period_start },
+          now,
+        );
+        if (late) {
+          await stripe.subscriptions.cancel(sub.id);
+          await syncSubscription(sub.id);
+          out.cancelled++;
+        } else if (!sub.metadata?.user_id) {
+          if (await syncSubscription(sub.id)) out.matched++;
+        }
+      } catch (e) {
+        out.errors++;
+        console.error("membership reconcile failed", sub.id, (e as Error).message);
+      }
+    }
+  }
+  return out;
 }
 
 export interface InvoiceRow {

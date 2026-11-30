@@ -1,7 +1,29 @@
 # Payments (Stripe Checkout, direct)
 
-> **Selling is switched off since 2026-11-03** (`flags.selfServeMembership = false`): studio clients get CK Membership free, given by
-> staff. Nothing below runs for new members until the owners switch it back on (and re-check Apple's rules first).
+> **Since 2026-11-30 CK Membership is sold with Stripe payment links** (email, WhatsApp, website; never inside the
+> iPhone app). The in-app Checkout button stays off (`flags.selfServeMembership = false`).
+
+## Selling with payment links
+
+| Who           | Link                                           | Charged (before tax)                                    |
+| ------------- | ---------------------------------------------- | ------------------------------------------------------- |
+| New member    | https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y | $200 joining fee + $30 a month; promotion codes allowed |
+| Former member | https://buy.stripe.com/fZufZh3rc3Nb1CD0foawo0z | $100 rejoin fee + $30 a month                           |
+
+- **Access:** the webhook (and `/api/cron/memberships`, every 5 minutes) matches the payment to the app account with the
+  **same email**, stores `user_id` on the Stripe subscription and unlocks CK Membership. Paid before signing up: it unlocks
+  within about 5 minutes of the account being created. Only subscriptions of the product "CK Membership" count
+  (`MEMBERSHIP_OFFER.productId`), so studio session payments never unlock anything.
+- **Failed renewal:** 3 days of access. Then the job **cancels the subscription in Stripe**, the account is on the free plan,
+  and rejoining uses the rejoin link. Stripe's own retry settings are account-wide (studio payments too) and were not changed.
+- **Cancelled by the member:** access to the end of the paid period; coming back also uses the rejoin link.
+- **Former members** see _Rejoin CK Membership_ on the website's Membership page (their account is filled in). A link cannot
+  stop someone using the new-member link again, so if a returning member did not pay the rejoin fee, the support email gets
+  "Check a rejoin payment".
+- **Given by hand** (Admin -> Assign manually) is never changed by Stripe: remove it yourself if that person should pay.
+- Code: `packages/core/src/offer.ts` (prices, links), `apps/web/src/lib/stripe.ts`, `lib/rejoin.ts`.
+- If someone paid with a different email: in Stripe open the subscription and add metadata `user_id` (their id from the
+  Admin user page address), or change the customer's email to the app email.
 
 **Decision (2026-10-10):** Phase 1 uses Stripe Checkout directly, not RevenueCat. This avoids a 1% fee on top of Stripe's, and
 the `memberships` table is provider-agnostic (`provider`, `source`), so Apple purchases can be added in Phase 2 either through
@@ -21,20 +43,14 @@ Apple's server notifications or RevenueCat, without changing any access check. T
 5. Lifecycle events (`membership_started/cancelled/expired`, `billing_problem`) are queued for Toasted Media CRM and shown to the member as in-app notifications.
 6. _Manage billing or cancel_ opens Stripe's customer portal (`POST /api/stripe/portal`).
 
-## New membership price (decided 2026-11-30, not built yet)
+## Prices in Stripe (set up 2026-11-30)
 
-- **$200 CAD one-time joining fee + $30 CAD per month**, both **before tax**; tax is added by the buyer's location at
-  checkout. This replaces the $31.49 (GST included) price below when the new checkout is built.
-- Two coupons for the **joining fee only** (the monthly price never changes): 50% off ($100) and 100% off ($0).
-- **Created in Stripe 2026-11-30** (live account CHARDIKALA FITNESS AND PERFORMANCE INC.): a new $30.00 CAD monthly
-  price on the product "CK Membership"; product "CK Membership joining fee" ($200.00 CAD, one time); coupons "Half off
-  joining fee" and "Free joining fee", each limited to the joining fee product, duration once, no expiry or use limit,
-  one promotion code each (see Stripe -> Product catalogue -> Coupons; codes are not kept in the repo).
-- Tax: the account already has a **Canada GST/HST** registration in Stripe Tax; the new checkout must turn automatic
-  tax on. Product category "General - Electronically Supplied Services" (same as before); in the price preview BC
-  showed GST 5% and no PST. **Ask the accountant to confirm the category.**
-- Still to do at checkout build: allow promotion codes, update the CK Membership product description (it still shows
-  the old $31.49 wording) and point `STRIPE_PRICE_ID` at the $30 price. Until then the app is unchanged.
+Account CHARDIKALA FITNESS AND PERFORMANCE INC. Product "CK Membership" ($30.00 CAD monthly; the old $31.49 price is unused),
+"CK Membership joining fee" ($200.00), "CK Membership rejoin fee" ($100.00), all before tax. Coupons "Half off joining fee"
+and "Free joining fee": joining fee only, once, no expiry or use limit (codes are in Stripe, not in the repo). Tax: Canada
+GST/HST registration in Stripe Tax, automatic tax on both links; product category "General - Electronically Supplied
+Services" (**accountant to confirm**). Older unrestricted codes in the account also work on the new-member link until they
+are switched off.
 
 ## Stripe setup checklist
 

@@ -117,6 +117,36 @@ export function membershipFromSubscription(
   };
 }
 
+/**
+ * A renewal that is still unpaid after the grace days. The subscription is then cancelled, so the
+ * member is on the free plan and has to rejoin (with the rejoin fee).
+ */
+export function unpaidTooLong(
+  sub: Pick<SubscriptionLike, "status" | "period_start">,
+  now: Date = new Date(),
+): boolean {
+  if (sub.status !== "past_due" && sub.status !== "unpaid") return false;
+  return (
+    Boolean(sub.period_start) &&
+    now.getTime() > sub.period_start! * 1000 + GRACE_DAYS * DAY
+  );
+}
+
+const PAYING = ["active", "trialing"];
+
+/** News about an older subscription must not undo a newer one that is being paid. */
+export function outdatedSubscription(
+  saved: { provider_subscription_id?: string | null; status: string } | null,
+  incoming: { provider_subscription_id: string; status: string },
+): boolean {
+  return Boolean(
+    saved?.provider_subscription_id &&
+    saved.provider_subscription_id !== incoming.provider_subscription_id &&
+    PAYING.includes(saved.status) &&
+    !PAYING.includes(incoming.status),
+  );
+}
+
 export type MembershipEvent =
   | "membership_started"
   | "membership_cancelled"

@@ -33,7 +33,7 @@ including core and pelvic-floor foundations and pregnancy or postpartum safety.
 | Premium or coaching client                                 | Also coach-only trainings                                                                              |
 | Buyer of one training (for example a challenge)            | Only that training, given by staff                                                                     |
 
-Nothing is sold inside the app or on the app's website pages today. A paid membership is built and switched off for later.
+Nothing is sold inside the app. Since 2026-11-30 CK Membership can be bought through Stripe payment links ($200 joining fee, $30 a month, plus tax; $100 to rejoin) sent by email or WhatsApp.
 The Winter Challenge is sold separately on the website through Stripe.
 
 ## Status (2026-11-29)
@@ -41,7 +41,7 @@ The Winter Challenge is sold separately on the website through Stripe.
 - **Live:** app 1.0 on the App Store, web app, website, consultation booking (weekday evenings), leads CRM, emails (with daily sending and results for lead lists, 2026-11-30).
 - **Released 2026-11-30:** 1.0.1, phone notifications.
 - **Tested, next in line:** 1.0.2, Apple Health steps and weight.
-- **Built but switched off:** Community; CK Nutrition with AI meal scanner and food barcode scanner; paid membership; welcome texts.
+- **Built but switched off:** Community; CK Nutrition with AI meal scanner and food barcode scanner; the in-app checkout button; welcome texts.
 - **Not built yet:** Android store app (needs a Google Play account), email links that open the app.
 
 ## What it runs on

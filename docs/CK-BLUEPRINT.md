@@ -72,13 +72,14 @@ Columns: New lead, Contacted, Consult booked, Consult done, Client, Lost.
 
 ### Give or remove access
 
-| Situation           | Do this                                                             |
-| ------------------- | ------------------------------------------------------------------- |
-| New studio client   | Users -> name -> Assign manually: **Member**                        |
-| Client stops        | Assign manually: **None**                                           |
-| Bought one training | Users -> name -> Trainings -> Give access -> **This training only** |
-| Many people         | Users -> tick them -> pick a training -> Give access                |
-| Add someone new     | Users -> **+ Add member** (or Import CSV)                           |
+| Situation            | Do this                                                             |
+| -------------------- | ------------------------------------------------------------------- |
+| Someone wants to buy | Send the payment link by email or WhatsApp (docs/PAYMENTS.md)       |
+| New studio client    | Users -> name -> Assign manually: **Member**                        |
+| Client stops         | Assign manually: **None**                                           |
+| Bought one training  | Users -> name -> Trainings -> Give access -> **This training only** |
+| Many people          | Users -> tick them -> pick a training -> Give access                |
+| Add someone new      | Users -> **+ Add member** (or Import CSV)                           |
 
 ### Content
 

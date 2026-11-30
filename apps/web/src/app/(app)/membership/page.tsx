@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MEMBERSHIP_OFFER, rejoinUrl } from "@ck/core";
 import { Paywall } from "@/components/app/Paywall";
 import { Button, Card, Cap, Flash, Pill } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
@@ -26,7 +27,7 @@ export default async function MembershipPage({
 }) {
   const sp = await searchParams;
   const native = await isNativeApp();
-  const { supabase, tz } = await getContext();
+  const { supabase, tz, user } = await getContext();
   const { membership } = await getViewer();
   const { data: price } = await supabase
     .from("app_settings")
@@ -39,8 +40,19 @@ export default async function MembershipPage({
   );
   const { state, endsAt, cancelling, entitlement } = membership;
   if (state !== "active" && state !== "grace")
-    await track((await getContext()).user.id, "paywall_viewed", { source: "membership" });
+    await track(user.id, "paywall_viewed", { source: "membership" });
   const premium = entitlement === "ck_premium";
+  // Former paying members may rejoin on the website. Never offered inside the phone app.
+  let rejoin: string | null = null;
+  if (!native && state !== "active" && state !== "grace") {
+    const { data: row } = await supabase
+      .from("memberships")
+      .select("provider,provider_subscription_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (row?.provider === "stripe" && row.provider_subscription_id)
+      rejoin = rejoinUrl(user.id, user.email);
+  }
 
   return (
     <>
@@ -87,11 +99,25 @@ export default async function MembershipPage({
         </Card>
       ) : (
         <>
-          {state === "expired" ? (
+          {state === "expired" || rejoin ? (
             <Flash tone="error">
               Your membership has ended. Rejoin any time to unlock everything again. Your
               progress is safe.
             </Flash>
+          ) : null}
+          {rejoin ? (
+            <>
+              <a
+                href={rejoin}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-button bg-accent px-4 text-sm font-bold text-on-accent"
+              >
+                Rejoin CK Membership
+              </a>
+              <p className="text-center text-[10.5px] text-muted">
+                ${MEMBERSHIP_OFFER.rejoinFee} rejoin fee, then ${MEMBERSHIP_OFFER.monthly}{" "}
+                a month, plus tax. Cancel any time.
+              </p>
+            </>
           ) : null}
           <Paywall price={priceText} showCta={false} />
           {native || !flags.selfServeMembership ? null : (

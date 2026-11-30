@@ -200,6 +200,7 @@ const SPECS: Record<EmailKey, Spec> = {
     heading: () => "We could not take your last payment",
     paragraphs: [
       "Your access stays on for 3 days while we try again. To avoid any interruption, please update your card.",
+      "If the payment is not made within 3 days, your membership is cancelled and your account moves to the free plan. Rejoining later has a $100 rejoin fee, plus tax.",
       "If your card was updated or the payment went through, you can ignore this email.",
     ],
     cta: { label: "Update my payment method", path: "/membership" },
@@ -210,6 +211,7 @@ const SPECS: Record<EmailKey, Spec> = {
     heading: () => "Your membership has ended",
     paragraphs: [
       "Your account, your progress and the free trainings are still here. You can rejoin any time and pick up where you left off.",
+      "To rejoin, open Membership on our website. There is a $100 rejoin fee, then $30 a month, plus tax.",
     ],
     cta: { label: "Rejoin", path: "/membership" },
   },

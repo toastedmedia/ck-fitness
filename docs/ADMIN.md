@@ -58,6 +58,13 @@ arrives as "A message from your CK coach". Marketing is never sent as a notifica
 - **CRM sync**: see what was sent to Toasted Media CRM, retry failures, run a sync on demand.
 - **Audit log**: who changed access, publishing, roles and settings.
 
+## Selling CK Membership (payment links)
+
+Send the link by email or WhatsApp (both links and the rules are in `docs/PAYMENTS.md`). Tell the buyer to **use the same
+email as in the app**: access switches on by itself within a few minutes, and switches off if a monthly payment is still
+unpaid after 3 days. Former members get the rejoin link. Never put a payment link inside the iPhone app (including support
+replies, announcements or banners shown in the app).
+
 ## Giving someone a training or CK Membership
 
 - **They bought one training** (for example a one-off program): open the person (Users -> name) -> Trainings tab -> Give access to a training -> pick the training -> What to give: **This training only** -> Give access. Only that training opens; every other member training stays locked. The same works from the training itself (Add a member to this training, by email), from + Add member, and from Import CSV.
