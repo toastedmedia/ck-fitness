@@ -21,6 +21,14 @@ Apple's server notifications or RevenueCat, without changing any access check. T
 5. Lifecycle events (`membership_started/cancelled/expired`, `billing_problem`) are queued for Toasted Media CRM and shown to the member as in-app notifications.
 6. _Manage billing or cancel_ opens Stripe's customer portal (`POST /api/stripe/portal`).
 
+## New membership price (decided 2026-11-30, not built yet)
+
+- **$200 CAD one-time joining fee + $30 CAD per month**, both **before tax**; tax is added by the buyer's location at
+  checkout. This replaces the $31.49 (GST included) price below when the new checkout is built.
+- Two coupons for the **joining fee only** (the monthly price never changes): 50% off ($100) and 100% off ($0).
+  In Stripe: separate product for the joining fee, coupons limited to that product, duration "once", with promotion
+  codes. Not created yet.
+
 ## Stripe setup checklist
 
 - Create a product "CK Membership" with a recurring price of **31.49 CAD / month including 5% GST** (the live price); copy the price id to `STRIPE_PRICE_ID`.

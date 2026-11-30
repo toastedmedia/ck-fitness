@@ -5,11 +5,11 @@ Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices o
 
 ## Current releases (2026-11-29)
 
-| Version | Build | What               | Status                                                                      |
-| ------- | ----- | ------------------ | --------------------------------------------------------------------------- |
-| 1.0     | 7     | First release      | Live on the App Store                                                       |
-| 1.0.1   | 11    | Push notifications | Waiting for Review (manual release). Never use build 10: it crashes on open |
-| 1.0.2   | 14    | Apple Health       | Tested in TestFlight; submit after 1.0.1 is approved                        |
+| Version | Build | What               | Status                                                        |
+| ------- | ----- | ------------------ | ------------------------------------------------------------- |
+| 1.0     | 7     | First release      | Live on the App Store                                         |
+| 1.0.1   | 11    | Push notifications | Live since 2026-11-30. Never use build 10: it crashes on open |
+| 1.0.2   | 14    | Apple Health       | Tested in TestFlight; ready to submit                         |
 
 ## Shipping an update
 
