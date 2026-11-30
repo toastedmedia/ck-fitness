@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WHATSAPP } from "@ck/core";
 import { Button, Card, Flash } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
 import { sendHelpRequest } from "./actions";
@@ -40,6 +41,14 @@ export default async function HelpPage({
       <p className="text-xs text-muted">
         Tell us what you need and someone from CK will get back to you.
       </p>
+      <a
+        href={WHATSAPP.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center justify-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+      >
+        WhatsApp us ({WHATSAPP.display})
+      </a>
       {sp.sent ? (
         <Flash>Thank you. We have your message and will reply soon.</Flash>
       ) : null}

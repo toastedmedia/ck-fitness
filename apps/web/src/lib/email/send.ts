@@ -23,6 +23,8 @@ export async function sendRaw(m: {
   html: string;
   text: string;
   unsubscribeUrl?: string;
+  /** The same key sent twice goes out only once. */
+  idempotencyKey?: string;
 }): Promise<boolean> {
   if (!emailConfigured()) return false;
   try {
@@ -31,6 +33,7 @@ export async function sendRaw(m: {
       headers: {
         authorization: `Bearer ${process.env.RESEND_API_KEY}`,
         "content-type": "application/json",
+        ...(m.idempotencyKey ? { "idempotency-key": m.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from: FROM,

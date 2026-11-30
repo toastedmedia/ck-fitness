@@ -1,4 +1,6 @@
 /** Branded account and accountability emails. Pure functions, so every email is testable and previewable. */
+import { APP_STORE_URL, WHATSAPP_BUTTON, WHATSAPP_TEXT } from "./contact";
+
 export type EmailKey =
   | "welcome"
   | "checkin_reminder"
@@ -73,6 +75,8 @@ interface Spec {
   heading: (n: string) => string;
   paragraphs: string[];
   cta?: { label: string; path: string };
+  /** Also show a "Get the iPhone app" link. */
+  appStore?: boolean;
   closing?: string;
 }
 
@@ -190,20 +194,22 @@ const SPECS: Record<EmailKey, Spec> = {
     preheader: "Your full training library is unlocked.",
     heading: (n) => `Thank you, ${n}`,
     paragraphs: [
-      "Your membership is active and the full training library is unlocked. Your progress is saved, so you can pick up right where you are.",
+      "Your membership is active and the full training library is unlocked. Open the app and sign in with this email. Your progress is saved, so you can pick up right where you are.",
     ],
     cta: { label: "Open my trainings", path: "/programs" },
+    appStore: true,
   },
   payment_problem: {
-    subject: () => "There is a problem with your payment",
-    preheader: "Please update your card to keep your access.",
-    heading: () => "We could not take your last payment",
+    subject: () => "Your card was declined",
+    preheader: "Update your card within 3 days to keep your access.",
+    heading: () => "Your card was declined",
     paragraphs: [
-      "Your access stays on for 3 days while we try again. To avoid any interruption, please update your card.",
-      "If the payment is not made within 3 days, your membership is cancelled and your account moves to the free plan. Rejoining later has a $100 rejoin fee, plus tax.",
-      "If your card was updated or the payment went through, you can ignore this email.",
+      "Your monthly CK Membership payment did not go through because your card was declined or not approved.",
+      "Your access stays on for 3 days. To keep it, open Membership on our website, choose Update payment method, add a working card and pay the open invoice.",
+      "If it is not paid within 3 days, your membership is cancelled and your account moves to the free plan. Rejoining has a $100 rejoin fee, then $30 a month, plus tax.",
+      "Questions? Message us on WhatsApp.",
     ],
-    cta: { label: "Update my payment method", path: "/membership" },
+    cta: { label: "Update my card", path: "/membership" },
   },
   membership_ended: {
     subject: () => "Your membership has ended",
@@ -253,6 +259,9 @@ export function renderEmail(
   const cta = spec.cta
     ? `<p style="margin:0 0 20px"><a href="${esc(url as string)}" style="${BTN}">${esc(spec.cta.label)}</a></p>`
     : "";
+  const store = spec.appStore
+    ? `<p style="margin:0 0 20px"><a href="${APP_STORE_URL}" style="color:#1b1b36;font-weight:bold">Get the iPhone app</a></p>`
+    : "";
   const closing = spec.closing
     ? `<p style="margin:0;color:#5b6075;font-size:13px">${esc(spec.closing)}</p>`
     : "";
@@ -263,7 +272,8 @@ export function renderEmail(
 <div style="background:#f3f4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden">
 <tr><td style="background:#1b1b36;padding:20px 24px"><div style="color:#c8a84b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">Chardikala Fitness &amp; Performance</div><div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:4px">Chardikala Fitness</div></td></tr>
-<tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55"><h1 style="margin:0 0 12px;font-size:20px">${esc(spec.heading(name))}</h1>${paras}${cta}${closing}</td></tr>
+<tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55"><h1 style="margin:0 0 12px;font-size:20px">${esc(spec.heading(name))}</h1>${paras}${cta}${store}${closing}</td></tr>
+<tr><td style="padding:0 24px 8px">${WHATSAPP_BUTTON}</td></tr>
 <tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">Chardikala Fitness &amp; Performance, Surrey, British Columbia, Canada. Need help? Reply to this email or visit app.chardikalafitness.com/support${unsub}</td></tr>
 </table></div></body></html>`;
   const text = [
@@ -271,10 +281,86 @@ export function renderEmail(
     "",
     ...spec.paragraphs,
     ...(spec.cta ? ["", `${spec.cta.label}: ${url}`] : []),
+    ...(spec.appStore ? [`Get the iPhone app: ${APP_STORE_URL}`] : []),
     ...(spec.closing ? ["", spec.closing] : []),
     "",
+    WHATSAPP_TEXT,
     "Chardikala Fitness & Performance, Surrey, British Columbia, Canada.",
     ...(opts.unsubscribeUrl ? [`Turn these emails off: ${opts.unsubscribeUrl}`] : []),
   ].join("\n");
   return { subject: spec.subject(name), preheader: spec.preheader, html, text };
+}
+
+export interface ReceiptData {
+  name?: string;
+  email: string;
+  /** In cents, as Stripe gives them. */
+  amount: number;
+  tax: number;
+  currency: string;
+  date: string;
+  invoiceUrl: string | null;
+  /** The first payment (joining) rather than a monthly renewal. */
+  first: boolean;
+  /** An app account with this email already exists. */
+  hasAccount: boolean;
+}
+
+/** Sent by the app for every CK Membership payment: the receipt, and on joining how to get in. */
+export function renderReceipt(d: ReceiptData, opts: RenderOptions): RenderedEmail {
+  const site = opts.siteUrl.replace(/\/$/, "");
+  const money = (c: number) => `$${(c / 100).toFixed(2)} ${d.currency.toUpperCase()}`;
+  const name = (d.name ?? "").trim() || "there";
+  const subject = d.first
+    ? "Payment received: welcome to CK Membership"
+    : "Your CK Membership receipt";
+  const preheader = `We received ${money(d.amount)}.`;
+  const paras = [
+    `We received your payment of ${money(d.amount)}${d.tax > 0 ? ` (including ${money(d.tax)} tax)` : ""} on ${d.date}.`,
+    ...(!d.first
+      ? ["Your membership continues. There is nothing you need to do."]
+      : d.hasAccount
+        ? [
+            `Your member access is switching on now. Open the app or our website and sign in with ${d.email}.`,
+          ]
+        : [
+            `One step left: create your free account with this same email, ${d.email}. Confirm the email we send you, and your membership unlocks within about 5 minutes.`,
+          ]),
+  ];
+  const main = d.first
+    ? {
+        label: d.hasAccount ? "Sign in" : "Create my account",
+        url: `${site}${d.hasAccount ? "/login" : "/signup"}`,
+      }
+    : null;
+  const links: { label: string; url: string }[] = [
+    ...(d.invoiceUrl
+      ? [{ label: "View or download your receipt", url: d.invoiceUrl }]
+      : []),
+    ...(d.first ? [{ label: "Get the iPhone app", url: APP_STORE_URL }] : []),
+  ];
+  const android = d.first
+    ? "Android app coming soon: until then, use app.chardikalafitness.com in your browser."
+    : "";
+  const html = `<!doctype html><html><body style="margin:0"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</span>
+<div style="background:#f3f4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+<table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden">
+<tr><td style="background:#1b1b36;padding:20px 24px"><div style="color:#c8a84b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">Chardikala Fitness &amp; Performance</div><div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:4px">Chardikala Fitness</div></td></tr>
+<tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55"><h1 style="margin:0 0 12px;font-size:20px">${esc(`Thank you, ${name}`)}</h1>${paras.map((p) => `<p style="margin:0 0 16px">${esc(p)}</p>`).join("")}${main ? `<p style="margin:0 0 20px"><a href="${esc(main.url)}" style="${BTN}">${esc(main.label)}</a></p>` : ""}${links.map((l) => `<p style="margin:0 0 12px"><a href="${esc(l.url)}" style="color:#1b1b36;font-weight:bold">${esc(l.label)}</a></p>`).join("")}${android ? `<p style="margin:0;color:#5b6075;font-size:13px">${esc(android)}</p>` : ""}</td></tr>
+<tr><td style="padding:0 24px 8px">${WHATSAPP_BUTTON}</td></tr>
+<tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">Chardikala Fitness &amp; Performance, Surrey, British Columbia, Canada. Need help? Reply to this email.</td></tr>
+</table></div></body></html>`;
+  const text = [
+    `Thank you, ${name}`,
+    "",
+    ...paras,
+    "",
+    ...(main ? [`${main.label}: ${main.url}`] : []),
+    ...links.map((l) => `${l.label}: ${l.url}`),
+    ...(android ? [android] : []),
+    "",
+    WHATSAPP_TEXT,
+    "Chardikala Fitness & Performance, Surrey, British Columbia, Canada.",
+  ].join("\n");
+  return { subject, preheader, html, text };
 }

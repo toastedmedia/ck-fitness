@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getContext } from "@/lib/app";
 import { sendMemberEmail } from "@/lib/email/send";
 import { queueCrm, track } from "@/lib/events";
+import { alertTeam } from "@/lib/support-alert";
 
 /** A member explicitly asks for a real person. Creates a support request and a CRM task. */
 export async function sendHelpRequest(formData: FormData): Promise<void> {
@@ -26,6 +27,7 @@ export async function sendHelpRequest(formData: FormData): Promise<void> {
   await queueCrm(user.id, event, { category, program, message: message.slice(0, 500) });
   await track(user.id, event, { category });
   await sendMemberEmail(user.id, "support_received");
+  await alertTeam(user.id, category);
   await queueBrowserEvent("contact", { topic: category });
   redirect("/accountability/help?sent=1");
 }

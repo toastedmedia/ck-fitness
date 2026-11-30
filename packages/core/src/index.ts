@@ -31,3 +31,4 @@ export * from "./apns";
 export * from "./health";
 export * from "./drip";
 export * from "./offer";
+export * from "./contact";

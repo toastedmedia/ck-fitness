@@ -3,6 +3,30 @@
 > **Since 2026-11-30 CK Membership is sold with Stripe payment links** (email, WhatsApp, website; never inside the
 > iPhone app). The in-app Checkout button stays off (`flags.selfServeMembership = false`).
 
+## The complete flow (automatic; nothing to do by hand)
+
+| Step | What happens                                                             | Who does it          | Message to the person                                                                 |
+| ---- | ------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------- |
+| 1    | They open the payment link and pay                                       | Stripe               | Stripe's confirmation page: use the same email in the app                             |
+| 2    | Stripe tells the app (`/api/stripe/webhook`)                             | automatic            |                                                                                       |
+| 3    | Receipt email                                                            | app (Resend)         | Amount, tax, receipt link; on joining: sign in or create the account, iPhone app link |
+| 4a   | Account with that email exists: access on at once                        | app                  | In-app welcome note                                                                   |
+| 4b   | No account yet: access on within ~5 minutes of signing up and confirming | 5-minute job         | "Welcome to membership" email                                                         |
+| 5    | Every month Stripe charges the saved card                                | Stripe               | Receipt email (no reminder before the charge)                                         |
+| 6    | Card declined                                                            | Stripe tells the app | One "Your card was declined" email + in-app note; access stays 3 days                 |
+| 7a   | Paid within the 3 days                                                   | automatic            | Receipt; access carries on                                                            |
+| 7b   | Still unpaid after 3 days: subscription cancelled, free plan             | 5-minute job         | "Your membership has ended" with the rejoin price                                     |
+| 8    | Member cancels (website Membership -> Manage billing)                    | Stripe portal        | Access to the end of the paid month, then the "ended" email                           |
+
+Every email has a **WhatsApp** button (+1 672-962-2219). In the app: Profile -> Send us a message / WhatsApp us; a new
+message emails the support address and is answered in Admin -> Support.
+
+**Stripe's own customer emails are all off** (successful payments, upcoming renewals, expiring cards, failed payments;
+checked 2026-11-30), so people get only the app's emails. Keep them off, or people get two. Account setting "all retries
+failed" = cancel the subscription.
+
+**A paying member who had access given by hand** is managed by the payment from then on (CK Premium stays by hand).
+
 ## Selling with payment links
 
 | Who           | Link                                           | Charged (before tax)                                    |
@@ -20,7 +44,7 @@
 - **Former members** see _Rejoin CK Membership_ on the website's Membership page (their account is filled in). A link cannot
   stop someone using the new-member link again, so if a returning member did not pay the rejoin fee, the support email gets
   "Check a rejoin payment".
-- **Given by hand** (Admin -> Assign manually) is never changed by Stripe: remove it yourself if that person should pay.
+- **Given by hand** (Admin -> Assign manually) stays until that person pays through a link; then the payment controls it.
 - Code: `packages/core/src/offer.ts` (prices, links), `apps/web/src/lib/stripe.ts`, `lib/rejoin.ts`.
 - If someone paid with a different email: in Stripe open the subscription and add metadata `user_id` (their id from the
   Admin user page address), or change the customer's email to the app email.

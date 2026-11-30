@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
+import { sendReceipt } from "@/lib/receipt";
 import { stripeClient, syncSubscription } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,11 @@ export async function POST(request: NextRequest) {
     } else if (event.type === "invoice.payment_failed" || event.type === "invoice.paid") {
       const inv = event.data.object as Stripe.Invoice;
       const subId = inv.parent?.subscription_details?.subscription;
-      if (subId) await syncSubscription(typeof subId === "string" ? subId : subId.id);
+      if (subId) {
+        const id = typeof subId === "string" ? subId : subId.id;
+        await syncSubscription(id);
+        if (event.type === "invoice.paid") await sendReceipt(inv, id);
+      }
     }
   } catch (e) {
     console.error("stripe webhook failed", event.type, e);

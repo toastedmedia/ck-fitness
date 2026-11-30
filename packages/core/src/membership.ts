@@ -147,6 +147,18 @@ export function outdatedSubscription(
   );
 }
 
+/**
+ * Access given by hand stays in the team's hands, with one exception: a member who starts paying is
+ * from then on managed by their payment (it unlocks and ends by itself). CK Premium is never touched.
+ */
+export function staffManaged(
+  saved: { provider?: string | null; entitlement?: string | null } | null,
+  incomingStatus: string,
+): boolean {
+  if (saved?.provider !== "manual") return false;
+  return saved.entitlement === "ck_premium" || !PAYING.includes(incomingStatus);
+}
+
 export type MembershipEvent =
   | "membership_started"
   | "membership_cancelled"

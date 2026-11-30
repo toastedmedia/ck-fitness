@@ -1,4 +1,6 @@
 /** Marketing emails written in the admin. Pure functions so the preview and the real send are identical. */
+import { WHATSAPP_BUTTON, WHATSAPP_TEXT } from "./contact";
+
 export interface Campaign {
   subject: string;
   preheader: string;
@@ -90,6 +92,7 @@ export function renderCampaign(
 <tr><td style="background:#1b1b36;padding:20px 24px"><div style="color:#c8a84b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">Chardikala Fitness &amp; Performance</div><div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:4px">Chardikala Fitness</div></td></tr>
 ${img}
 <tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55">${c.heading.trim() ? `<h1 style="margin:0 0 12px;font-size:20px">${esc(fill(c.heading, name))}</h1>` : ""}${body}${cta}</td></tr>
+<tr><td style="padding:0 24px 8px">${WHATSAPP_BUTTON}</td></tr>
 <tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">${esc(sender)} Questions? Reply to this email.${unsub}</td></tr>
 </table></div></body></html>`;
   const text = [
@@ -102,6 +105,7 @@ ${img}
     ),
     ...(url ? ["", `${c.ctaLabel.trim()}: ${url}`] : []),
     "",
+    WHATSAPP_TEXT,
     sender,
     ...(opts.unsubscribeUrl ? [`Unsubscribe: ${opts.unsubscribeUrl}`] : []),
   ].join("\n");

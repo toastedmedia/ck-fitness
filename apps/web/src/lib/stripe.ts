@@ -5,6 +5,7 @@ import {
   membershipEvents,
   membershipFromSubscription,
   outdatedSubscription,
+  staffManaged,
   unpaidTooLong,
   type MembershipRow,
 } from "@ck/core";
@@ -22,7 +23,7 @@ export function stripeClient(): Stripe {
 const productId = () => process.env.STRIPE_PRODUCT_ID ?? MEMBERSHIP_OFFER.productId;
 
 /** Only CK Membership unlocks the app: studio sessions and other payments are left alone. */
-const isMembership = (sub: Stripe.Subscription) =>
+export const isMembership = (sub: Stripe.Subscription) =>
   sub.items.data.some((i) => {
     const p = i.price.product;
     return (typeof p === "string" ? p : p.id) === productId();
@@ -62,6 +63,8 @@ async function matchByEmail(
 export async function syncSubscription(
   subscriptionId: string,
   fallbackUserId?: string,
+  /** Matched later by the 5-minute job: tell them their access is now on. */
+  announceWelcome = false,
 ): Promise<boolean> {
   const stripe = stripeClient();
   const db = createAdminSupabase();
@@ -108,11 +111,13 @@ export async function syncSubscription(
 
   const { data: previous } = await db
     .from("memberships")
-    .select("provider,provider_subscription_id,status,cancel_at_period_end,period_end")
+    .select(
+      "provider,entitlement,provider_subscription_id,status,cancel_at_period_end,period_end",
+    )
     .eq("user_id", userId)
     .maybeSingle();
-  // Memberships given by hand are managed by staff, never overwritten by Stripe.
-  if (previous?.provider === "manual") return false;
+  // Access given by hand stays as it is, unless the member starts paying (see staffManaged).
+  if (staffManaged(previous, row.status)) return false;
   if (outdatedSubscription(previous, row)) return false;
   const returning = Boolean(
     previous?.provider_subscription_id &&
@@ -139,7 +144,8 @@ export async function syncSubscription(
         body: "Your full training library is unlocked.",
         link: "/programs",
       });
-    if (event === "membership_started")
+    // Someone who paid with an account already gets this news in the receipt email.
+    if (event === "membership_started" && announceWelcome)
       await sendMemberEmail(userId, "membership_welcome");
     if (event === "billing_problem")
       await notifyUser(userId, {
@@ -185,7 +191,7 @@ export async function reconcileMemberships(now: Date = new Date()) {
           await syncSubscription(sub.id);
           out.cancelled++;
         } else if (!sub.metadata?.user_id) {
-          if (await syncSubscription(sub.id)) out.matched++;
+          if (await syncSubscription(sub.id, undefined, true)) out.matched++;
         }
       } catch (e) {
         out.errors++;

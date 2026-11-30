@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WHATSAPP } from "@ck/core";
 import { AppleHealthCard } from "@/components/app/AppleHealthCard";
 import { PushButton } from "@/components/app/PushButton";
 import { Button, Cap, Card, Flash } from "@/components/app/ui";
@@ -246,8 +247,18 @@ export default async function ProfilePage({
               href="/accountability/help"
               className="flex min-h-11 items-center underline underline-offset-4"
             >
-              Talk to a real person
+              Send us a message
             </Link>
+          </li>
+          <li>
+            <a
+              href={WHATSAPP.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 items-center underline underline-offset-4"
+            >
+              WhatsApp us ({WHATSAPP.display})
+            </a>
           </li>
           <li>
             <Link

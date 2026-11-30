@@ -60,7 +60,8 @@ arrives as "A message from your CK coach". Marketing is never sent as a notifica
 
 ## Selling CK Membership (payment links)
 
-Send the link by email or WhatsApp (both links and the rules are in `docs/PAYMENTS.md`). Tell the buyer to **use the same
+Send the link by email or WhatsApp (both links and the whole flow are in `docs/PAYMENTS.md`). Receipts, access, the
+declined-card email and the 3-day cut-off are automatic. Tell the buyer to **use the same
 email as in the app**: access switches on by itself within a few minutes, and switches off if a monthly payment is still
 unpaid after 3 days. Former members get the rejoin link. Never put a payment link inside the iPhone app (including support
 replies, announcements or banners shown in the app).
