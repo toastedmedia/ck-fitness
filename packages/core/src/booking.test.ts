@@ -16,32 +16,34 @@ import {
 const settings = { ...DEFAULT_BOOKING_SETTINGS, maxDaysAhead: 7, minNoticeMinutes: 120 };
 // Monday evenings 7-8 pm Vancouver.
 const availability = [{ weekday: 0, start: "19:00", end: "20:00" }];
-// Monday 30 Nov 2026, 10:00 am Vancouver (18:00 UTC, winter time = UTC-8).
-const now = new Date("2026-11-30T18:00:00Z");
+// Monday 1 June 2026, 10:00 am Vancouver (17:00 UTC, UTC-7).
+const now = new Date("2026-06-01T17:00:00Z");
 
 describe("zonedTime", () => {
+  // British Columbia stopped changing its clocks in 2026 (UTC-7 all year from November 2026), so newer
+  // time-zone databases disagree with older ones about later winters. Use dates whose rules are settled.
   it("handles winter and summer time in Vancouver", () => {
-    expect(zonedTime("2026-12-01", "19:15", "America/Vancouver").toISOString()).toBe(
-      "2026-12-02T03:15:00.000Z",
+    expect(zonedTime("2025-12-01", "19:15", "America/Vancouver").toISOString()).toBe(
+      "2025-12-02T03:15:00.000Z",
     );
-    expect(zonedTime("2027-06-01", "19:15", "America/Vancouver").toISOString()).toBe(
-      "2027-06-02T02:15:00.000Z",
+    expect(zonedTime("2026-06-01", "19:15", "America/Vancouver").toISOString()).toBe(
+      "2026-06-02T02:15:00.000Z",
     );
   });
   it("gets the day the clocks change right", () => {
-    // 14 March 2027: clocks spring forward at 2 am; 10 am is already summer time (UTC-7).
-    expect(zonedTime("2027-03-14", "10:00", "America/Vancouver").toISOString()).toBe(
-      "2027-03-14T17:00:00.000Z",
+    // 9 March 2025: clocks sprang forward at 2 am; 10 am is already summer time (UTC-7).
+    expect(zonedTime("2025-03-09", "10:00", "America/Vancouver").toISOString()).toBe(
+      "2025-03-09T17:00:00.000Z",
     );
   });
   it("labels times in Vancouver time", () =>
-    expect(timeLabel("2026-12-01T03:15:00Z")).toBe("7:15 PM"));
+    expect(timeLabel("2026-06-02T02:15:00Z")).toBe("7:15 PM"));
 });
 
 describe("availableSlots", () => {
   it("lists every 15-minute slot in the weekly hours, today and next week", () => {
     const days = availableSlots({ settings, availability, blocks: [], busy: [], now });
-    expect(days.map((d) => d.day)).toEqual(["2026-11-30", "2026-12-07"]);
+    expect(days.map((d) => d.day)).toEqual(["2026-06-01", "2026-06-08"]);
     expect(days[0]!.slots.map((s) => s.label)).toEqual([
       "7:00 PM",
       "7:15 PM",
@@ -50,15 +52,15 @@ describe("availableSlots", () => {
     ]);
   });
   it("leaves out booked times, blocked days and anything too soon", () => {
-    const busy = [{ starts_at: "2026-12-01T03:15:00Z", ends_at: "2026-12-01T03:30:00Z" }];
+    const busy = [{ starts_at: "2026-06-02T02:15:00Z", ends_at: "2026-06-02T02:30:00Z" }];
     const blocks = [
-      { starts_at: "2026-12-07T08:00:00Z", ends_at: "2026-12-08T08:00:00Z" },
+      { starts_at: "2026-06-08T07:00:00Z", ends_at: "2026-06-09T07:00:00Z" },
     ];
-    const late = new Date("2026-12-01T02:00:00Z"); // 6 pm, so 7:00-7:45 is under 2 hours away
+    const late = new Date("2026-06-02T01:00:00Z"); // 6 pm, so 7:00-7:45 is under 2 hours away
     const days = availableSlots({ settings, availability, blocks, busy, now: late });
     expect(days).toEqual([]);
     const days2 = availableSlots({ settings, availability, blocks, busy, now });
-    expect(days2.map((d) => d.day)).toEqual(["2026-11-30"]);
+    expect(days2.map((d) => d.day)).toEqual(["2026-06-01"]);
     expect(days2[0]!.slots.map((s) => s.label)).toEqual([
       "7:00 PM",
       "7:30 PM",
@@ -66,7 +68,7 @@ describe("availableSlots", () => {
     ]);
   });
   it("keeps a buffer after bookings when asked", () => {
-    const busy = [{ starts_at: "2026-12-01T03:00:00Z", ends_at: "2026-12-01T03:15:00Z" }];
+    const busy = [{ starts_at: "2026-06-02T02:00:00Z", ends_at: "2026-06-02T02:15:00Z" }];
     const days = availableSlots({
       settings: { ...settings, bufferMinutes: 15 },
       availability,
@@ -78,9 +80,9 @@ describe("availableSlots", () => {
   });
   it("only accepts a start that is really free", () => {
     const input = { settings, availability, blocks: [], busy: [], now };
-    expect(isBookable("2026-12-01T03:15:00.000Z", input)).toBe(true);
-    expect(isBookable("2026-12-01T03:10:00.000Z", input)).toBe(false);
-    expect(isBookable("2026-12-01T05:00:00.000Z", input)).toBe(false);
+    expect(isBookable("2026-06-02T02:15:00.000Z", input)).toBe(true);
+    expect(isBookable("2026-06-02T02:10:00.000Z", input)).toBe(false);
+    expect(isBookable("2026-06-02T04:00:00.000Z", input)).toBe(false);
   });
 });
 
