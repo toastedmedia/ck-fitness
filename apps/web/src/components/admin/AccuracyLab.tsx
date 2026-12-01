@@ -190,6 +190,23 @@ export function AccuracyLab({ defaultEffort }: { defaultEffort: string }) {
               }}
             />
           </label>
+          <ABtn
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() =>
+              setMeals((s) => [
+                ...s,
+                {
+                  id: crypto.randomUUID(),
+                  name: `Described meal ${s.filter((m) => !m.preview).length + 1}`,
+                  note: "",
+                  actual: { calories: "", protein: "", carbs: "", fat: "" },
+                },
+              ])
+            }
+          >
+            Add a meal without a photo
+          </ABtn>
           <label className="text-xs font-bold text-brand">
             Effort
             <select
