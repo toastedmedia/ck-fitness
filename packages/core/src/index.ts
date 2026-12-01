@@ -34,3 +34,4 @@ export * from "./offer";
 export * from "./contact";
 export * from "./foodscan";
 export * from "./design";
+export * from "./swipe";

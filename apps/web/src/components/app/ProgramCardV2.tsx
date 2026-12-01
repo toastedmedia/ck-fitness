@@ -24,7 +24,7 @@ export function MembersChip() {
   );
 }
 
-/** Training covers are 2:1 (1600x800, as uploaded in Admin), shown whole so their words are not cut off. */
+/** One standard size: 16:9 (1600 x 900), like lesson thumbnails. Older covers of another shape are shown whole on navy. */
 function Cover({ src, locked }: { src: string | null; locked: boolean }) {
   return (
     <span className="relative block overflow-hidden">
@@ -34,12 +34,12 @@ function Cover({ src, locked }: { src: string | null; locked: boolean }) {
           src={src}
           alt=""
           loading="lazy"
-          className="aspect-[2/1] w-full object-cover"
+          className="aspect-video w-full bg-brand object-contain"
         />
       ) : (
         <span
           aria-hidden="true"
-          className="block aspect-[2/1] w-full bg-gradient-to-br from-brand-soft to-brand"
+          className="block aspect-video w-full bg-gradient-to-br from-brand-soft to-brand"
         />
       )}
       {locked ? <MembersChip /> : null}

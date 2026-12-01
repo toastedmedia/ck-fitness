@@ -106,11 +106,11 @@ export default async function ProgramPage({
     <img
       src={cover}
       alt=""
-      className={`aspect-[16/8] w-full rounded-card object-cover`}
+      className={`${v2 ? "aspect-video bg-brand object-contain" : "aspect-[16/8] object-cover"} w-full rounded-card`}
     />
   ) : (
     <div
-      className={`aspect-[16/8] w-full rounded-card bg-gradient-to-br from-brand-soft to-brand`}
+      className={`${v2 ? "aspect-video" : "aspect-[16/8]"} w-full rounded-card bg-gradient-to-br from-brand-soft to-brand`}
       aria-hidden="true"
     />
   );

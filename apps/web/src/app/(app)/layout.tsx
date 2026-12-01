@@ -4,6 +4,7 @@ import { HealthSync } from "@/components/app/HealthSync";
 import { NativePush } from "@/components/app/NativePush";
 import { Nav } from "@/components/app/Nav";
 import { PillNav } from "@/components/app/PillNav";
+import { SwipeNav } from "@/components/app/SwipeNav";
 import { ScrollTop } from "@/components/app/ScrollTop";
 import { TopActions } from "@/components/app/TopActions";
 import { recordNativeApp } from "@/lib/native-seen";
@@ -43,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* New design: floating pill on phones, the usual sidebar on larger screens. */}
       <Nav hideOnPhone={v2} />
       {v2 ? <PillNav /> : null}
+      {v2 ? <SwipeNav /> : null}
       <ScrollTop />
       <NativePush />
       <HealthSync />

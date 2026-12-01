@@ -843,7 +843,8 @@ export default async function EditProgram({
                   </label>
                   <div className="md:col-span-2">
                     <span className={lab}>
-                      Cover image (JPG, PNG or WebP, under 2 MB)
+                      Cover image: 1600 × 900 (16:9), the same size as lesson thumbnails
+                      (JPG, PNG or WebP, under 2 MB)
                     </span>
                     <div className="my-2 max-w-sm">
                       <ImagePreview
@@ -1721,7 +1722,7 @@ function LessonForm({
         />
       </div>
       <div className={`${lab} md:col-span-2`}>
-        Thumbnail
+        Thumbnail: 1600 × 900 (16:9)
         <div className="mt-1 grid gap-3 md:grid-cols-2">
           <LessonPreview
             lessonId={lid}
