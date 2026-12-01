@@ -22,8 +22,8 @@ export const flags = {
   selfServeMembership: false,
   /**
    * The new design (Dec 2026: navy and white, Cal Sans headings, training thumbnails, floating tab bar).
-   * OFF = only owners and admins see it (they can switch it off in Profile). Turn ON to show it to every
-   * member. Website only: no new iPhone build or Apple review needed.
+   * ON for every member since 2026-12-01 (owner decision). OFF = only owners and admins see it.
+   * Owners and admins can still switch themselves back in Profile. Website only: no Apple review needed.
    */
-  newDesign: false,
+  newDesign: true,
 } as const;

@@ -22,13 +22,10 @@ export function showNewDesign(input: {
   return input.roles.some((r) => (PREVIEW_ROLES as readonly string[]).includes(r));
 }
 
-/** Whether the person may use the Profile switch at all (only the preview group, while it is a preview). */
+/** Whether the person sees the Profile switch: owners and admins only (members never get a "go back" card). */
 export function canSwitchDesign(input: {
   everyone: boolean;
   roles: readonly string[];
 }): boolean {
-  return (
-    input.everyone ||
-    input.roles.some((r) => (PREVIEW_ROLES as readonly string[]).includes(r))
-  );
+  return input.roles.some((r) => (PREVIEW_ROLES as readonly string[]).includes(r));
 }

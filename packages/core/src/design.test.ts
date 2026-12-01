@@ -27,10 +27,11 @@ describe("showNewDesign", () => {
 });
 
 describe("canSwitchDesign", () => {
-  it("only offers the switch to the preview group", () => {
+  it("only offers the switch to owners and admins, even once it is on for everyone", () => {
     expect(canSwitchDesign({ everyone: false, roles: [] })).toBe(false);
     expect(canSwitchDesign({ everyone: false, roles: ["support"] })).toBe(false);
     expect(canSwitchDesign({ everyone: false, roles: ["owner"] })).toBe(true);
-    expect(canSwitchDesign({ everyone: true, roles: [] })).toBe(true);
+    expect(canSwitchDesign({ everyone: true, roles: [] })).toBe(false);
+    expect(canSwitchDesign({ everyone: true, roles: ["admin"] })).toBe(true);
   });
 });

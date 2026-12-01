@@ -84,7 +84,8 @@ export default async function ProfilePage({
             {flags.newDesign
               ? "Every member sees the new design."
               : "Only owners and admins see the new design. Members still see the current one."}{" "}
-            You are seeing the {design.v2 ? "new" : "current"} design.
+            This switch is only shown to owners and admins. You are seeing the{" "}
+            {design.v2 ? "new" : "current"} design.
           </p>
           <form action={setDesign} className="mt-2">
             <input type="hidden" name="design" value={design.v2 ? "classic" : "new"} />
