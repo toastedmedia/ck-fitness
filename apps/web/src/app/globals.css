@@ -321,13 +321,27 @@ button:not(:disabled):active {
   }
 }
 /* Breathing page change: the new page settles in softly. Off for anyone who prefers less motion. */
-[data-design="v2"] .page-breathe {
-  animation: ck-breathe-in 0.34s cubic-bezier(0.3, 0.7, 0.3, 1);
+/* Each block of the page breathes in as it arrives (also when it replaces the loading placeholders),
+ * one shortly after another. Blocks that only update in place do not animate again. */
+[data-design="v2"] .page-breathe > * {
+  animation: ck-breathe-in 0.42s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+[data-design="v2"] .page-breathe > :nth-child(2) {
+  animation-delay: 40ms;
+}
+[data-design="v2"] .page-breathe > :nth-child(3) {
+  animation-delay: 80ms;
+}
+[data-design="v2"] .page-breathe > :nth-child(4) {
+  animation-delay: 120ms;
+}
+[data-design="v2"] .page-breathe > :nth-child(n + 5) {
+  animation-delay: 160ms;
 }
 @keyframes ck-breathe-in {
   from {
     opacity: 0;
-    transform: scale(1.012);
+    transform: translateY(6px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -335,7 +349,7 @@ button:not(:disabled):active {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-design="v2"] .page-breathe {
+  [data-design="v2"] .page-breathe > * {
     animation: none;
   }
 }
@@ -368,4 +382,6 @@ html:has([data-design="v2"]) body {
 }
 html[data-native] [data-design="v2"] nav.pill-nav {
   bottom: calc(8px + env(safe-area-inset-bottom));
+  /* The classic app rule above removes the bar's bottom padding; the pill needs it on all sides. */
+  padding: 6px;
 }
