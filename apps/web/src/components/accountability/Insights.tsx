@@ -147,8 +147,8 @@ export async function AccountabilityInsights() {
           />
         </div>
         <p className="mt-1 text-[11px] text-muted">
-          Target {goals.waterTargetMl / 1000} L a day. Gold is partway, green is on
-          target.
+          Target {goals.waterTargetMl / 1000} L a day. A shorter bar is partway, green is
+          on target.
         </p>
       </Card>
 

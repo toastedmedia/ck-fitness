@@ -24,6 +24,7 @@ export function MembersChip() {
   );
 }
 
+/** Training covers are 2:1 (1600x800, as uploaded in Admin), shown whole so their words are not cut off. */
 function Cover({ src, locked }: { src: string | null; locked: boolean }) {
   return (
     <span className="relative block overflow-hidden">
@@ -33,12 +34,12 @@ function Cover({ src, locked }: { src: string | null; locked: boolean }) {
           src={src}
           alt=""
           loading="lazy"
-          className="aspect-video w-full object-cover"
+          className="aspect-[2/1] w-full object-cover"
         />
       ) : (
         <span
           aria-hidden="true"
-          className="block aspect-video w-full bg-gradient-to-br from-brand-soft to-brand"
+          className="block aspect-[2/1] w-full bg-gradient-to-br from-brand-soft to-brand"
         />
       )}
       {locked ? <MembersChip /> : null}
