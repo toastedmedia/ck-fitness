@@ -131,7 +131,8 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Photo or text -> every food with **grams**, calories, protein, carbs and fat, made by Claude (Opus 5.5 by default); change a food's weight and its numbers follow
 - ✅ Daily calorie, protein, carb and fat targets with progress bars (carbs and fat worked out automatically)
 - ✅ Admin -> **Calorie test**: Opus 5.5 against Sonnet 5.5 on real meals, with accuracy, speed and cost
-- ⏳ API key in Vercel, then 20+ weighed meals tested and the model chosen
+- ✅ Live on the web for owners: API key in place, both models answered a sample meal (2026-12-01)
+- ⏳ 20+ weighed meals tested with real photos, then the model chosen
 - ⏳ Real-iPhone test, lawyer review, decide who gets it, switch it on for members
 
 ## Next (me)
@@ -142,4 +143,4 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 
 ## Still to do (owners)
 
-Details and current status in `CLAUDE.md` (Pending / next): upgrade Supabase to Pro (the live database has no backups), pay the failed Vercel invoice, keep the Apple push key in the password manager, start the client email campaign (1.0.1 was released 2026-11-30), check Stripe's request for additional account information (prices and coupons were created 2026-11-30), import the Go High Level leads, Chanveer connects Google Calendar, publish the consultation ad after adding account info, Twilio keys for texts, Anthropic API key for the calorie tracker and 20+ weighed test meals, Stripe settings and a live payment test before selling again, Admin -> Settings text, support inbox, Sentry, Google Play, lawyer review of Privacy/Terms (staff visibility, AI and meal photos, texts, Apple Health).
+Details and current status in `CLAUDE.md` (Pending / next): upgrade Supabase to Pro (the live database has no backups), pay the failed Vercel invoice, keep the Apple push key in the password manager, start the client email campaign (1.0.1 was released 2026-11-30), check Stripe's request for additional account information (prices and coupons were created 2026-11-30), import the Go High Level leads, Chanveer connects Google Calendar, publish the consultation ad after adding account info, Twilio keys for texts, 20+ weighed test meals for the calorie tracker, Stripe settings and a live payment test before selling again, Admin -> Settings text, support inbox, Sentry, Google Play, lawyer review of Privacy/Terms (staff visibility, AI and meal photos, texts, Apple Health).
