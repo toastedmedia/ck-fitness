@@ -24,6 +24,17 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // CK Food Scan reads barcodes with the live camera on this one page (the same key set later wins).
+      // Links into it are full page loads, so the page is its own document with this policy.
+      {
+        source: "/nutrition/scan",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=(), payment=(self)",
+          },
+        ],
+      },
       // Never cache anything that is personal or admin.
       {
         source:

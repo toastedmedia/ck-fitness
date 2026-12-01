@@ -31,14 +31,20 @@ export function ScanFlow({
   aiAvailable,
   aiConsent,
   recent,
+  mode = "meal",
+  startManual = false,
 }: {
   userId: string;
   base: Omit<EditorInitial, "items">;
   aiAvailable: boolean;
   aiConsent: boolean;
   recent: { id: string; label: string; items: EditorItem[] }[];
+  /** "label": photograph a packaged food's Nutrition Facts table (CK Food Scan, barcode not found). */
+  mode?: "meal" | "label";
+  startManual?: boolean;
 }) {
-  const [stage, setStage] = useState<Stage>("start");
+  const isLabel = mode === "label";
+  const [stage, setStage] = useState<Stage>(startManual ? "manual" : "start");
   const [error, setError] = useState("");
   const [text, setText] = useState("");
   const [path, setPath] = useState("");
@@ -86,6 +92,7 @@ export function ScanFlow({
           ? `${text} Correction from the member about an earlier estimate: ${correction}`.trim()
           : text,
         mealType: base.mealType,
+        kind: isLabel ? "label" : undefined,
       });
       if (!r.ok) {
         if (correction && initial) {
@@ -146,7 +153,7 @@ export function ScanFlow({
     return (
       <Card className="text-center">
         <p role="status" className="text-sm font-bold text-brand">
-          Estimating your meal…
+          {isLabel ? "Reading the label…" : "Estimating your meal…"}
         </p>
         <p className="mt-1 text-xs text-muted">This usually takes a few seconds.</p>
       </Card>
@@ -155,7 +162,11 @@ export function ScanFlow({
   if (stage === "review" && initial)
     return (
       <>
-        <p className="text-xs text-muted">{ESTIMATE_FROM_PHOTO}</p>
+        <p className="text-xs text-muted">
+          {isLabel
+            ? "Read from your label photo. Check the numbers against the pack before saving."
+            : ESTIMATE_FROM_PHOTO}
+        </p>
         {error ? <Flash tone="error">{error}</Flash> : null}
         <MealEditor
           key={version}
@@ -229,10 +240,11 @@ export function ScanFlow({
       ) : null}
       {aiAvailable && aiConsent ? (
         <Card>
-          <Cap>AI meal scan</Cap>
+          <Cap>{isLabel ? "Snap the nutrition label" : "AI meal scan"}</Cap>
           <p className="mt-1 text-xs">
-            Take a photo and get an estimate of calories and protein. You review and
-            correct it before anything is saved.
+            {isLabel
+              ? "Take a clear, close photo of the Nutrition Facts table on the pack. We read the numbers for one serving, and you check them before anything is saved."
+              : "Take a photo and get an estimate of calories and protein. You review and correct it before anything is saved."}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Button type="button" onClick={() => cam.current?.click()}>
@@ -266,18 +278,24 @@ export function ScanFlow({
             }}
           />
           <label className="mt-3 block text-xs font-bold text-brand">
-            Add a note to help the scan (optional)
+            {isLabel
+              ? "Product name (optional)"
+              : "Add a note to help the scan (optional)"}
             <input
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={500}
-              placeholder="Homemade, paneer with moderate oil, 2 rotis"
+              placeholder={
+                isLabel
+                  ? "Protein yogurt, vanilla"
+                  : "Homemade, paneer with moderate oil, 2 rotis"
+              }
               className={input}
             />
           </label>
         </Card>
       ) : null}
-      {aiAvailable && aiConsent ? (
+      {aiAvailable && aiConsent && !isLabel ? (
         <Card>
           <Cap>Describe your meal</Cap>
           <p className="mt-1 text-xs">
@@ -297,7 +315,7 @@ export function ScanFlow({
           </Button>
         </Card>
       ) : null}
-      {recent.length > 0 ? (
+      {recent.length > 0 && !isLabel ? (
         <Card>
           <Cap>Log again</Cap>
           <p className="mt-1 text-xs">Your usual meals, one tap to start from.</p>

@@ -16,6 +16,7 @@ const TITLES: Record<string, string> = {
   "/nutrition/setup": "Nutrition targets",
   "/nutrition/log": "Log meal",
   "/nutrition/history": "History",
+  "/nutrition/scan": "Food scan",
   "/membership": "Membership",
   "/notifications": "Notifications",
   "/progress/photos": "Progress photos",
@@ -33,6 +34,7 @@ function backFor(path: string): Back {
   if (
     path === "/nutrition/setup" ||
     path === "/nutrition/log" ||
+    path === "/nutrition/scan" ||
     /^\/nutrition\/meal\//.test(path)
   )
     return { href: "/nutrition", label: "Nutrition" };

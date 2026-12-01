@@ -1,7 +1,7 @@
 # Database changes
 
 One file per change in `supabase/migrations`, never edited after it has run; each is safe to run twice. Check what a database has with
-`supabase/check-migrations.sql`. Live database on 2026-11-29: all applied except 0030.
+`supabase/check-migrations.sql`. Live database on 2026-12-01: all applied.
 
 | Migration | What it adds                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------------ |
@@ -34,7 +34,7 @@ One file per change in `supabase/migrations`, never edited after it has run; eac
 | 0027      | staff see everything members enter                                                                           |
 | 0028      | nutrition AI consent                                                                                         |
 | 0029      | video streaming versions                                                                                     |
-| 0030      | CK Food Scan (on branch `claude/confident-diffie-b1bd8e` only; not run)                                      |
+| 0030      | CK Food Scan: barcode product cache and member scan history                                                  |
 | 0031      | text messages (Twilio)                                                                                       |
 | 0032      | call log and missed-workout texts                                                                            |
 | 0033      | one-training access                                                                                          |

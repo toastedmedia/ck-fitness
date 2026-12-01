@@ -29,6 +29,7 @@ const TABLES = [
   "meal_logs",
   "meal_items",
   "meal_scans",
+  "food_scans",
 ];
 
 /** Gives a member a copy of her own data. Row-level security guarantees it is only hers. */

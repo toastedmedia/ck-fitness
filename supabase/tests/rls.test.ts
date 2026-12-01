@@ -2255,3 +2255,95 @@ describe("email tracking (0039)", () => {
     expect((await db.query("select * from public.native_app_seen")).rows).toHaveLength(0);
   });
 });
+
+describe("CK Food Scan (0030)", () => {
+  const F1 = "00000000-0000-0000-0000-000000003001";
+  const F2 = "00000000-0000-0000-0000-000000003002";
+  const FCOACH = "00000000-0000-0000-0000-000000003003";
+  const FSUPPORT = "00000000-0000-0000-0000-000000003004";
+
+  beforeAll(async () => {
+    for (const u of [F1, F2, FCOACH, FSUPPORT]) await addUser(db, u);
+    await db.query(
+      "insert into public.staff_roles (user_id, role) values ($1,'coach'),($2,'support')",
+      [FCOACH, FSUPPORT],
+    );
+    await db.query(
+      "insert into public.food_products (barcode, name, kcal_100g, protein_100g, categories) values ('0068200010304', 'Greek yogurt', 59, 10.3, '{en:yogurts}')",
+    );
+    for (const u of [F1, F2])
+      await db.query(
+        "insert into public.food_scans (user_id, barcode) values ($1, '0068200010304')",
+        [u],
+      );
+  });
+
+  const scans = (user: string) =>
+    asUser(
+      db,
+      user,
+      async () =>
+        (await db.query("select user_id from public.food_scans")).rows as {
+          user_id: string;
+        }[],
+    );
+
+  it("keeps the product cache server only (no member or staff access)", async () => {
+    for (const u of [F1, FCOACH]) {
+      const rows = await asUser(
+        db,
+        u,
+        async () => (await db.query("select barcode from public.food_products")).rows,
+      );
+      expect(rows).toHaveLength(0);
+      await expect(
+        asUser(db, u, () =>
+          db.query(
+            "insert into public.food_products (barcode, name) values ('12345678', 'x')",
+          ),
+        ),
+      ).rejects.toThrow();
+    }
+  });
+  it("rejects barcodes that are not 8 to 14 digits", async () => {
+    await expect(
+      db.query("insert into public.food_products (barcode) values ('abc')"),
+    ).rejects.toThrow();
+    await expect(
+      asUser(db, F1, () =>
+        db.query("insert into public.food_scans (user_id, barcode) values ($1, '12')", [
+          F1,
+        ]),
+      ),
+    ).rejects.toThrow();
+  });
+  it("lets a member see, add and clear only her own scans", async () => {
+    expect((await scans(F1)).map((r) => r.user_id)).toEqual([F1]);
+    await expect(
+      asUser(db, F1, () =>
+        db.query(
+          "insert into public.food_scans (user_id, barcode) values ($1, '12345678')",
+          [F2],
+        ),
+      ),
+    ).rejects.toThrow();
+    const cleared = await asUser(db, F1, () =>
+      db.query("delete from public.food_scans where user_id = $1 returning id", [F2]),
+    );
+    expect(cleared.rows).toHaveLength(0);
+  });
+  it("lets a coach read scans, never support staff", async () => {
+    expect((await scans(FCOACH)).map((r) => r.user_id).sort()).toEqual([F1, F2].sort());
+    expect(await scans(FSUPPORT)).toHaveLength(0);
+  });
+  it("removes scans when the account is deleted", async () => {
+    await db.query("delete from auth.users where id = $1", [F2]);
+    const n = (
+      await db.query(
+        "select count(*)::int as n from public.food_scans where user_id = $1",
+        [F2],
+      )
+    ).rows[0] as { n: number };
+    expect(n.n).toBe(0);
+  });
+});

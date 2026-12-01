@@ -172,6 +172,13 @@ export default async function NutritionPage({
       >
         + Log meal
       </Link>
+      {/* A full page load (not a client-side link): the scan page has its own camera permission header. */}
+      <a
+        href="/nutrition/scan"
+        className="inline-flex min-h-12 items-center justify-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
+      >
+        Scan a packaged food
+      </a>
       {streak >= 2 ? (
         <p className="text-center text-xs font-bold text-brand">
           {streak}-day logging streak. Keep it going.
