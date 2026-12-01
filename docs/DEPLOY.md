@@ -1,7 +1,7 @@
 # Deploy runbook
 
-> **Website addresses:** chardikalafitness.com must point at Vercel in Hostinger DNS (A `@` = `76.76.21.21`, `www`
-> CNAME to Vercel). If it points at Hostinger, `/links`, `/consult` and the Instagram short links stop working. Pages are
+> **Website addresses:** chardikalafitness.com must point at Vercel in Hostinger DNS (A `@` = `216.150.1.1`, `www`
+> CNAME `cc145c38676a2a1f.vercel-dns-016.com`, set 2026-12-01). If it points at Hostinger, `/links`, `/consult` and the Instagram short links stop working. Pages are
 > listed in `apps/web/src/middleware.ts`; add every new website page there.
 
 ## First-time setup (staging)
