@@ -202,6 +202,7 @@ export default async function AdminClient({
           tz={p.timezone ?? "America/Vancouver"}
           firstName={p.first_name ?? "This member"}
           mealId={sp.meal}
+          canSetAllowance={isOps}
         />
       </>
     );

@@ -2347,3 +2347,95 @@ describe("CK Food Scan (0030)", () => {
     expect(n.n).toBe(0);
   });
 });
+
+describe("AI scan allowance (0042)", () => {
+  const M1 = "00000000-0000-0000-0000-000000003101";
+  const M2 = "00000000-0000-0000-0000-000000003102";
+  const OWN = "00000000-0000-0000-0000-000000003103";
+  const COACH = "00000000-0000-0000-0000-000000003104";
+
+  beforeAll(async () => {
+    for (const u of [M1, M2, OWN, COACH]) await addUser(db, u);
+    await db.query(
+      "insert into public.staff_roles (user_id, role) values ($1,'owner'),($2,'coach')",
+      [OWN, COACH],
+    );
+    await db.query(
+      "insert into public.nutrition_scan_limits (user_id, daily_limit) values ($1, 20), ($2, null)",
+      [M1, M2],
+    );
+  });
+
+  const limits = (user: string) =>
+    asUser(
+      db,
+      user,
+      async () =>
+        (await db.query("select user_id, daily_limit from public.nutrition_scan_limits"))
+          .rows as { user_id: string; daily_limit: number | null }[],
+    );
+
+  it("lets a member see only her own allowance, and never change it", async () => {
+    expect(await limits(M1)).toEqual([{ user_id: M1, daily_limit: 20 }]);
+    await expect(
+      asUser(db, M1, () =>
+        db.query(
+          "update public.nutrition_scan_limits set daily_limit = 100 where user_id = $1",
+          [M1],
+        ),
+      ),
+    ).resolves.toMatchObject({ affectedRows: 0 });
+    await expect(
+      asUser(db, M1, () =>
+        db.query("delete from public.nutrition_scan_limits where user_id = $1", [M1]),
+      ),
+    ).resolves.toMatchObject({ affectedRows: 0 });
+    await expect(
+      asUser(db, M1, () =>
+        db.query(
+          "insert into public.nutrition_scan_limits (user_id, daily_limit) values ($1, 100)",
+          [M1],
+        ),
+      ),
+    ).rejects.toThrow();
+  });
+  it("lets owners read and change allowances, but not coaches", async () => {
+    expect(await limits(OWN)).toHaveLength(2);
+    expect(await limits(COACH)).toHaveLength(0);
+    await expect(
+      asUser(db, COACH, () =>
+        db.query(
+          "update public.nutrition_scan_limits set daily_limit = 50 where user_id = $1",
+          [M1],
+        ),
+      ),
+    ).resolves.toMatchObject({ affectedRows: 0 });
+    await asUser(db, OWN, () =>
+      db.query(
+        "update public.nutrition_scan_limits set daily_limit = 30 where user_id = $1",
+        [M1],
+      ),
+    );
+    expect((await limits(M1))[0]?.daily_limit).toBe(30);
+  });
+  it("keeps allowances within 1 to 100 and removes them with the account", async () => {
+    await expect(
+      db.query(
+        "update public.nutrition_scan_limits set daily_limit = 0 where user_id = $1",
+        [M1],
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "update public.nutrition_scan_limits set daily_limit = 101 where user_id = $1",
+        [M1],
+      ),
+    ).rejects.toThrow();
+    await db.query("delete from auth.users where id = $1", [M2]);
+    const r = await db.query(
+      "select 1 from public.nutrition_scan_limits where user_id = $1",
+      [M2],
+    );
+    expect(r.rows).toHaveLength(0);
+  });
+});

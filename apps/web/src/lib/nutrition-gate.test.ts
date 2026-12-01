@@ -68,6 +68,17 @@ describe("nutritionGate", () => {
     state.roles = ["coach"];
     await expect(gate()).rejects.toThrow("NOT_FOUND");
   });
+  it("shows owners and admins the Nutrition card on Home while it is off for members", async () => {
+    const access = async () => {
+      const { getContext } = await import("@/lib/app");
+      const { nutritionAccess } = await import("./nutrition");
+      return nutritionAccess(await getContext());
+    };
+    state.roles = ["admin"];
+    expect(await access()).toMatchObject({ on: true, allowed: true });
+    state.roles = [];
+    expect(await access()).toMatchObject({ on: false, allowed: false });
+  });
   it("keeps free members out once the flag is on", async () => {
     state.flag = true;
     expect((await gate()).allowed).toBe(false);

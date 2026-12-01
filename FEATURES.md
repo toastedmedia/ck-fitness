@@ -119,7 +119,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Cron jobs: hourly reminders, nutrition nudges, daily at-risk detection, lifecycle emails, meal-plan announcements, campaign queue (every 5 minutes), consultation reminders and lead email automations (every 15 minutes), CRM sync (every 10 minutes), missed-workout texts, daily cleanup
 - ✅ GitHub Actions CI and daily live smoke tests, security headers, privacy-safe Sentry hooks (needs DSN), PWA icons, error and loading pages, accessibility fixes
 - ✅ Account deletion removes data, photos and nutrition and cancels Stripe; data download includes nutrition
-- ✅ Automated checks: 295 core tests, 52 web tests, 112 database tests, production build (2026-12-01, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
+- ✅ Automated checks: 297 core tests, 53 web tests, 115 database tests, production build (2026-12-01, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
 
 ## Switched off or hidden on purpose (owners decide when)
 
@@ -130,8 +130,9 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 
 - ✅ Photo or text -> every food with **grams**, calories, protein, carbs and fat, made by Claude (Opus 5.5 by default); change a food's weight and its numbers follow
 - ✅ Daily calorie, protein, carb and fat targets with progress bars (carbs and fat worked out automatically)
+- ✅ Sonnet 5.5 for members; **5 AI scans a day** (changeable in Admin -> Settings); owners/admins can give one member a bigger or unlimited allowance (Admin -> member -> Nutrition), for a future add-on; owners and admins see Nutrition on their own phones while it is hidden from members
 - ✅ Admin -> **Calorie test**: Opus 5.5 against Sonnet 5.5 on real meals, with accuracy, speed and cost
-- ✅ Live on the web for owners: API key in place, both models answered a sample meal (2026-12-01)
+- ✅ Live for owners: API key in place, both models answered a sample meal and a chole bhature photo (2026-12-01)
 - ⏳ 20+ weighed meals tested with real photos, then the model chosen
 - ⏳ Real-iPhone test, lawyer review, decide who gets it, switch it on for members
 

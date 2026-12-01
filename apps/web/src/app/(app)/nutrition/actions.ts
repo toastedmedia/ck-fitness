@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  SCAN_LIMIT_PER_DAY,
   canScan,
   asUnits,
   cleanItem,
@@ -22,6 +21,8 @@ import {
   lengthToCm,
   type MealItemInput,
 } from "@ck/core";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+import { allowanceFor, scansLeft, scansUsedSince } from "@/lib/nutrition-limits";
 import { track } from "@/lib/events";
 import { aiConfigured, aiModel, analyzeMeal } from "@/lib/nutrition-ai";
 import { nutritionGate } from "@/lib/nutrition";
@@ -268,7 +269,8 @@ export type ScanResult =
       }[];
       notes: string[];
       model: string;
-      scansLeft: number;
+      /** Null when she has an unlimited allowance. */
+      scansLeft: number | null;
     }
   | { ok: false; error: string };
 
@@ -307,18 +309,13 @@ export async function scanMeal(input: {
   if (photoPath && !photoPath.startsWith(`${user.id}/`))
     return { ok: false, error: "That photo could not be read." };
 
-  const dayStart = localToUtc(today, "00:00", tz) ?? new Date(Date.now() - 86_400_000);
-  const { count } = await supabase
-    .from("meal_scans")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .gte("created_at", dayStart.toISOString());
-  const used = count ?? 0;
-  if (!canScan(used))
-    return {
-      ok: false,
-      error: `You have used today's ${SCAN_LIMIT_PER_DAY} AI scans. You can still add meals manually, and scans reset at midnight.`,
-    };
+  const dayStart = (
+    localToUtc(today, "00:00", tz) ?? new Date(Date.now() - 86_400_000)
+  ).toISOString();
+  const allowance = await allowanceFor(supabase, user.id);
+  const used = await scansUsedSince(supabase, user.id, dayStart);
+  const limitMessage = `You have used today's ${allowance.limit} AI scans. You can still add meals manually, and scans reset at midnight.`;
+  if (!canScan(used, allowance.limit)) return { ok: false, error: limitMessage };
 
   let imageBase64: string | undefined;
   if (photoPath) {
@@ -329,6 +326,17 @@ export async function scanMeal(input: {
       return { ok: false, error: "We could not open that photo. Please try again." };
     imageBase64 = Buffer.from(await data.arrayBuffer()).toString("base64");
   }
+  // Reserve the scan before the (slow) AI call, so several requests sent at once cannot all pass the check.
+  const admin = createAdminSupabase();
+  const { data: reserved } = await admin
+    .from("meal_scans")
+    .insert({ user_id: user.id, model: aiModel(), ok: false })
+    .select("id")
+    .single();
+  if (reserved && (await scansUsedSince(admin, user.id, dayStart)) > allowance.limit) {
+    await admin.from("meal_scans").delete().eq("id", reserved.id);
+    return { ok: false, error: limitMessage };
+  }
   await track(user.id, "meal_scan_started", { kind });
   const result = await analyzeMeal({
     imageBase64,
@@ -336,11 +344,16 @@ export async function scanMeal(input: {
     mealType: isMealType(input.mealType) ? input.mealType : undefined,
     kind,
   });
-  await supabase.from("meal_scans").insert({
-    user_id: user.id,
-    model: result.ok ? result.model : aiModel(),
-    ok: result.ok,
-  });
+  // A scan that failed on our side does not use up her day; one that ran but found no food does.
+  if (reserved) {
+    if (!result.ok && result.error !== "unreadable")
+      await admin.from("meal_scans").delete().eq("id", reserved.id);
+    else
+      await admin
+        .from("meal_scans")
+        .update({ model: result.ok ? result.model : aiModel(), ok: result.ok })
+        .eq("id", reserved.id);
+  }
   if (!result.ok) {
     await track(user.id, "meal_scan_failed", { reason: result.error });
     return {
@@ -368,7 +381,7 @@ export async function scanMeal(input: {
     })),
     notes: result.value.notes,
     model: result.model,
-    scansLeft: Math.max(0, SCAN_LIMIT_PER_DAY - used - 1),
+    scansLeft: scansLeft(allowance, used + 1),
   };
 }
 

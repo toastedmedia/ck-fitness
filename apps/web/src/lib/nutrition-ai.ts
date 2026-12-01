@@ -10,7 +10,8 @@ export const AI_EFFORTS = ["low", "medium", "high"] as const;
 export type AiEffort = (typeof AI_EFFORTS)[number];
 
 /** Settings, not constants: change them in Vercel without a code change. */
-export const aiModel = () => process.env.ANTHROPIC_NUTRITION_MODEL || AI_MODELS[0];
+/** Sonnet 5.5 for members (owner decision 2026-12-01); Opus 5.5 stays in the owners' Calorie test. */
+export const aiModel = () => process.env.ANTHROPIC_NUTRITION_MODEL || AI_MODELS[1];
 export const aiEffort = (): AiEffort => {
   const e = process.env.ANTHROPIC_NUTRITION_EFFORT as AiEffort;
   return AI_EFFORTS.includes(e) ? e : "high";

@@ -31,10 +31,45 @@ export const ESTIMATE_DISCLAIMER =
 export const ESTIMATE_FROM_PHOTO =
   "Estimated from your photo. Portions, oils, sauces and preparation can change the actual nutrition.";
 
-/** AI meal scans a member may run per day. Manual logging is unlimited. */
-export const SCAN_LIMIT_PER_DAY = 10;
+/** AI meal scans a member may run per day (Admin -> Settings can change it). Manual logging is unlimited. */
+export const SCAN_LIMIT_PER_DAY = 5;
+export const SCAN_LIMIT_MAX = 50;
+/** Even an "unlimited" allowance stops here, so a mistake or a script cannot run up the bill. */
+export const SCAN_SAFETY_CEILING = 100;
 export const canScan = (usedToday: number, limit = SCAN_LIMIT_PER_DAY) =>
   usedToday < limit;
+
+/** The standard daily limit from settings: a whole number from 1 to 50, otherwise the default. */
+export function parseScanLimit(v: unknown): number {
+  const n = Math.round(Number(typeof v === "string" ? v.trim() : v));
+  return Number.isFinite(n) && n >= 1 && n <= SCAN_LIMIT_MAX ? n : SCAN_LIMIT_PER_DAY;
+}
+
+export interface ScanAllowance {
+  /** Scans allowed today. For "unlimited" this is the safety ceiling. */
+  limit: number;
+  unlimited: boolean;
+  /** True when a member-specific allowance replaces the standard one. */
+  custom: boolean;
+}
+
+/** A member's allowance: the standard limit, unless owners/admins gave her her own (a number, or null = unlimited). */
+export function scanAllowance(
+  standard: number,
+  own: { daily_limit: number | null } | null | undefined,
+): ScanAllowance {
+  if (!own) return { limit: standard, unlimited: false, custom: false };
+  if (own.daily_limit === null)
+    return { limit: SCAN_SAFETY_CEILING, unlimited: true, custom: true };
+  const n = Math.round(Number(own.daily_limit));
+  return Number.isFinite(n) && n >= 1
+    ? { limit: Math.min(n, SCAN_SAFETY_CEILING), unlimited: false, custom: true }
+    : { limit: standard, unlimited: false, custom: false };
+}
+
+/** Scans left today, or null when unlimited (nothing to count down). */
+export const scansLeft = (a: ScanAllowance, used: number): number | null =>
+  a.unlimited ? null : Math.max(0, a.limit - used);
 
 const round = (n: number) => Math.round(n);
 const round1 = (n: number) => Math.round(n * 10) / 10;

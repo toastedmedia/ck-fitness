@@ -4,6 +4,7 @@ import {
   distinctRecent,
   hasAiConsent,
   localTime,
+  localToUtc,
   mealTypeForHour,
   validMealDate,
 } from "@ck/core";
@@ -11,6 +12,7 @@ import { Flash } from "@/components/app/ui";
 import { LockedNutrition } from "@/components/nutrition/Bits";
 import { ScanFlow } from "@/components/nutrition/ScanFlow";
 import { nutritionGate } from "@/lib/nutrition";
+import { allowanceFor, scansLeft, scansUsedSince } from "@/lib/nutrition-limits";
 import { aiConfigured } from "@/lib/nutrition-ai";
 
 // A careful estimate can take most of a minute, with one retry.
@@ -84,6 +86,12 @@ export default async function LogMealPage({
     items: m.items,
     label: `${m.items.map((i) => i.name).join(", ")} · ${m.items.reduce((n, i) => n + Number(i.calories), 0)} kcal`,
   }));
+  const allowance = await allowanceFor(supabase, user.id);
+  const used = await scansUsedSince(
+    supabase,
+    user.id,
+    (localToUtc(today, "00:00", tz) ?? new Date(Date.now() - 86_400_000)).toISOString(),
+  );
   const now = new Date();
   const date = sp.date && validMealDate(sp.date, today) ? sp.date : today;
   const time = localTime(now, tz);
@@ -97,6 +105,7 @@ export default async function LogMealPage({
         userId={user.id}
         aiAvailable={aiConfigured()}
         aiConsent={hasAiConsent(np.ai_consent_at)}
+        scans={{ left: scansLeft(allowance, used), limit: allowance.limit }}
         recent={recent}
         mode={sp.mode === "label" ? "label" : "meal"}
         startManual={sp.manual === "1"}

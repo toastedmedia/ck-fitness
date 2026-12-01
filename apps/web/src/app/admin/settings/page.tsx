@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { mergeGoals, parseTesters } from "@ck/core";
+import {
+  SCAN_LIMIT_MAX,
+  SCAN_LIMIT_PER_DAY,
+  mergeGoals,
+  parseScanLimit,
+  parseTesters,
+} from "@ck/core";
 import { ABtn, Flash, H1, Panel, aInput } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { flags } from "@/lib/flags";
@@ -192,6 +198,23 @@ export default async function AdminSettings({
               />
             </label>
           </div>
+        </Panel>
+        <Panel title="Calorie tracker: AI scans per day">
+          <label className={lab}>
+            Photo or description estimates each member may run per day
+            <input
+              name="nutrition_daily_scans"
+              inputMode="numeric"
+              defaultValue={parseScanLimit(s.get("nutrition_daily_scans"))}
+              className={`${aInput} w-32`}
+            />
+          </label>
+          <p className="mt-2 text-xs text-muted">
+            A whole number from 1 to {SCAN_LIMIT_MAX} (standard {SCAN_LIMIT_PER_DAY}).
+            Re-estimates and nutrition-label photos count too; typing a meal in by hand
+            never does. To give one member more (or unlimited), open Users, the member,
+            Nutrition, AI scans per day. Each scan uses API credits.
+          </p>
         </Panel>
         <Panel title="Nutrition testers">
           <label className={lab}>

@@ -1,4 +1,4 @@
--- CK Fitness: checks that every database change (0001 to 0041; 0040 only changes a storage setting and is not listed) is applied. Read-only, safe to run any time.
+-- CK Fitness: checks that every database change (0001 to 0042; 0040 only changes a storage setting and is not listed) is applied. Read-only, safe to run any time.
 with need(mig, kind, tbl, col) as (values
   ('0001','table','profiles',null),('0001','table','staff_roles',null),('0001','table','app_settings',null),('0001','table','admin_audit_log',null),
   ('0002','table','onboarding_profiles',null),('0002','table','notification_preferences',null),
@@ -38,7 +38,8 @@ with need(mig, kind, tbl, col) as (values
   ('0037','column','crm_contacts','unsubscribed_at'),('0037','table','crm_automations',null),('0037','table','google_calendar_link',null),
   ('0038','table','native_push_tokens',null),
   ('0039','column','crm_campaign_sends','message_id'),('0039','table','native_app_seen',null),
-  ('0041','column','meal_items','grams')
+  ('0041','column','meal_items','grams'),
+  ('0042','table','nutrition_scan_limits',null)
 ), found as (
   select n.*, case n.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=n.tbl)

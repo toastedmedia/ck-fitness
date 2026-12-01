@@ -30,6 +30,7 @@ export function ScanFlow({
   base,
   aiAvailable,
   aiConsent,
+  scans,
   recent,
   mode = "meal",
   startManual = false,
@@ -38,6 +39,8 @@ export function ScanFlow({
   base: Omit<EditorInitial, "items">;
   aiAvailable: boolean;
   aiConsent: boolean;
+  /** AI scans left today (null = unlimited) and today's limit. */
+  scans: { left: number | null; limit: number };
   recent: { id: string; label: string; items: EditorItem[] }[];
   /** "label": photograph a packaged food's Nutrition Facts table (CK Food Scan, barcode not found). */
   mode?: "meal" | "label";
@@ -50,7 +53,7 @@ export function ScanFlow({
   const [path, setPath] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [initial, setInitial] = useState<EditorInitial | null>(null);
-  const [left, setLeft] = useState<number | null>(null);
+  const [left, setLeft] = useState<number | null>(scans.left);
   const [manualItems, setManualItems] = useState<EditorItem[]>([]);
   const [fix, setFix] = useState("");
   const [version, setVersion] = useState(0);
@@ -239,13 +242,23 @@ export function ScanFlow({
           </form>
         </Card>
       ) : null}
-      {aiAvailable && aiConsent ? (
+      {aiAvailable && aiConsent && left === 0 ? (
+        <Card>
+          <Cap>{isLabel ? "Snap the nutrition label" : "AI meal scan"}</Cap>
+          <p className="mt-1 text-xs">
+            You have used today&apos;s {scans.limit} AI scans. You can still add meals
+            manually, and scans reset at midnight.
+          </p>
+        </Card>
+      ) : null}
+      {aiAvailable && aiConsent && left !== 0 ? (
         <Card>
           <Cap>{isLabel ? "Snap the nutrition label" : "AI meal scan"}</Cap>
           <p className="mt-1 text-xs">
             {isLabel
               ? "Take a clear, close photo of the Nutrition Facts table on the pack. We read the numbers for one serving, and you check them before anything is saved."
               : "Take a photo and get an estimate of calories, protein, carbs and fat. You review and correct it before anything is saved."}
+            {left === null ? "" : ` ${left} of ${scans.limit} AI scans left today.`}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Button type="button" onClick={() => cam.current?.click()}>
@@ -296,7 +309,7 @@ export function ScanFlow({
           </label>
         </Card>
       ) : null}
-      {aiAvailable && aiConsent && !isLabel ? (
+      {aiAvailable && aiConsent && left !== 0 && !isLabel ? (
         <Card>
           <Cap>Describe your meal</Cap>
           <p className="mt-1 text-xs">

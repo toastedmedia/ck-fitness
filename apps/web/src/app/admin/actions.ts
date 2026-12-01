@@ -11,6 +11,8 @@ import {
   insertIndex,
   movePhase,
   parseDailyPlan,
+  SCAN_SAFETY_CEILING,
+  parseScanLimit,
   parseTesters,
   validateTargets,
   needsSafetyGuidance,
@@ -902,6 +904,9 @@ export async function saveSettings(formData: FormData): Promise<void> {
     referral_reward: JSON.stringify(str(formData, "referral_reward", 160)),
     privacy_url: JSON.stringify(str(formData, "privacy_url", 200)),
     terms_url: JSON.stringify(str(formData, "terms_url", 200)),
+    nutrition_daily_scans: JSON.stringify(
+      parseScanLimit(formData.get("nutrition_daily_scans")),
+    ),
     nutrition_testers: JSON.stringify(
       parseTesters(str(formData, "nutrition_testers", 2000)),
     ),
@@ -2144,6 +2149,52 @@ export async function adjustNutritionTarget(
     title: "Your CK coach updated your nutrition target",
     body: `${v.value.calories} kcal and ${v.value.protein}g protein a day.`,
     link: "/nutrition",
+  });
+  back("saved=1");
+}
+
+/**
+ * Owners/admins: how many AI scans a member may run per day. "standard" removes her own allowance,
+ * "custom" sets a number, "unlimited" has no daily limit (a safety ceiling of 100 still applies).
+ */
+export async function setScanAllowance(
+  userId: string,
+  formData: FormData,
+): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const back = (q: string) => redirect(`/admin/users/${userId}?tab=nutrition&${q}`);
+  const mode = str(formData, "mode", 12);
+  const note = str(formData, "note", 200) || null;
+  const before = (
+    await db
+      .from("nutrition_scan_limits")
+      .select("daily_limit,note")
+      .eq("user_id", userId)
+      .maybeSingle()
+  ).data;
+  if (mode === "standard") {
+    await db.from("nutrition_scan_limits").delete().eq("user_id", userId);
+  } else {
+    const n = Math.round(Number(formData.get("limit")));
+    if (mode === "custom" && !(Number.isFinite(n) && n >= 1 && n <= SCAN_SAFETY_CEILING))
+      back("error=limit");
+    if (mode !== "custom" && mode !== "unlimited") back("error=limit");
+    const { error } = await db.from("nutrition_scan_limits").upsert(
+      {
+        user_id: userId,
+        daily_limit: mode === "unlimited" ? null : n,
+        note,
+        set_by: user.id,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" },
+    );
+    if (error) back("error=limit");
+  }
+  await audit(supabase, user.id, "nutrition.scan_allowance", userId, {
+    before,
+    mode,
+    limit: mode === "custom" ? Number(formData.get("limit")) : null,
   });
   back("saved=1");
 }

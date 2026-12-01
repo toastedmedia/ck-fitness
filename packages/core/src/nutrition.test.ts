@@ -29,6 +29,9 @@ import {
   macroTargets,
   forGrams,
   summarizeAccuracy,
+  parseScanLimit,
+  scanAllowance,
+  scansLeft,
 } from "./nutrition";
 
 describe("daily totals", () => {
@@ -201,8 +204,9 @@ describe("wording and limits", () => {
     expect(approxKcal(1420.4)).toBe("~1,420 kcal");
   });
   it("limits AI scans per day", () => {
-    expect(canScan(9)).toBe(true);
-    expect(canScan(10)).toBe(false);
+    expect(canScan(4)).toBe(true);
+    expect(canScan(5)).toBe(false);
+    expect(canScan(9, 20)).toBe(true);
   });
 });
 
@@ -421,6 +425,29 @@ describe("targets, grams, consent and accuracy", () => {
       caloriesWithin15: 50,
     });
     expect(summarizeAccuracy([])).toMatchObject({ scored: 0, calories: null });
+  });
+  it("keeps the daily scan limit sensible", () => {
+    expect(parseScanLimit(undefined)).toBe(5);
+    expect(parseScanLimit("8")).toBe(8);
+    expect(parseScanLimit(0)).toBe(5);
+    expect(parseScanLimit(500)).toBe(5);
+    expect(parseScanLimit(6.4)).toBe(6);
+  });
+  it("gives a member her own allowance when owners set one", () => {
+    expect(scanAllowance(5, null)).toEqual({ limit: 5, unlimited: false, custom: false });
+    expect(scanAllowance(5, { daily_limit: 20 })).toEqual({
+      limit: 20,
+      unlimited: false,
+      custom: true,
+    });
+    expect(scanAllowance(5, { daily_limit: null })).toEqual({
+      limit: 100,
+      unlimited: true,
+      custom: true,
+    });
+    expect(scansLeft(scanAllowance(5, null), 2)).toBe(3);
+    expect(scansLeft(scanAllowance(5, null), 9)).toBe(0);
+    expect(scansLeft(scanAllowance(5, { daily_limit: null }), 40)).toBeNull();
   });
   it("scores an estimate against the real value", () => {
     expect(accuracyPct(450, 500)).toBe(90);

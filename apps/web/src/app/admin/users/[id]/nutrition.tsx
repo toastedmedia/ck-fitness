@@ -13,7 +13,15 @@ import {
 import { ABtn, Panel, Status, Tile, aInput } from "@/components/admin/ui";
 import { audit } from "@/lib/admin";
 import { QuickMessage } from "@/components/admin/QuickMessage";
-import { adjustNutritionTarget } from "../../actions";
+import { adjustNutritionTarget, setScanAllowance } from "../../actions";
+import {
+  SCAN_LIMIT_PER_DAY,
+  SCAN_SAFETY_CEILING,
+  localToUtc,
+  parseScanLimit,
+  scanAllowance,
+} from "@ck/core";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 
@@ -29,6 +37,7 @@ export async function NutritionTab({
   tz,
   firstName,
   mealId,
+  canSetAllowance = false,
 }: {
   supabase: SupabaseClient;
   me: { id: string };
@@ -36,6 +45,8 @@ export async function NutritionTab({
   tz: string;
   firstName: string;
   mealId?: string;
+  /** Owners and admins only: AI scans cost API credits. */
+  canSetAllowance?: boolean;
 }) {
   const { data: np } = await supabase
     .from("nutrition_profiles")
@@ -44,12 +55,15 @@ export async function NutritionTab({
     .maybeSingle();
   if (!np)
     return (
-      <Panel title="Nutrition">
-        <p className="text-sm">
-          Nothing to show. {firstName} has not set up Nutrition yet, or has switched off
-          sharing nutrition logs with the coach.
-        </p>
-      </Panel>
+      <>
+        <Panel title="Nutrition">
+          <p className="text-sm">
+            Nothing to show. {firstName} has not set up Nutrition yet, or has switched off
+            sharing nutrition logs with the coach.
+          </p>
+        </Panel>
+        {canSetAllowance ? <ScanAllowancePanel id={id} tz={tz} /> : null}
+      </>
     );
   const today = dayKey(new Date(), tz);
   const since = addDays(today, -6);
@@ -169,6 +183,7 @@ export async function NutritionTab({
         <Tile value={days.length} label="Days tracked (7)" />
       </div>
       {detail}
+      {canSetAllowance ? <ScanAllowancePanel id={id} tz={tz} /> : null}
       <Panel title="Adjust targets">
         <form
           action={adjustNutritionTarget.bind(null, id)}
@@ -238,5 +253,81 @@ export async function NutritionTab({
         )}
       </Panel>
     </>
+  );
+}
+
+/** Owners/admins set how many AI scans this member may run per day (for example an add-on with a bigger or unlimited allowance). */
+async function ScanAllowancePanel({ id, tz }: { id: string; tz: string }) {
+  const db = createAdminSupabase();
+  const dayStart = (
+    localToUtc(dayKey(new Date(), tz), "00:00", tz) ?? new Date(Date.now() - 86_400_000)
+  ).toISOString();
+  const [{ data: setting }, { data: own }, { count }] = await Promise.all([
+    db
+      .from("app_settings")
+      .select("value")
+      .eq("key", "nutrition_daily_scans")
+      .maybeSingle(),
+    db
+      .from("nutrition_scan_limits")
+      .select("daily_limit,note")
+      .eq("user_id", id)
+      .maybeSingle(),
+    db
+      .from("meal_scans")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", id)
+      .gte("created_at", dayStart),
+  ]);
+  const standard = parseScanLimit(setting?.value);
+  const a = scanAllowance(
+    standard,
+    own ? { daily_limit: own.daily_limit as number | null } : null,
+  );
+  const mode = !a.custom ? "standard" : a.unlimited ? "unlimited" : "custom";
+  return (
+    <Panel title="AI scans per day">
+      <p className="text-sm">
+        Used today: <b>{count ?? 0}</b> of{" "}
+        <b>{a.unlimited ? `unlimited (stops at ${SCAN_SAFETY_CEILING})` : a.limit}</b>
+        {a.custom ? " (this member's own allowance)" : ` (standard, ${standard})`}.
+      </p>
+      <form
+        action={setScanAllowance.bind(null, id)}
+        className="mt-2 flex flex-wrap items-end gap-2"
+      >
+        <label className="text-xs font-bold text-brand">
+          Allowance
+          <select name="mode" defaultValue={mode} className={`${aInput} mt-1 w-44`}>
+            <option value="standard">Standard ({standard || SCAN_LIMIT_PER_DAY})</option>
+            <option value="custom">A number I choose</option>
+            <option value="unlimited">Unlimited</option>
+          </select>
+        </label>
+        <label className="text-xs font-bold text-brand">
+          Number per day
+          <input
+            name="limit"
+            inputMode="numeric"
+            defaultValue={a.custom && !a.unlimited ? a.limit : ""}
+            className={`${aInput} mt-1 w-28 font-normal`}
+          />
+        </label>
+        <label className="min-w-48 flex-1 text-xs font-bold text-brand">
+          Note (optional, staff only)
+          <input
+            name="note"
+            maxLength={200}
+            defaultValue={own?.note ?? ""}
+            placeholder="Add-on, paid 2026-12-05"
+            className={`${aInput} mt-1 font-normal`}
+          />
+        </label>
+        <ABtn variant="primary">Save</ABtn>
+      </form>
+      <p className="mt-2 text-xs text-muted">
+        Each scan uses API credits. Changes apply on the member&apos;s next scan.
+      </p>
+    </Panel>
   );
 }

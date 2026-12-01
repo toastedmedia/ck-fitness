@@ -23,9 +23,17 @@ export async function nutritionAccess(ctx: AppContext) {
   const { viewer } = await getViewer();
   const tester = isTester(ctx.user.email, await nutritionTesters(ctx.supabase));
   const staffPreview = viewer.staffRoles.some((r) => r === "owner" || r === "admin");
-  const on = flags.nutrition_tracker_enabled || tester;
+  // Owners and admins see it on their own phones too, so they can test before members get it.
+  const on = flags.nutrition_tracker_enabled || tester || staffPreview;
   const paid = viewer.entitlement !== "free";
-  return { on, tester, staffPreview, viewer, allowed: on && (paid || tester), paid };
+  return {
+    on,
+    tester,
+    staffPreview,
+    viewer,
+    allowed: on && (paid || tester || staffPreview),
+    paid,
+  };
 }
 
 /**

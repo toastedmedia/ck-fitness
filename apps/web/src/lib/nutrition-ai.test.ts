@@ -9,7 +9,7 @@ const message = (text: string, extra: Record<string, unknown> = {}) =>
       id: "msg_1",
       type: "message",
       role: "assistant",
-      model: "claude-opus-5-5",
+      model: "claude-sonnet-5-5",
       content: [{ type: "text", text }],
       stop_reason: "end_turn",
       usage: { input_tokens: 2000, output_tokens: 400 },
@@ -59,7 +59,7 @@ describe("analyzeMeal", () => {
     });
   });
 
-  it("asks Claude Opus for a structured answer and returns foods with grams", async () => {
+  it("asks Claude Sonnet for a structured answer and returns foods with grams", async () => {
     const mock = stub(() => message(DAL));
     const { analyzeMeal } = await import("./nutrition-ai");
     const r = await analyzeMeal({
@@ -69,14 +69,14 @@ describe("analyzeMeal", () => {
     });
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.model).toBe("claude-opus-5-5");
+      expect(r.model).toBe("claude-sonnet-5-5");
       expect(r.value.items[0]).toMatchObject({ name: "Dal", grams: 200 });
       expect(r.value.totals.calories).toBe(220);
       expect(r.usage).toEqual({ inputTokens: 2000, outputTokens: 400 });
     }
     expect(String(mock.mock.calls[0]![0])).toContain("api.anthropic.com/v1/messages");
     const body = sent(mock);
-    expect(body.model).toBe("claude-opus-5-5");
+    expect(body.model).toBe("claude-sonnet-5-5");
     expect(body.fallbacks).toBe("default");
     expect(body.output_config.effort).toBe("high");
     expect(body.output_config.format.type).toBe("json_schema");
@@ -89,12 +89,12 @@ describe("analyzeMeal", () => {
   });
 
   it("uses the model and effort set by the owners", async () => {
-    process.env.ANTHROPIC_NUTRITION_MODEL = "claude-sonnet-5-5";
+    process.env.ANTHROPIC_NUTRITION_MODEL = "claude-opus-5-5";
     process.env.ANTHROPIC_NUTRITION_EFFORT = "medium";
-    const mock = stub(() => message(DAL, { model: "claude-sonnet-5-5" }));
+    const mock = stub(() => message(DAL));
     const { analyzeMeal } = await import("./nutrition-ai");
     await analyzeMeal({ description: "dal" });
-    expect(sent(mock).model).toBe("claude-sonnet-5-5");
+    expect(sent(mock).model).toBe("claude-opus-5-5");
     expect(sent(mock).output_config.effort).toBe("medium");
   });
 

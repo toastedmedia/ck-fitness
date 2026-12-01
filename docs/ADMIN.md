@@ -258,3 +258,9 @@ Admin -> **Calorie test** runs the same meal through Claude Opus 5.5 and Claude 
 4. **Download results** keeps a spreadsheet copy. Photos are never saved; results stay in that browser until cleared.
 
 Every run uses API credits. To change the model members get, set `ANTHROPIC_NUTRITION_MODEL` in Vercel and redeploy.
+
+### AI scans per day (owners and admins)
+
+- **Everyone:** Admin -> Settings -> "Calorie tracker: AI scans per day" (standard 5, any whole number from 1 to 50). Photo estimates, description estimates, re-estimates and nutrition-label photos each count; typing a meal in by hand never does. A scan that fails on our side is not counted.
+- **One member:** Admin -> Users -> the member -> Nutrition -> "AI scans per day": Standard, a number you choose, or Unlimited (still stops at 100 a day as a safety ceiling). Add a staff note such as "add-on, paid 2026-12-05". It applies on her next scan and is recorded in the audit log.
+- Nothing about this is shown to members except how many scans they have left. Do not link an add-on purchase from inside the iPhone app (Apple's payment rules).
