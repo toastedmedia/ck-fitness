@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choose Your Transformation Program — CHARDIKALA Fitness & Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:       #FAF8F4;
+  --cream-mid:   #F2EFE8;
+  --cream-dark:  #E8E3D8;
+  --navy:        #12183A;
+  --navy-soft:   #1E2550;
+  --gold:        #B8922A;
+  --gold-mid:    #C9A84C;
+  --gold-pale:   #F5EDD8;
+  --gold-border: #E2CEAD;
+  --body:        #3A3A4A;
+  --muted:       #7A7A8E;
+  --border:      #DDD9CE;
+  --white:       #FFFFFF;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--cream);color:var(--body);overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.72;}
+
+/* ── NAV ── */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.nav-brand{display:flex;flex-direction:column;gap:1px;}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.2rem;color:var(--navy);letter-spacing:0.07em;}
+.nav-sub{font-size:0.58rem;color:var(--muted);letter-spacing:0.18em;text-transform:uppercase;font-weight:500;}
+.nav-btn{background:var(--navy);color:var(--white);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.7rem;letter-spacing:0.05em;padding:10px 16px;border-radius:8px;text-decoration:none;transition:background 0.2s;white-space:nowrap;}
+.nav-btn:hover{background:var(--navy-soft);}
+
+/* ── URGENCY BANNER ── */
+.urgency{background:var(--gold-pale);border-bottom:1px solid var(--gold-border);padding:10px 20px;text-align:center;font-size:0.76rem;color:var(--body);font-weight:500;}
+.urgency strong{color:var(--navy);}
+
+/* ── HERO ── */
+.hero{padding:52px 24px 48px;text-align:center;background:var(--white);border-bottom:1px solid var(--border);}
+.pill{display:inline-block;font-size:0.6rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-border);padding:6px 16px;border-radius:100px;margin-bottom:20px;}
+.hero h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(2.2rem,8vw,3.4rem);color:var(--navy);line-height:1.1;margin-bottom:14px;}
+.hero h1 em{font-style:italic;color:var(--gold);}
+.hero-sub{font-size:0.95rem;color:var(--muted);line-height:1.75;max-width:440px;margin:0 auto 24px;}
+.hero-cta{display:inline-block;background:var(--navy);color:var(--white);font-weight:600;font-size:0.85rem;letter-spacing:0.04em;padding:14px 28px;border-radius:10px;text-decoration:none;transition:background 0.2s;}
+.hero-cta:hover{background:var(--navy-soft);}
+
+/* ── VIDEO ── */
+.video-section{padding:40px 20px;background:var(--cream);}
+.video-wrap{background:var(--white);border:1px solid var(--border);border-radius:16px;overflow:hidden;max-width:580px;margin:0 auto;}
+.video-thumb{aspect-ratio:9/16;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--cream-mid);cursor:pointer;gap:14px;transition:background 0.2s;}
+.video-thumb:hover{background:var(--cream-dark);}
+@media(min-width:560px){.video-thumb{aspect-ratio:16/9;}}
+.play-btn{width:62px;height:62px;border-radius:50%;border:1.5px solid var(--gold-border);background:var(--white);display:flex;align-items:center;justify-content:center;transition:transform 0.25s,border-color 0.2s;}
+.video-thumb:hover .play-btn{transform:scale(1.07);border-color:var(--gold);}
+.play-tri{width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:17px solid var(--gold);margin-left:4px;}
+.video-tag{font-size:0.7rem;font-weight:500;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;}
+.video-quote{text-align:center;padding:18px 24px;border-top:1px solid var(--border);}
+.video-quote p{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-style:italic;font-weight:500;color:var(--gold);line-height:1.5;}
+
+/* ── HOW IT WORKS ── */
+.how-section{background:var(--white);padding:56px 20px;border-top:1px solid var(--border);}
+.steps{display:flex;flex-direction:column;gap:0;margin-top:28px;max-width:600px;}
+.step{display:flex;gap:18px;align-items:flex-start;padding:20px 0;border-bottom:1px solid var(--border);}
+.step:last-child{border-bottom:none;}
+.step-num{flex-shrink:0;width:36px;height:36px;border-radius:50%;background:var(--navy);color:var(--white);font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.1rem;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+.step-title{font-weight:600;font-size:0.9rem;color:var(--navy);margin-bottom:4px;}
+.step-body{font-size:0.83rem;color:var(--muted);line-height:1.65;}
+
+/* ── SHARED SECTION LABELS ── */
+.section-label{display:block;font-size:0.58rem;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);margin-bottom:10px;}
+.section-title{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(1.6rem,5vw,2.3rem);color:var(--navy);line-height:1.15;margin-bottom:10px;}
+.section-body{font-size:0.9rem;color:var(--muted);line-height:1.75;max-width:500px;}
+.inner{max-width:1100px;margin:0 auto;}
+
+/* ── PACKAGES ── */
+.packages-section{background:var(--cream);padding:56px 20px;}
+.sec-head{margin-bottom:32px;}
+.pkg-stack{display:flex;flex-direction:column;gap:18px;max-width:1100px;margin:0 auto;}
+
+.pkg{background:var(--white);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:box-shadow 0.25s;display:flex;flex-direction:column;}
+.pkg:hover{box-shadow:0 6px 32px rgba(18,24,58,0.07);}
+.pkg.star{border-color:var(--gold-border);box-shadow:0 0 0 1px var(--gold-border);}
+.pkg.star:hover{box-shadow:0 0 0 1px var(--gold-mid),0 8px 32px rgba(185,146,42,0.1);}
+
+.pkg-top{padding:22px 22px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.pkg-badge{display:inline-block;font-size:0.58rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-border);padding:4px 10px;border-radius:100px;white-space:nowrap;flex-shrink:0;margin-top:2px;}
+.pkg-name{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.25rem;color:var(--navy);margin-bottom:4px;}
+.pkg-tagline{font-size:0.8rem;color:var(--muted);line-height:1.55;}
+
+.duration-strip{padding:9px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.duration-strip span:first-child{font-size:0.62rem;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);}
+.duration-strip span:last-child{font-size:0.68rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--navy);}
+
+/* Price row — both sides use identical type system */
+.pkg-price-row{display:flex;align-items:stretch;padding:16px 22px;border-bottom:1px solid var(--border);}
+.price-block{flex:1;min-width:0;}
+.price-label{font-size:0.56rem;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.price-amount{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.9rem;color:var(--navy);line-height:1;}
+.price-cents{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;}
+.price-note{font-size:0.68rem;color:var(--muted);margin-top:4px;line-height:1.4;}
+.price-sep{width:1px;background:var(--border);margin:0 16px;flex-shrink:0;}
+/* Install side — same font family and scale as price-amount */
+.install-amount{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.9rem;color:var(--navy);line-height:1;}
+.install-note{font-size:0.68rem;color:var(--muted);margin-top:4px;line-height:1.4;}
+
+.pkg-features{padding:16px 22px;list-style:none;display:flex;flex-direction:column;gap:8px;border-bottom:none;flex:1;}
+.pkg-features li{display:flex;align-items:flex-start;gap:10px;font-size:0.83rem;color:var(--body);line-height:1.55;}
+.feat-tick{flex-shrink:0;width:17px;height:17px;border-radius:50%;background:var(--gold-pale);border:1px solid var(--gold-border);display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.feat-tick svg{width:8px;height:8px;stroke:var(--gold);stroke-width:2.5;fill:none;}
+
+/* Premium box — top border separates it cleanly from features, no overlap */
+.pkg-premium{margin:16px 22px 14px;padding:12px 14px;background:var(--gold-pale);border:1px solid var(--gold-border);border-radius:10px;font-size:0.78rem;color:var(--body);line-height:1.6;}
+.pkg-premium em{font-family:'Cormorant Garamond',serif;font-size:0.92rem;color:var(--gold);font-style:italic;display:block;margin-bottom:2px;}
+
+.pkg-action{padding:14px 22px;display:flex;flex-direction:column;gap:8px;}
+.pkg-btn{display:block;width:100%;text-align:center;padding:13px 18px;border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.83rem;letter-spacing:0.03em;cursor:pointer;border:none;transition:all 0.22s;}
+.pkg-btn.primary{background:var(--navy);color:var(--white);}
+.pkg-btn.primary:hover{background:var(--navy-soft);}
+.pkg-btn.outline{background:transparent;color:var(--navy);border:1.5px solid var(--border);}
+.pkg-btn.outline:hover{border-color:var(--navy);background:var(--cream-mid);}
+.pkg-btn.gold{background:var(--gold-pale);color:var(--navy);border:1.5px solid var(--gold-border);}
+.pkg-btn.gold:hover{background:var(--gold-border);}
+
+/* ── ADD-ON BOX ── */
+.addon-box{margin:16px 22px 0;background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.addon-title{font-size:0.7rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--navy);margin-bottom:8px;}
+.addon-row{display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--body);padding:4px 0;border-bottom:1px solid var(--border);}
+.addon-row:last-child{border-bottom:none;}
+.addon-price{font-weight:600;color:var(--navy);}
+
+/* ── HINT BOX ── */
+.hint-box{max-width:780px;margin:20px auto 0;background:var(--gold-pale);border:1px solid var(--gold-border);border-radius:12px;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font-size:0.82rem;color:var(--body);line-height:1.65;}
+.hint-box strong{color:var(--navy);}
+.hint-box a{color:var(--gold);text-decoration:none;font-weight:600;}
+
+/* ── DIFFERENTIATORS ── */
+.diff-section{background:var(--navy);padding:56px 20px;}
+.diff-section .section-label{color:rgba(201,168,76,0.65);}
+.diff-section .section-title{color:var(--white);}
+.diff-section .section-body{color:rgba(255,255,255,0.5);}
+.diff-grid{display:flex;flex-direction:column;gap:12px;margin-top:28px;max-width:780px;}
+.diff-item{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,76,0.18);border-radius:12px;padding:16px 18px;}
+.diff-icon{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.25);display:flex;align-items:center;justify-content:center;font-size:1rem;}
+.diff-title{font-weight:600;font-size:0.85rem;color:var(--white);margin-bottom:2px;}
+.diff-body{font-size:0.78rem;color:rgba(255,255,255,0.5);line-height:1.6;}
+
+/* ── COMPARE TABLE ── */
+.compare-section{background:var(--white);padding:56px 20px;}
+.table-scroll{overflow-x:auto;margin-top:28px;-webkit-overflow-scrolling:touch;}
+table.compare{width:100%;min-width:500px;border-collapse:collapse;font-size:0.8rem;}
+table.compare th{padding:10px 12px;font-size:0.62rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);text-align:left;border-bottom:1.5px solid var(--border);}
+table.compare th:not(:first-child){text-align:center;}
+table.compare td{padding:11px 12px;color:var(--body);border-bottom:1px solid var(--cream-mid);vertical-align:middle;}
+table.compare td:not(:first-child){text-align:center;}
+table.compare .hl{background:var(--gold-pale);}
+table.compare tr:last-child td{border-bottom:none;}
+.tk{color:var(--gold);font-weight:700;font-size:0.95rem;}
+.ds{color:var(--cream-dark);font-size:1.1rem;}
+
+/* ── REVIEWS ── */
+.reviews-section{background:var(--cream);padding:56px 20px;}
+.review-coming{margin-top:28px;background:var(--white);border:1px dashed var(--border);border-radius:14px;padding:32px 24px;text-align:center;max-width:780px;}
+.review-coming p{font-size:0.85rem;color:var(--muted);line-height:1.7;}
+.review-coming strong{color:var(--navy);}
+.google-row{display:flex;align-items:center;gap:16px;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-top:16px;max-width:780px;}
+.g-num{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.9rem;color:var(--navy);line-height:1;}
+.g-info{font-size:0.75rem;color:var(--muted);line-height:1.6;}
+.g-info strong{color:var(--navy);}
+
+/* ── FAQ ── */
+.faq-section{background:var(--white);padding:56px 20px;}
+.faq-list{margin-top:28px;}
+details.faq{border-bottom:1px solid var(--border);}
+details.faq summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 2px;cursor:pointer;font-size:0.88rem;font-weight:500;color:var(--navy);line-height:1.45;list-style:none;user-select:none;}
+details.faq summary::-webkit-details-marker{display:none;}
+.faq-plus{flex-shrink:0;width:23px;height:23px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.95rem;color:var(--gold);transition:transform 0.25s,background 0.2s;}
+details.faq[open] .faq-plus{transform:rotate(45deg);background:var(--gold-pale);border-color:var(--gold-border);}
+.faq-body{padding:2px 2px 16px;font-size:0.84rem;color:var(--muted);line-height:1.75;}
+
+/* ── FINAL CTA ── */
+.cta-section{background:var(--navy);padding:68px 24px;text-align:center;}
+.cta-section .section-label{color:rgba(201,168,76,0.6);}
+.cta-section h2{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(1.8rem,6vw,2.7rem);color:var(--white);line-height:1.15;margin-bottom:12px;}
+.cta-section h2 em{font-style:italic;color:var(--gold-mid);}
+.cta-section p{font-size:0.9rem;color:rgba(255,255,255,0.48);line-height:1.75;max-width:380px;margin:0 auto 26px;}
+.cta-main{display:inline-block;background:var(--gold-mid);color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:0.9rem;padding:15px 30px;border-radius:10px;text-decoration:none;letter-spacing:0.04em;transition:background 0.2s;}
+.cta-main:hover{background:#D4B55A;}
+.cta-note{margin-top:14px;font-size:0.7rem;color:rgba(255,255,255,0.24);}
+
+/* ── FOOTER ── */
+footer{background:var(--white);border-top:1px solid var(--border);padding:26px 24px;text-align:center;}
+.footer-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.1rem;color:var(--navy);letter-spacing:0.08em;margin-bottom:4px;}
+.footer-tag{font-size:0.65rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.footer-links{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;}
+.footer-links a{font-size:0.7rem;color:var(--muted);text-decoration:none;transition:color 0.2s;}
+.footer-links a:hover{color:var(--navy);}
+
+/* ── WA BUBBLE ── */
+.wa{position:fixed;bottom:20px;right:20px;z-index:99;background:#25D366;color:#fff;font-size:0.74rem;font-weight:600;letter-spacing:0.03em;padding:11px 15px;border-radius:100px;box-shadow:0 4px 18px rgba(37,211,102,0.35);text-decoration:none;display:flex;align-items:center;gap:8px;transition:transform 0.2s;}
+.wa:hover{transform:scale(1.04);}
+
+/* ── MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(18,24,58,0.42);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.overlay.on{display:flex;}
+.modal{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:26px 22px;width:100%;max-width:400px;position:relative;animation:rise 0.27s ease;}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(0.97);}to{opacity:1;transform:none;}}
+.modal-x{position:absolute;top:14px;right:16px;background:none;border:none;font-size:1.3rem;color:var(--muted);cursor:pointer;line-height:1;}
+.modal-title{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.25rem;color:var(--navy);margin-bottom:4px;}
+.modal-sub{font-size:0.78rem;color:var(--muted);margin-bottom:18px;line-height:1.55;}
+.modal-opts{display:flex;flex-direction:column;gap:9px;margin-bottom:16px;}
+.pay-opt{border:1.5px solid var(--border);border-radius:10px;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;transition:border-color 0.2s,background 0.2s;}
+.pay-opt:hover,.pay-opt.picked{border-color:var(--gold);background:var(--gold-pale);}
+.opt-label{font-size:0.82rem;font-weight:500;color:var(--navy);}
+.opt-save{font-size:0.6rem;color:var(--gold);font-weight:600;letter-spacing:0.06em;margin-top:2px;}
+.opt-price{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:700;color:var(--navy);white-space:nowrap;}
+.confirm-btn{width:100%;background:var(--navy);color:var(--white);border:none;border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.86rem;padding:13px;cursor:pointer;transition:background 0.2s;}
+.confirm-btn:hover{background:var(--navy-soft);}
+.modal-trust{margin-top:11px;font-size:0.68rem;color:var(--muted);text-align:center;line-height:1.5;}
+
+/* ── DESKTOP ── */
+@media(min-width:768px){
+  .nav{padding:15px 48px;}
+  .hero{padding:76px 48px 68px;}
+  .video-section,.how-section,.packages-section,.diff-section,.compare-section,.reviews-section,.faq-section{padding:72px 48px;}
+  .pkg-stack{flex-direction:row;align-items:stretch;max-width:1100px;}
+  .pkg{flex:1;min-width:0;}
+  .sec-head{max-width:1100px;margin-left:auto;margin-right:auto;margin-bottom:32px;}
+  .diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1100px;}
+  .steps{max-width:680px;}
+  .hint-box{max-width:1100px;}
+  .review-coming,.google-row{max-width:1100px;}
+}
+@media(min-width:1100px){
+  .video-section,.how-section,.packages-section,.diff-section,.compare-section,.reviews-section,.faq-section{padding:80px 60px;}
+  .nav{padding:15px 60px;}
+}
+
+/* ── SCROLL FADE ── */
+.fade{opacity:0;transform:translateY(18px);transition:opacity 0.52s ease,transform 0.52s ease;}
+.fade.in{opacity:1;transform:none;}
+</style>
+<script src="/site/track.js"></script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <span class="nav-logo">CHARDIKALA</span>
+    <span class="nav-sub">Fitness &amp; Performance</span>
+  </div>
+  <a href="#packages" class="nav-btn">Choose Program ↓</a>
+</nav>
+
+<!-- URGENCY BANNER -->
+<div class="urgency">
+  ⏳ <strong>Your consultation recommendations are valid for 48 hours.</strong> Complete your payment and onboarding to secure your coaching spot and start on time.
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="pill">Post-Consultation · Choose Your Transformation</div>
+  <h1>CHARDIKALA<br>Fitness &amp; Performance<br><em>Choose Your Program.</em></h1>
+  <p class="hero-sub">Personalized coaching, daily accountability, structured workouts, nutrition guidance, and real support — built for your lifestyle.</p>
+  <a href="#packages" class="hero-cta">Choose My Package ↓</a>
+</section>
+
+<!-- VIDEO -->
+<section class="video-section fade">
+  <div class="video-wrap">
+    <div class="video-thumb" id="vidThumb" onclick="openVid()">
+      <div class="play-btn"><div class="play-tri"></div></div>
+      <span class="video-tag">Click here to view the program details</span>
+    </div>
+    <iframe id="vidFrame" style="display:none;width:100%;aspect-ratio:9/16;border:none;" src="" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    <div class="video-quote">
+      <p>"I don't just give workouts — I support you daily, guide your nutrition, track your progress, and help you stay consistent."</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section fade">
+  <div class="inner">
+    <span class="section-label">The Process</span>
+    <h2 class="section-title">How This Works</h2>
+    <p class="section-body">Payment is not the end — it is the beginning of a professional coaching system.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Choose Your Program</div>
+          <div class="step-body">Pick the package that matches your goal, schedule, and level of support. Not sure? The hint box below each program will help.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Select Your Payment Option</div>
+          <div class="step-body">Pay in full or choose an installment plan. Both options give you access to the exact same coaching, programming, and support.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Complete Your Onboarding</div>
+          <div class="step-body">After payment, you'll receive your client intake form, app setup instructions, and next steps from Chanveer directly on WhatsApp within 24 hours.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Start Your Transformation</div>
+          <div class="step-body">Your training, nutrition, and accountability system begins. You're not entering a system — you're starting a relationship with your coach.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PACKAGES -->
+<section class="packages-section" id="packages">
+  <div class="sec-head fade">
+    <span class="section-label">Your Programs</span>
+    <h2 class="section-title">Choose What Fits<br>Where You Are Right Now</h2>
+    <p class="section-body">Every program is built for real life. Every price includes 5% GST. Every result is earned — not promised.</p>
+  </div>
+
+  <div class="pkg-stack fade">
+
+    <!-- ── PROGRAM 1: 4-WEEK KICKSTART ── -->
+    <div class="pkg">
+      <div class="pkg-top">
+        <div>
+          <div class="pkg-name">4-Week Kickstart</div>
+          <div class="pkg-tagline">Best for beginners, new clients, and anyone ready to restart with structure and accountability.</div>
+        </div>
+      </div>
+      <div class="duration-strip"><span>Duration</span><span>4 Weeks</span></div>
+      <div class="pkg-price-row">
+        <div class="price-block">
+          <div class="price-label">Pay in Full (incl. GST)</div>
+          <div class="price-amount">$236<span class="price-cents">.25</span></div>
+          <div class="price-note">$225 + 5% GST · CAD</div>
+        </div>
+        <div class="price-sep"></div>
+        <div class="price-block">
+          <div class="price-label">2 Installments</div>
+          <div class="install-amount">$118<span class="price-cents">.13</span></div>
+          <div class="install-note">then $118.12 · CAD</div>
+        </div>
+      </div>
+      <ul class="pkg-features">
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Personalized workout plan</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Nutrition guidance + macro &amp; calorie targets</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Daily accountability support</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Progress tracking</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Exercise guidance &amp; beginner-friendly structure</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Direct coaching support from Chanveer</li>
+      </ul>
+      <div class="pkg-premium">
+        <em>The first step into the Chardikala coaching system.</em>
+        From confusion to clarity. From inconsistency to action.
+      </div>
+      <div class="pkg-action">
+        <button class="pkg-btn primary" onclick="openModal('4-Week Kickstart',[['Pay in Full','$236.25 CAD (incl. GST)'],['2 Installments','$118.13 then $118.12']])">Pay in Full — $236.25 CAD →</button>
+        <button class="pkg-btn outline" onclick="openModal('4-Week Kickstart',[['Pay in Full','$236.25 CAD (incl. GST)'],['2 Installments','$118.13 then $118.12']],1)">Start With Installment Plan</button>
+      </div>
+    </div>
+
+    <!-- ── PROGRAM 2: 12-WEEK TRANSFORMATION ── -->
+    <div class="pkg star">
+      <div class="pkg-top">
+        <div>
+          <div class="pkg-name">12-Week Transformation</div>
+          <div class="pkg-tagline">Best for clients serious about fat loss, strength, body toning, and long-term results.</div>
+        </div>
+        <span class="pkg-badge">Best Results</span>
+      </div>
+      <div class="duration-strip"><span>Duration</span><span>12 Weeks / 3 Months</span></div>
+      <div class="pkg-price-row">
+        <div class="price-block">
+          <div class="price-label">Pay in Full (incl. GST)</div>
+          <div class="price-amount">$577<span class="price-cents">.50</span></div>
+          <div class="price-note">$550 + 5% GST · CAD</div>
+        </div>
+        <div class="price-sep"></div>
+        <div class="price-block">
+          <div class="price-label">3 Installments</div>
+          <div class="install-amount">$192<span class="price-cents">.50</span></div>
+          <div class="install-note">× 3 payments · CAD</div>
+        </div>
+      </div>
+      <ul class="pkg-features">
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Customized 12-week workout program</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Personalized nutrition guidance + macro &amp; calorie targets</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Daily accountability support</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Regular check-ins — call or text support</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Progress tracking &amp; workout adjustments</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Habit-building &amp; lifestyle support</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Structured transformation phases</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Direct coach support throughout</li>
+      </ul>
+      <div class="pkg-premium">
+        <em>This is not just online training — this is a complete coaching system.</em>
+        Built to help you stay accountable, understand your body, and create results that last beyond 12 weeks.
+      </div>
+      <div class="pkg-action">
+        <button class="pkg-btn primary" onclick="openModal('12-Week Transformation',[['Pay in Full','$577.50 CAD (incl. GST)'],['3 Installments','$192.50 × 3 CAD']])">Pay in Full — $577.50 CAD →</button>
+        <button class="pkg-btn outline" onclick="openModal('12-Week Transformation',[['Pay in Full','$577.50 CAD (incl. GST)'],['3 Installments','$192.50 × 3 CAD']],1)">Start With Installment Plan</button>
+      </div>
+    </div>
+
+    <!-- ── PROGRAM 3: HYBRID ── -->
+    <div class="pkg">
+      <div class="pkg-top">
+        <div>
+          <div class="pkg-name">Online + In-Person Hybrid</div>
+          <div class="pkg-tagline">Best for clients who want online coaching structure with flexible in-person support.</div>
+        </div>
+      </div>
+      <div class="duration-strip"><span>Duration</span><span>12 Weeks / 3 Months</span></div>
+      <div class="pkg-price-row">
+        <div class="price-block">
+          <div class="price-label">Online Coaching (incl. GST)</div>
+          <div class="price-amount">$472<span class="price-cents">.50</span></div>
+          <div class="price-note">$450 + 5% GST · CAD</div>
+        </div>
+        <div class="price-sep"></div>
+        <div class="price-block">
+          <div class="price-label">3 Installments</div>
+          <div class="install-amount">$157<span class="price-cents">.50</span></div>
+          <div class="install-note">× 3 payments · CAD</div>
+        </div>
+      </div>
+      <ul class="pkg-features">
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Customized gym or home-based workout program</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>4–6 days/week training — progressive overload &amp; strength</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Customized diet plan — calories, macros, Indian &amp; Western meal options</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Hormonal / PCOS modifications if required</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Daily WhatsApp accountability</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Weekly progress reviews &amp; video form feedback</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Lifestyle, recovery &amp; mindset coaching</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Optional in-person studio or track sessions (add-on)</li>
+      </ul>
+
+      <!-- ADD-ON BOX -->
+      <div class="addon-box">
+        <div class="addon-title">In-Person Add-On · Post-Paid Monthly</div>
+        <div class="addon-row"><span>Studio Sessions</span><span class="addon-price">$25 / session</span></div>
+        <div class="addon-row"><span>Track / Functional Sessions</span><span class="addon-price">$25 / session</span></div>
+      </div>
+
+      <div class="pkg-premium">
+        <em>The best of both worlds.</em>
+        The structure of online coaching and the confidence of in-person training when you need it.
+      </div>
+      <div class="pkg-action">
+        <button class="pkg-btn primary" onclick="openModal('Online + In-Person Hybrid',[['Online Coaching — Pay in Full','$472.50 CAD (incl. GST)'],['Online Coaching — 3 Installments','$157.50 × 3 CAD']])">Pay Online Coaching in Full →</button>
+        <button class="pkg-btn outline" onclick="openModal('Online + In-Person Hybrid',[['Online Coaching — Pay in Full','$472.50 CAD (incl. GST)'],['Online Coaching — 3 Installments','$157.50 × 3 CAD']],1)">Start With Installment Plan</button>
+        <button class="pkg-btn gold" onclick="window.open('https://wa.me/17789395310?text=Hi%20Chanveer!%20I%20am%20interested%20in%20booking%20an%20in-person%20session%20add-on%20for%20the%20Hybrid%20program.%20Can%20you%20share%20more%20details%3F','_blank','noopener')">Book In-Person Session Add-On</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="hint-box fade">
+    <span style="font-size:1rem;flex-shrink:0;margin-top:1px;">💡</span>
+    <p><strong>Not sure which one?</strong> New to coaching or restarting — the 4-Week Kickstart is built exactly for that. Ready for a full transformation — the 12-Week program gives you time to build real results. Want online structure with flexibility to train in person — the Hybrid is built for you. Still unsure? <a href="https://wa.me/17789395310">Message Chanveer directly.</a></p>
+  </div>
+</section>
+
+<!-- WHAT MAKES CHARDIKALA DIFFERENT -->
+<section class="diff-section fade">
+  <div class="inner">
+    <span class="section-label">Why Chardikala</span>
+    <h2 class="section-title" style="color:var(--white);">This Is Not Just<br><em style="color:var(--gold-mid);">a Workout Plan.</em></h2>
+    <p class="section-body" style="color:rgba(255,255,255,0.48);margin-bottom:0;">With Chardikala Fitness &amp; Performance, you receive a complete coaching system — not just programming.</p>
+    <div class="diff-grid">
+      <div class="diff-item">
+        <div class="diff-icon">📅</div>
+        <div><div class="diff-title">Daily Accountability</div><div class="diff-body">Not just weekly check-ins. Support every single day so you never feel alone in the process.</div></div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">🎯</div>
+        <div><div class="diff-title">Personalized to You</div><div class="diff-body">Training built around your body, schedule, and goals — not a template handed to everyone.</div></div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">🥗</div>
+        <div><div class="diff-title">Nutrition That Fits Your Life</div><div class="diff-body">No generic diet plans. Guidance that works with your food, your culture, your lifestyle.</div></div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">📈</div>
+        <div><div class="diff-title">Progress Tracking &amp; Adjustments</div><div class="diff-body">Your program is reviewed and adjusted regularly so it evolves as you do.</div></div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">💬</div>
+        <div><div class="diff-title">Direct Communication</div><div class="diff-body">You have a real coach in your corner — not a chatbot, not a generic app response.</div></div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">🧠</div>
+        <div><div class="diff-title">Education, Not Just Instructions</div><div class="diff-body">You'll understand your body, your nutrition, and your training — so results last beyond the program.</div></div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">💪</div>
+        <div><div class="diff-title">Consistency, Strength &amp; Confidence</div><div class="diff-body">Built to help you show up for yourself — even when motivation isn't there.</div></div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">🏃‍♀️</div>
+        <div><div class="diff-title">Research-Backed, Women-First</div><div class="diff-body">Programming that accounts for female physiology, hormonal cycles, and real life — not just adapted from men's programs.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARE TABLE -->
+<section class="compare-section fade">
+  <div class="inner">
+    <span class="section-label">Side by Side</span>
+    <h2 class="section-title">Compare Programs</h2>
+    <div class="table-scroll">
+      <table class="compare">
+        <thead>
+          <tr>
+            <th>What's Included</th>
+            <th>4-Week Kickstart</th>
+            <th class="hl">12-Week ★</th>
+            <th>Hybrid</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Personalized workout plan</td><td><span class="tk">✓</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Nutrition guidance</td><td><span class="tk">✓</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Macro &amp; calorie targets</td><td><span class="tk">✓</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Daily accountability support</td><td><span class="tk">✓</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Progress tracking</td><td><span class="tk">✓</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Exercise guidance</td><td><span class="tk">✓</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Direct coaching support</td><td><span class="tk">✓</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Regular check-ins (call or text)</td><td><span class="ds">—</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Workout adjustments &amp; phases</td><td><span class="ds">—</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Habit-building &amp; lifestyle support</td><td><span class="ds">—</span></td><td class="hl"><span class="tk">✓</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Indian &amp; Western meal options</td><td><span class="ds">—</span></td><td class="hl"><span class="ds">—</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>PCOS / hormonal modifications</td><td><span class="ds">—</span></td><td class="hl"><span class="ds">—</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Video form feedback</td><td><span class="ds">—</span></td><td class="hl"><span class="ds">—</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Recovery &amp; mindset coaching</td><td><span class="ds">—</span></td><td class="hl"><span class="ds">—</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td>Optional in-person sessions</td><td><span class="ds">—</span></td><td class="hl"><span class="ds">—</span></td><td><span class="tk">✓</span></td></tr>
+          <tr><td style="font-weight:600;color:var(--navy);">Price (incl. 5% GST)</td><td style="font-weight:600;">$236.25</td><td class="hl" style="font-weight:600;">$577.50</td><td style="font-weight:600;">$472.50 + add-ons</td></tr>
+          <tr><td style="font-weight:600;color:var(--navy);">Duration</td><td>4 Weeks</td><td class="hl">12 Weeks</td><td>12 Weeks</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section class="reviews-section fade">
+  <div class="inner">
+    <span class="section-label">Client Words</span>
+    <h2 class="section-title">Real Clients. Real Results.</h2>
+    <p class="section-body">We are actively collecting client reviews — this section will be updated with real testimonials soon.</p>
+    <div class="review-coming">
+      <p><strong>Reviews coming soon.</strong><br>
+      Chanveer is working closely with current clients to gather honest feedback and transformation stories. Check back here — or ask Chanveer directly for references on WhatsApp.</p>
+    </div>
+    <div class="google-row">
+      <div class="g-num">5.0</div>
+      <div class="g-info">★★★★★<br><strong>Google Reviews — CHARDIKALA Fitness &amp; Performance</strong><br>Surrey, BC · Growing review base</div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq-section fade">
+  <div class="inner">
+    <span class="section-label">Questions</span>
+    <h2 class="section-title">Answered Honestly.</h2>
+    <div class="faq-list">
+
+      <details class="faq">
+        <summary>Which program is right for me? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">If you're new to coaching, a beginner, or restarting after a break — the 4-Week Kickstart is your entry point. If you're ready to commit to a full transformation with fat loss, strength, and daily coaching — the 12-Week Transformation is the most recommended. If you want all of that plus the flexibility to add in-person training — the Hybrid program is built for you.</div>
+      </details>
+
+      <details class="faq">
+        <summary>What is included in the price? Does it include GST? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Yes — all prices displayed on this page include 5% GST. The 4-Week Kickstart is $236.25 CAD total. The 12-Week Transformation is $577.50 CAD total. The Hybrid online coaching is $472.50 CAD total, with in-person sessions billed separately at $25 per session completed each month.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Can I pay in installments? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Yes. The 4-Week Kickstart offers 2 installments of $118.13 and $118.12. The 12-Week Transformation and Hybrid program both offer 3 equal installments. Click "Start With Installment Plan" on any program card to see your options. Same coaching, same results — either way.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Is this online, in-person, or both? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">The 4-Week Kickstart and 12-Week Transformation are fully online — available to anyone anywhere. The Hybrid program combines online coaching with optional in-person studio or track sessions in Surrey, BC, billed at $25 per session on a monthly post-paid basis.</div>
+      </details>
+
+      <details class="faq">
+        <summary>How does daily accountability actually work? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">You'll have direct communication with Chanveer via WhatsApp. This means real check-ins, form feedback, answers to your questions, and adjustments when life happens. You're not left alone between sessions — you have a coach in your corner every day.</div>
+      </details>
+
+      <details class="faq">
+        <summary>What happens right after I pay? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Within 24 hours of payment, Chanveer will send you a welcome message on WhatsApp with your client intake form, app setup instructions, and your start date. Your transformation begins from there — properly, with a plan built specifically for you.</div>
+      </details>
+
+      <details class="faq">
+        <summary>What is the payment policy for the Hybrid program? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">The online coaching portion ($472.50 CAD incl. GST) is required to begin the Hybrid program. In-person sessions are optional and billed separately at $25 per completed session, post-paid at the end of each month. A minimum 3-month commitment is required for the hybrid coaching structure.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Why should I choose Chardikala over other coaches? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Most programs give you a generic plan and check in once a week. Chardikala gives you daily accountability, personalized programming, nutrition guidance that fits your actual lifestyle, and a coach who adjusts your plan as you progress. Chanveer is an athlete herself — she coaches the way she trains: with discipline, research, and real care for your results.</div>
+      </details>
+
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="cta-section fade">
+  <span class="section-label">Ready to Start?</span>
+  <h2>Choose Your Program.<br><em>Begin Your Journey.</em></h2>
+  <p>Choose your program below and complete your payment to begin your Chardikala Fitness &amp; Performance journey. Your spot is secured the moment payment is confirmed.</p>
+  <a href="#packages" class="cta-main">Choose My Package ↑</a>
+  <div class="cta-note">Questions? Message Chanveer on WhatsApp · (778) 939-5310</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CHARDIKALA</div>
+  <div class="footer-tag">High spirit. Rising always. In service to others.</div>
+  <div class="footer-links">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms &amp; Conditions</a>
+    <a href="#">Refund Policy</a>
+    <a href="https://www.instagram.com/chardikalafitness" target="_blank">@chardikalafitness</a>
+  </div>
+</footer>
+
+<!-- WA BUBBLE -->
+<a class="wa" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%20reviewed%20your%20programs%20and%20have%20a%20quick%20question%20before%20choosing." target="_blank" rel="noopener">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  Ask Chanveer
+</a>
+
+<!-- MODAL -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <button class="modal-x" onclick="closeModal()">×</button>
+    <div class="modal-title" id="mTitle"></div>
+    <div class="modal-sub">Choose how you'd like to pay. Same coaching either way.</div>
+    <div class="modal-opts" id="mOpts"></div>
+    <button class="confirm-btn" onclick="proceed()">Confirm &amp; Proceed to Payment →</button>
+    <div class="modal-trust">🔒 Secure payment · Questions? WhatsApp (778) 939-5310</div>
+  </div>
+</div>
+
+<script>
+var selIdx=null,curPkg=null,curOpts=[];
+
+function openModal(name,opts,preselect){
+  curPkg=name;curOpts=opts;selIdx=preselect!==undefined?preselect:null;
+  document.getElementById('mTitle').textContent=name;
+  var c=document.getElementById('mOpts');c.innerHTML='';
+  opts.forEach(function(o,i){
+    var d=document.createElement('div');
+    d.className='pay-opt'+(selIdx===i?' picked':'');
+    d.innerHTML='<div><div class="opt-label">'+o[0]+'</div>'+(i===0?'<div class="opt-save">Best value</div>':'')+'</div><div class="opt-price">'+o[1]+'</div>';
+    d.onclick=function(){
+      document.querySelectorAll('.pay-opt').forEach(function(x){x.classList.remove('picked');});
+      d.classList.add('picked');selIdx=i;
+    };
+    c.appendChild(d);
+  });
+  document.getElementById('modal').classList.add('on');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('on');
+  document.body.style.overflow='';
+}
+
+function proceed(){
+  if(selIdx===null){alert('Please choose a payment option to continue.');return;}
+  var o=curOpts[selIdx];
+  // ── REPLACE THESE URLS WITH ACTUAL PAYMENT LINKS ──
+  var links={
+    '4-Week Kickstart':['https://your-payment-link.com/kickstart-full','https://your-payment-link.com/kickstart-install'],
+    '12-Week Transformation':['https://your-payment-link.com/12wk-full','https://your-payment-link.com/12wk-install'],
+    'Online + In-Person Hybrid':['https://your-payment-link.com/hybrid-full','https://your-payment-link.com/hybrid-install']
+  };
+  var msg=encodeURIComponent(
+    'Hi Chanveer!\n\n'+
+    'I just reviewed your programs and I\'d like to sign up for the '+curPkg+' ('+o[0]+' — '+o[1]+').\n\n'+
+    'I\'m ready to get started — please send me the next steps!\n\n'+
+    'Thank you!'
+  );
+  setTimeout(function(){window.open('https://wa.me/17789395310?text='+msg,'_blank','noopener');},400);
+  var url=links[curPkg]&&links[curPkg][selIdx]?links[curPkg][selIdx]:'#';
+  if(url!=='#'){window.location.href=url;}
+  else{closeModal();alert('Payment links coming soon — Chanveer will follow up on WhatsApp!');}
+}
+
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+function openVid() {
+  var iframe = document.getElementById('vidFrame');
+  iframe.src = 'https://www.youtube.com/embed/Tt8y8I3tlQc?autoplay=1';
+  iframe.style.aspectRatio = '16/9';
+  document.getElementById('vidThumb').style.display = 'none';
+  iframe.style.display = 'block';
+}
+
+var obs=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){e.target.classList.add('in');obs.unobserve(e.target);}
+  });
+},{threshold:0.07});
+document.querySelectorAll('.fade').forEach(function(el){obs.observe(el);});
+</script>
+</body>
+</html>

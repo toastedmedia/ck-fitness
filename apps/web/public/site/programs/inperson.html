@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>In-Person Training — CHARDIKALA Fitness & Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:       #FAF8F4;
+  --cream-mid:   #F2EFE8;
+  --cream-dark:  #E8E3D8;
+  --navy:        #12183A;
+  --navy-soft:   #1E2550;
+  --gold:        #B8922A;
+  --gold-mid:    #C9A84C;
+  --gold-pale:   #F5EDD8;
+  --gold-border: #E2CEAD;
+  --body:        #3A3A4A;
+  --muted:       #7A7A8E;
+  --border:      #DDD9CE;
+  --white:       #FFFFFF;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--cream);color:var(--body);overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.72;}
+
+/* ── NAV ── */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.nav-brand{display:flex;flex-direction:column;gap:1px;}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.2rem;color:var(--navy);letter-spacing:0.07em;}
+.nav-sub{font-size:0.58rem;color:var(--muted);letter-spacing:0.18em;text-transform:uppercase;font-weight:500;}
+.nav-btn{background:var(--navy);color:var(--white);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.7rem;letter-spacing:0.05em;padding:10px 16px;border-radius:8px;text-decoration:none;transition:background 0.2s;white-space:nowrap;}
+.nav-btn:hover{background:var(--navy-soft);}
+
+/* ── BREADCRUMB ── */
+.breadcrumb{padding:10px 20px;background:var(--cream-mid);border-bottom:1px solid var(--border);font-size:0.68rem;color:var(--muted);}
+.breadcrumb a{color:var(--gold);text-decoration:none;font-weight:500;}
+.breadcrumb a:hover{text-decoration:underline;}
+.breadcrumb span{margin:0 5px;}
+
+/* ── URGENCY BANNER ── */
+.urgency{background:var(--gold-pale);border-bottom:1px solid var(--gold-border);padding:10px 20px;text-align:center;font-size:0.76rem;color:var(--body);font-weight:500;}
+.urgency strong{color:var(--navy);}
+
+/* ── HERO ── */
+.hero{padding:52px 24px 48px;text-align:center;background:var(--white);border-bottom:1px solid var(--border);}
+.pill{display:inline-block;font-size:0.6rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-border);padding:6px 16px;border-radius:100px;margin-bottom:20px;}
+.hero h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(2.2rem,8vw,3.4rem);color:var(--navy);line-height:1.1;margin-bottom:14px;}
+.hero h1 em{font-style:italic;color:var(--gold);}
+.hero-sub{font-size:0.95rem;color:var(--muted);line-height:1.75;max-width:440px;margin:0 auto 26px;}
+.hero-cta{display:inline-block;background:var(--navy);color:var(--white);font-weight:600;font-size:0.85rem;letter-spacing:0.04em;padding:14px 28px;border-radius:10px;text-decoration:none;transition:background 0.2s;}
+.hero-cta:hover{background:var(--navy-soft);}
+
+/* ── DEMO CARD ── */
+.demo-section{padding:40px 20px;background:var(--cream);}
+.demo-card{background:var(--white);border:1px solid var(--gold-border);border-radius:18px;overflow:hidden;max-width:680px;margin:0 auto;box-shadow:0 0 0 1px var(--gold-border);}
+.demo-top{background:var(--gold-pale);padding:20px 22px;border-bottom:1px solid var(--gold-border);display:flex;align-items:center;gap:14px;}
+.demo-icon{width:44px;height:44px;border-radius:50%;background:var(--white);border:1px solid var(--gold-border);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+.demo-top-text{}
+.demo-top-label{font-size:0.58rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:var(--gold);margin-bottom:2px;}
+.demo-top-title{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:600;color:var(--navy);}
+.demo-body-wrap{padding:20px 22px;}
+.demo-desc{font-size:0.84rem;color:var(--muted);line-height:1.72;margin-bottom:16px;}
+.demo-includes-label{font-size:0.6rem;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--navy);margin-bottom:10px;}
+.demo-list{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:18px;}
+.demo-list li{display:flex;align-items:flex-start;gap:10px;font-size:0.82rem;color:var(--body);line-height:1.5;}
+.feat-tick{flex-shrink:0;width:17px;height:17px;border-radius:50%;background:var(--gold-pale);border:1px solid var(--gold-border);display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.feat-tick svg{width:8px;height:8px;stroke:var(--gold);stroke-width:2.5;fill:none;}
+.demo-note{font-size:0.74rem;color:var(--muted);font-style:italic;margin-bottom:16px;line-height:1.5;}
+.demo-btn-wrap{display:flex;flex-direction:column;gap:9px;}
+.demo-btn{display:block;width:100%;text-align:center;padding:13px 20px;border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.84rem;letter-spacing:0.03em;border:none;cursor:pointer;text-decoration:none;transition:all 0.22s;}
+.demo-btn.primary{background:var(--navy);color:var(--white);}
+.demo-btn.primary:hover{background:var(--navy-soft);}
+
+/* ── HOW IT WORKS ── */
+.how-section{background:var(--white);padding:56px 20px;border-top:1px solid var(--border);}
+.steps{display:flex;flex-direction:column;gap:0;margin-top:28px;max-width:600px;}
+.step{display:flex;gap:18px;align-items:flex-start;padding:20px 0;border-bottom:1px solid var(--border);}
+.step:last-child{border-bottom:none;}
+.step-num{flex-shrink:0;width:36px;height:36px;border-radius:50%;background:var(--navy);color:var(--white);font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.1rem;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+.step-title{font-weight:600;font-size:0.9rem;color:var(--navy);margin-bottom:4px;}
+.step-body{font-size:0.83rem;color:var(--muted);line-height:1.65;}
+
+/* ── SHARED ── */
+.section-label{display:block;font-size:0.58rem;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);margin-bottom:10px;}
+.section-title{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(1.6rem,5vw,2.3rem);color:var(--navy);line-height:1.15;margin-bottom:10px;}
+.section-body{font-size:0.9rem;color:var(--muted);line-height:1.75;max-width:500px;}
+.inner{max-width:1100px;margin:0 auto;}
+
+/* ── PACKAGES ── */
+.packages-section{background:var(--cream);padding:56px 20px;}
+.sec-head{margin-bottom:32px;}
+.pkg-stack{display:flex;flex-direction:column;gap:20px;max-width:1100px;margin:0 auto;}
+
+/* pkg card */
+.pkg{background:var(--white);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:box-shadow 0.25s;display:flex;flex-direction:column;}
+.pkg:hover{box-shadow:0 6px 32px rgba(18,24,58,0.07);}
+.pkg.star{border-color:var(--gold-border);box-shadow:0 0 0 1px var(--gold-border);}
+.pkg.star:hover{box-shadow:0 0 0 1px var(--gold-mid),0 8px 32px rgba(185,146,42,0.1);}
+
+.pkg-top{padding:22px 22px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.pkg-badge{display:inline-block;font-size:0.58rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-border);padding:4px 10px;border-radius:100px;white-space:nowrap;flex-shrink:0;margin-top:2px;}
+.pkg-name{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.25rem;color:var(--navy);margin-bottom:4px;}
+.pkg-tagline{font-size:0.8rem;color:var(--muted);line-height:1.55;}
+
+/* Frequency tabs */
+.freq-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.freq-tab{flex:1;min-width:70px;padding:10px 8px;font-size:0.68rem;font-weight:600;color:var(--muted);text-align:center;cursor:pointer;border-bottom:2px solid transparent;transition:color 0.2s,border-color 0.2s;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;font-family:'Plus Jakarta Sans',sans-serif;}
+.freq-tab.active{color:var(--navy);border-bottom-color:var(--gold);}
+.freq-tab:hover:not(.active){color:var(--navy);}
+
+/* Price panel */
+.price-panels{position:relative;}
+.price-panel{display:none;padding:16px 22px;border-bottom:1px solid var(--border);}
+.price-panel.active{display:flex;align-items:stretch;}
+.price-block{flex:1;min-width:0;}
+.price-label{font-size:0.56rem;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.price-amount{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.9rem;color:var(--navy);line-height:1;}
+.price-cents{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:700;}
+.price-note{font-size:0.68rem;color:var(--muted);margin-top:4px;line-height:1.4;}
+.price-sep{width:1px;background:var(--border);margin:0 16px;flex-shrink:0;}
+.per-session{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.9rem;color:var(--navy);line-height:1;}
+
+.pkg-features{padding:16px 22px;list-style:none;display:flex;flex-direction:column;gap:8px;border-bottom:none;flex:1;}
+.pkg-features li{display:flex;align-items:flex-start;gap:10px;font-size:0.83rem;color:var(--body);line-height:1.55;}
+
+.pkg-premium{margin:12px 22px 14px;padding:12px 14px;background:var(--gold-pale);border:1px solid var(--gold-border);border-radius:10px;font-size:0.78rem;color:var(--body);line-height:1.6;}
+.pkg-premium em{font-family:'Cormorant Garamond',serif;font-size:0.92rem;color:var(--gold);font-style:italic;display:block;margin-bottom:2px;}
+
+.pkg-action{padding:14px 22px;display:flex;flex-direction:column;gap:8px;}
+.pkg-btn{display:block;width:100%;text-align:center;padding:13px 18px;border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.83rem;letter-spacing:0.03em;cursor:pointer;border:none;transition:all 0.22s;text-decoration:none;}
+.pkg-btn.primary{background:var(--navy);color:var(--white);}
+.pkg-btn.primary:hover{background:var(--navy-soft);}
+.pkg-btn.outline{background:transparent;color:var(--navy);border:1.5px solid var(--border);}
+.pkg-btn.outline:hover{border-color:var(--navy);background:var(--cream-mid);}
+.pkg-btn.gold{background:var(--gold-pale);color:var(--navy);border:1.5px solid var(--gold-border);}
+.pkg-btn.gold:hover{background:var(--gold-border);}
+
+/* Hint box */
+.hint-box{background:var(--gold-pale);border:1px solid var(--gold-border);border-radius:12px;padding:16px 18px;display:flex;gap:12px;align-items:flex-start;font-size:0.82rem;color:var(--body);line-height:1.65;margin-top:20px;max-width:1100px;margin-left:auto;margin-right:auto;}
+.hint-box strong{color:var(--navy);}
+.hint-box a{color:var(--gold);text-decoration:none;font-weight:600;}
+
+/* ── POLICY BOX ── */
+.policy-section{background:var(--white);padding:56px 20px;border-top:1px solid var(--border);}
+.policy-grid{display:flex;flex-direction:column;gap:10px;margin-top:24px;max-width:680px;}
+.policy-item{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--cream-mid);}
+.policy-item:last-child{border-bottom:none;}
+.policy-dot{flex-shrink:0;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-top:7px;}
+.policy-text{font-size:0.84rem;color:var(--body);line-height:1.65;}
+
+/* ── DIFFERENTIATORS ── */
+.diff-section{background:var(--navy);padding:56px 20px;}
+.diff-section .section-label{color:rgba(201,168,76,0.65);}
+.diff-section .section-title{color:var(--white);}
+.diff-section .section-body{color:rgba(255,255,255,0.5);}
+.diff-grid{display:flex;flex-direction:column;gap:12px;margin-top:28px;max-width:1100px;}
+.diff-item{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,76,0.18);border-radius:12px;padding:16px 18px;}
+.diff-icon{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.25);display:flex;align-items:center;justify-content:center;font-size:1rem;}
+.diff-title{font-weight:600;font-size:0.85rem;color:var(--white);margin-bottom:2px;}
+.diff-body{font-size:0.78rem;color:rgba(255,255,255,0.5);line-height:1.6;}
+
+/* ── REVIEWS ── */
+.reviews-section{background:var(--cream);padding:56px 20px;}
+.review-coming{margin-top:28px;background:var(--white);border:1px dashed var(--border);border-radius:14px;padding:32px 24px;text-align:center;max-width:1100px;}
+.review-coming p{font-size:0.85rem;color:var(--muted);line-height:1.7;}
+.review-coming strong{color:var(--navy);}
+.google-row{display:flex;align-items:center;gap:16px;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-top:16px;max-width:1100px;}
+.g-num{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.9rem;color:var(--navy);line-height:1;}
+.g-info{font-size:0.75rem;color:var(--muted);line-height:1.6;}
+.g-info strong{color:var(--navy);}
+
+/* ── FAQ ── */
+.faq-section{background:var(--white);padding:56px 20px;}
+.faq-list{margin-top:28px;}
+details.faq{border-bottom:1px solid var(--border);}
+details.faq summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 2px;cursor:pointer;font-size:0.88rem;font-weight:500;color:var(--navy);line-height:1.45;list-style:none;user-select:none;}
+details.faq summary::-webkit-details-marker{display:none;}
+.faq-plus{flex-shrink:0;width:23px;height:23px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.95rem;color:var(--gold);transition:transform 0.25s,background 0.2s;}
+details.faq[open] .faq-plus{transform:rotate(45deg);background:var(--gold-pale);border-color:var(--gold-border);}
+.faq-body{padding:2px 2px 16px;font-size:0.84rem;color:var(--muted);line-height:1.75;}
+
+/* ── FINAL CTA ── */
+.cta-section{background:var(--navy);padding:68px 24px;text-align:center;}
+.cta-section .section-label{color:rgba(201,168,76,0.6);}
+.cta-section h2{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(1.8rem,6vw,2.7rem);color:var(--white);line-height:1.15;margin-bottom:12px;}
+.cta-section h2 em{font-style:italic;color:var(--gold-mid);}
+.cta-section p{font-size:0.9rem;color:rgba(255,255,255,0.48);line-height:1.75;max-width:380px;margin:0 auto 26px;}
+.cta-main{display:inline-block;background:var(--gold-mid);color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:0.9rem;padding:15px 30px;border-radius:10px;text-decoration:none;letter-spacing:0.04em;transition:background 0.2s;}
+.cta-main:hover{background:#D4B55A;}
+.cta-note{margin-top:14px;font-size:0.7rem;color:rgba(255,255,255,0.24);}
+
+/* ── FOOTER ── */
+footer{background:var(--white);border-top:1px solid var(--border);padding:26px 24px;text-align:center;}
+.footer-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.1rem;color:var(--navy);letter-spacing:0.08em;margin-bottom:4px;}
+.footer-tag{font-size:0.65rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.footer-links{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;}
+.footer-links a{font-size:0.7rem;color:var(--muted);text-decoration:none;transition:color 0.2s;}
+.footer-links a:hover{color:var(--navy);}
+
+/* ── WA BUBBLE ── */
+.wa{position:fixed;bottom:20px;right:20px;z-index:99;background:#25D366;color:#fff;font-size:0.74rem;font-weight:600;letter-spacing:0.03em;padding:11px 15px;border-radius:100px;box-shadow:0 4px 18px rgba(37,211,102,0.35);text-decoration:none;display:flex;align-items:center;gap:8px;transition:transform 0.2s;}
+.wa:hover{transform:scale(1.04);}
+
+/* ── FADE ── */
+.fade{opacity:0;transform:translateY(18px);transition:opacity 0.55s ease,transform 0.55s ease;}
+.fade.in{opacity:1;transform:none;}
+
+/* ── DESKTOP ── */
+@media(min-width:768px){
+  .nav{padding:15px 48px;}
+  .breadcrumb{padding:10px 48px;}
+  .hero{padding:76px 48px 68px;}
+  .demo-section,.how-section,.packages-section,.diff-section,.reviews-section,.faq-section,.policy-section{padding:72px 48px;}
+  .pkg-stack{flex-direction:row;align-items:stretch;}
+  .pkg{flex:1;min-width:0;}
+  .sec-head{max-width:1100px;margin-left:auto;margin-right:auto;margin-bottom:32px;}
+  .diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1100px;}
+  .steps{max-width:680px;}
+  .policy-grid{max-width:680px;}
+  .review-coming,.google-row{max-width:1100px;}
+}
+@media(min-width:1100px){
+  .demo-section,.how-section,.packages-section,.diff-section,.reviews-section,.faq-section,.policy-section{padding:80px 60px;}
+}
+</style>
+<script src="/site/track.js"></script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">CHARDIKALA</div>
+    <div class="nav-sub">Fitness &amp; Performance</div>
+  </div>
+  <a class="nav-btn" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%27m%20interested%20in%20the%20in-person%20training%20programs%20and%20have%20a%20quick%20question." target="_blank" rel="noopener">Ask Chanveer</a>
+</nav>
+
+<!-- BREADCRUMB -->
+<div class="breadcrumb">
+  <a href="/programs">← All Programs</a><span>·</span>In-Person Training
+</div>
+
+<!-- URGENCY BANNER -->
+<div class="urgency">
+  <strong>Limited training slots available.</strong> All in-person packages are booked in 4-week blocks. Secure your spot before it fills.
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="pill">In-Person Training · Vancouver</div>
+  <h1>Private Studio Training.<br><em>Real Results.</em></h1>
+  <p class="hero-sub">Hands-on coaching, live form correction, and a personalized training environment built around your goals — in a private Vancouver studio.</p>
+  <a href="#packages" class="hero-cta">View Training Packages ↓</a>
+</section>
+
+<!-- DEMO SECTION -->
+<section class="demo-section fade">
+  <div class="demo-card">
+    <div class="demo-top">
+      <div class="demo-icon">🎯</div>
+      <div class="demo-top-text">
+        <div class="demo-top-label">New Clients — Start Here</div>
+        <div class="demo-top-title">Free 30-Minute Demo Session</div>
+      </div>
+    </div>
+    <div class="demo-body-wrap">
+      <p class="demo-desc">Not sure where to start? The Free 30-Minute Demo Session is a complimentary one-time session for new clients who want to experience the Chardikala training environment before committing to a program. You'll understand the coaching style, studio environment, and which program fits your goals best.</p>
+      <div class="demo-includes-label">What's Included</div>
+      <ul class="demo-list">
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Body composition check &amp; basic fitness assessment</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Movement screening &amp; posture evaluation</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Muscle activation exercises</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Short demonstration workout session</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Studio tour &amp; training environment introduction</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Goal discussion &amp; program recommendation from Chanveer</li>
+      </ul>
+      <p class="demo-note">This is a one-time complimentary session for new clients. Available before beginning any in-person program.</p>
+      <div class="demo-btn-wrap">
+        <a class="demo-btn primary" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%27d%20like%20to%20book%20my%20free%2030-minute%20demo%20session%20at%20the%20Chardikala%20studio.%20Please%20let%20me%20know%20your%20available%20times.%20Thank%20you!" target="_blank" rel="noopener">Book My Free Demo Session →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section fade">
+  <div class="inner">
+    <span class="section-label">The Process</span>
+    <h2 class="section-title">How In-Person Training Works</h2>
+    <p class="section-body">Every session is structured, intentional, and built for real progress.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Book Your Free Demo (Optional)</div>
+          <div class="step-body">New clients can start with a complimentary 30-minute session to experience the studio, meet Chanveer, and decide which program fits their goals.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Choose Your Package &amp; Frequency</div>
+          <div class="step-body">Select your program — 1-on-1, Group of 2, or Group of 3 — and confirm your weekly training frequency. All packages run in 4-week blocks.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Secure Your Slots With Full Payment</div>
+          <div class="step-body">Full 4-week advance payment is required to secure your training slots. Your spot is confirmed the moment payment is received.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Train, Progress, Repeat</div>
+          <div class="step-body">Arrive at the studio. Chanveer handles everything else — coaching, form correction, nutrition guidance, and weekly progress reviews.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PACKAGES -->
+<section class="packages-section" id="packages">
+  <div class="sec-head fade inner">
+    <span class="section-label">Your Programs</span>
+    <h2 class="section-title">Choose Your<br>Training Structure</h2>
+    <p class="section-body">Every program includes a personalized diet chart and nutrition guidance. All prices include 5% GST.</p>
+  </div>
+
+  <div class="pkg-stack fade">
+
+    <!-- 1-ON-1 -->
+    <div class="pkg star">
+      <div class="pkg-top">
+        <div>
+          <div class="pkg-name">Personal 1-on-1 Training</div>
+          <div class="pkg-tagline">Private coaching, full attention, and a fully customized training experience — just you and Chanveer.</div>
+        </div>
+        <span class="pkg-badge">Most Personal</span>
+      </div>
+
+      <!-- Frequency Tabs -->
+      <div class="freq-tabs" id="tabs-solo">
+        <button class="freq-tab active" onclick="switchFreq('solo',0,this)">4× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('solo',1,this)">3× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('solo',2,this)">2× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('solo',3,this)">1× / Week</button>
+      </div>
+      <div class="price-panels" id="panels-solo">
+        <!-- 4x -->
+        <div class="price-panel active">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$504<span class="price-cents">.00</span></div>
+            <div class="price-note">$480 + 5% GST · 16 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$31<span class="price-cents">.50</span></div>
+            <div class="price-note">$30 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 3x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$441<span class="price-cents">.00</span></div>
+            <div class="price-note">$420 + 5% GST · 12 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$36<span class="price-cents">.75</span></div>
+            <div class="price-note">$35 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 2x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$306<span class="price-cents">.60</span></div>
+            <div class="price-note">$292 + 5% GST · 8 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$38<span class="price-cents">.33</span></div>
+            <div class="price-note">$36.50 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 1x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$168<span class="price-cents">.00</span></div>
+            <div class="price-note">$160 + 5% GST · 4 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$42<span class="price-cents">.00</span></div>
+            <div class="price-note">$40 + 5% GST per session</div>
+          </div>
+        </div>
+      </div>
+
+      <ul class="pkg-features">
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Fully customized strength &amp; conditioning program</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Progressive overload &amp; fat loss structure</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Live form correction &amp; technique improvement every session</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Weekly progress review with Chanveer</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Personalized dietary guidelines &amp; customized diet chart</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Calorie &amp; macro structure — Indian &amp; Western meal options</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Lifestyle &amp; recovery recommendations</li>
+      </ul>
+      <div class="pkg-premium">
+        <em>Best for clients who want 100% private attention.</em>
+        Ideal for beginners, clients with specific goals or limitations, and anyone who wants a truly personal training environment.
+      </div>
+      <div class="pkg-action">
+        <button class="pkg-btn primary" onclick="bookPackage('Personal 1-on-1 Training')">Choose 1-on-1 Training →</button>
+      </div>
+    </div>
+
+    <!-- GROUP OF 2 -->
+    <div class="pkg">
+      <div class="pkg-top">
+        <div>
+          <div class="pkg-name">Group of 2</div>
+          <div class="pkg-tagline">Train with your partner, friend, or sibling. Structured coaching, shared motivation, better value.</div>
+        </div>
+        <span class="pkg-badge">Per Person</span>
+      </div>
+
+      <div class="freq-tabs" id="tabs-duo">
+        <button class="freq-tab active" onclick="switchFreq('duo',0,this)">4× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('duo',1,this)">3× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('duo',2,this)">2× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('duo',3,this)">1× / Week</button>
+      </div>
+      <div class="price-panels" id="panels-duo">
+        <!-- 4x -->
+        <div class="price-panel active">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$285<span class="price-cents">.60</span></div>
+            <div class="price-note">$272 + 5% GST · 16 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$17<span class="price-cents">.85</span></div>
+            <div class="price-note">$17 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 3x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$233<span class="price-cents">.10</span></div>
+            <div class="price-note">$222 + 5% GST · 12 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$19<span class="price-cents">.43</span></div>
+            <div class="price-note">$18.50 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 2x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$168<span class="price-cents">.00</span></div>
+            <div class="price-note">$160 + 5% GST · 8 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$21<span class="price-cents">.00</span></div>
+            <div class="price-note">$20 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 1x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$105<span class="price-cents">.00</span></div>
+            <div class="price-note">$100 + 5% GST · 4 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$26<span class="price-cents">.25</span></div>
+            <div class="price-note">$25 + 5% GST per session</div>
+          </div>
+        </div>
+      </div>
+
+      <ul class="pkg-features">
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Structured strength &amp; conditioning for both individuals</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Progressive overload &amp; fat loss focus</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Live form correction &amp; technique coaching</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Individual personalized diet chart for each person</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Calorie &amp; macro structure — Indian &amp; Western meal options</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Accountability &amp; motivation built-in</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Lifestyle &amp; recovery recommendations</li>
+      </ul>
+      <div class="pkg-premium">
+        <em>Perfect for husband &amp; wife, friends, or siblings.</em>
+        Train together. Stay consistent together. Results are more affordable without sacrificing coaching quality.
+      </div>
+      <div class="pkg-action">
+        <button class="pkg-btn primary" onclick="bookPackage('Group of 2 Training')">Choose Group of 2 →</button>
+      </div>
+    </div>
+
+    <!-- GROUP OF 3 -->
+    <div class="pkg">
+      <div class="pkg-top">
+        <div>
+          <div class="pkg-name">Group of 3</div>
+          <div class="pkg-tagline">Small group energy with professional coaching. Ideal for friends or accountability groups who train together.</div>
+        </div>
+        <span class="pkg-badge">Per Person</span>
+      </div>
+
+      <div class="freq-tabs" id="tabs-trio">
+        <button class="freq-tab active" onclick="switchFreq('trio',0,this)">4× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('trio',1,this)">3× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('trio',2,this)">2× / Week</button>
+        <button class="freq-tab" onclick="switchFreq('trio',3,this)">1× / Week</button>
+      </div>
+      <div class="price-panels" id="panels-trio">
+        <!-- 4x -->
+        <div class="price-panel active">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$252<span class="price-cents">.00</span></div>
+            <div class="price-note">$240 + 5% GST · 16 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$15<span class="price-cents">.75</span></div>
+            <div class="price-note">$15 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 3x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$214<span class="price-cents">.20</span></div>
+            <div class="price-note">$204 + 5% GST · 12 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$17<span class="price-cents">.85</span></div>
+            <div class="price-note">$17 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 2x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$155<span class="price-cents">.40</span></div>
+            <div class="price-note">$148 + 5% GST · 8 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$19<span class="price-cents">.43</span></div>
+            <div class="price-note">$18.50 + 5% GST per session</div>
+          </div>
+        </div>
+        <!-- 1x -->
+        <div class="price-panel">
+          <div class="price-block">
+            <div class="price-label">Monthly Total (incl. GST)</div>
+            <div class="price-amount">$84<span class="price-cents">.00</span></div>
+            <div class="price-note">$80 + 5% GST · 4 sessions</div>
+          </div>
+          <div class="price-sep"></div>
+          <div class="price-block">
+            <div class="price-label">Per Session (incl. GST)</div>
+            <div class="per-session">$21<span class="price-cents">.00</span></div>
+            <div class="price-note">$20 + 5% GST per session</div>
+          </div>
+        </div>
+      </div>
+
+      <ul class="pkg-features">
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Structured strength &amp; conditioning program</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Progressive fat loss &amp; muscle building system</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Live form correction &amp; technique coaching</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Individual personalized diet chart for each person</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Calorie &amp; macro structure guidance</li>
+        <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Group accountability &amp; progress monitoring</li>
+      </ul>
+      <div class="pkg-premium">
+        <em>Most affordable in-person option.</em>
+        Group energy, real coaching, and results without the private training price tag.
+      </div>
+      <div class="pkg-action">
+        <button class="pkg-btn primary" onclick="bookPackage('Group of 3 Training')">Choose Group of 3 →</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="hint-box fade">
+    <span style="font-size:1.1rem;flex-shrink:0;">💡</span>
+    <div><strong>Not sure which program to choose?</strong> Start with the free 30-minute demo session. Chanveer will assess your goals, movement, and schedule — then recommend the best fit. No commitment required. <a href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%27d%20like%20to%20book%20a%20free%20demo%20session%20to%20figure%20out%20which%20in-person%20program%20is%20right%20for%20me." target="_blank" rel="noopener">Book your demo →</a></div>
+  </div>
+</section>
+
+<!-- BOOKING POLICY -->
+<section class="policy-section fade">
+  <div class="inner">
+    <span class="section-label">Booking &amp; Payment</span>
+    <h2 class="section-title">How Booking Works</h2>
+    <p class="section-body">Clear policies so you always know what to expect.</p>
+    <div class="policy-grid">
+      <div class="policy-item"><div class="policy-dot"></div><div class="policy-text">All in-person training packages are booked in <strong>4-week blocks</strong>.</div></div>
+      <div class="policy-item"><div class="policy-dot"></div><div class="policy-text"><strong>Full 4-week advance payment</strong> is required to secure your training slots. No installments for in-person packages.</div></div>
+      <div class="policy-item"><div class="policy-dot"></div><div class="policy-text">Weekly training frequency must be confirmed before starting. Changes to frequency can be made before the next 4-week cycle.</div></div>
+      <div class="policy-item"><div class="policy-dot"></div><div class="policy-text"><strong>Minimum 24-hour notice</strong> is required for rescheduling. Cancellations with less than 24-hour notice are counted as completed sessions.</div></div>
+      <div class="policy-item"><div class="policy-dot"></div><div class="policy-text">No-shows are <strong>charged in full</strong>. Health emergencies may be rescheduled with proper communication to Chanveer.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DIFFERENTIATORS -->
+<section class="diff-section fade">
+  <div class="inner">
+    <span class="section-label">Why Chardikala</span>
+    <h2 class="section-title" style="color:var(--white);">This Is Not a Generic<br><em style="color:var(--gold-mid);">Gym Program.</em></h2>
+    <p class="section-body">Most trainers hand you a template and count your reps. Chanveer builds your program from scratch, corrects your form in real time, and adjusts your plan as you progress.</p>
+    <div class="diff-grid">
+      <div class="diff-item">
+        <div class="diff-icon">🏋️</div>
+        <div>
+          <div class="diff-title">Private Studio Environment</div>
+          <div class="diff-body">No crowds. No waiting for equipment. A focused, distraction-free space designed for serious training.</div>
+        </div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">👁️</div>
+        <div>
+          <div class="diff-title">Live Form Correction Every Session</div>
+          <div class="diff-body">Most injuries come from bad form. Chanveer corrects your technique in real time — every rep, every session.</div>
+        </div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">🥗</div>
+        <div>
+          <div class="diff-title">Nutrition That Fits Your Life</div>
+          <div class="diff-body">Every client gets a personalized diet chart with Indian and Western meal options — not a generic macro sheet.</div>
+        </div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">📈</div>
+        <div>
+          <div class="diff-title">Progressive Programming</div>
+          <div class="diff-body">Your program evolves with you. Chanveer reviews your progress weekly and adjusts loads, volume, and structure accordingly.</div>
+        </div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">🤝</div>
+        <div>
+          <div class="diff-title">Direct Access to Your Coach</div>
+          <div class="diff-body">Questions between sessions? Chanveer is reachable directly on WhatsApp — not through a support desk or app system.</div>
+        </div>
+      </div>
+      <div class="diff-item">
+        <div class="diff-icon">🎯</div>
+        <div>
+          <div class="diff-title">Built Around Your Goals</div>
+          <div class="diff-body">Fat loss, strength, toning, confidence — your program is designed for your specific goals, not a one-size template.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOCIAL PROOF -->
+<section class="reviews-section fade">
+  <div class="inner">
+    <span class="section-label">Client Results</span>
+    <h2 class="section-title">What Clients Say</h2>
+    <div class="review-coming">
+      <p><strong>Reviews and client transformations coming soon.</strong><br>Chanveer is currently working with in-person clients. Results and testimonials will be added here as they are collected. Ask Chanveer directly for current client feedback.</p>
+    </div>
+    <div class="google-row">
+      <div class="g-num">⭐</div>
+      <div class="g-info"><strong>Google Reviews</strong><br>Reviews will be displayed here once collected. Ask Chanveer for references on WhatsApp.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq-section fade">
+  <div class="inner">
+    <span class="section-label">Questions</span>
+    <h2 class="section-title">Frequently Asked<br>Questions</h2>
+    <div class="faq-list" style="max-width:680px;">
+
+      <details class="faq">
+        <summary>Do I need prior gym experience to join? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">No prior experience is required. In fact, beginners are strongly encouraged to start with 1-on-1 training so that Chanveer can teach proper movement patterns from the ground up. The free demo session is also a great starting point to understand the training approach before committing.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Where is the studio located? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">The Chardikala private training studio is located in Vancouver, BC. Exact location details are shared after booking confirmation. Message Chanveer on WhatsApp for the address.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Can I change my training frequency mid-cycle? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Frequency changes can be made before the start of the next 4-week block. Changes cannot be made mid-cycle as your weekly training slots are secured in advance through full payment.</div>
+      </details>
+
+      <details class="faq">
+        <summary>What happens if I miss a session? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Rescheduling requires a minimum of 24 hours notice. Cancellations with less than 24-hour notice and no-shows are counted as completed sessions. Health emergencies are handled with proper communication to Chanveer directly.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Is nutrition guidance included with in-person training? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Yes. Every in-person program includes a personalized diet chart with calorie and macro targets, Indian and Western meal options, and lifestyle and recovery recommendations. This is built specifically for each individual client — not a generic meal plan.</div>
+      </details>
+
+      <details class="faq">
+        <summary>Can two people with different fitness levels train together in Group of 2 or 3? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Yes. Chanveer structures the program for each individual within the group session. Different fitness levels and goals are accommodated through modified programming and technique cues specific to each person.</div>
+      </details>
+
+      <details class="faq">
+        <summary>How is payment handled? <span class="faq-plus">+</span></summary>
+        <div class="faq-body">Full 4-week payment is due in advance to secure your training slots. There are no installment options for in-person packages. Message Chanveer on WhatsApp to receive payment details once your program and frequency are confirmed.</div>
+      </details>
+
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="cta-section fade">
+  <span class="section-label">Ready to Begin?</span>
+  <h2>Book Your Spot.<br><em>Start Your Journey.</em></h2>
+  <p>Choose your program, confirm your frequency, and secure your training slots. Your transformation begins the moment your spot is confirmed.</p>
+  <a href="#packages" class="cta-main">Choose My Program ↑</a>
+  <div class="cta-note">New client? Book your free 30-minute demo first · WhatsApp Chanveer at (778) 939-5310</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CHARDIKALA</div>
+  <div class="footer-tag">High spirit. Rising always. In service to others.</div>
+  <div class="footer-links">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms &amp; Conditions</a>
+    <a href="#">Refund Policy</a>
+    <a href="https://www.instagram.com/chardikalafitness" target="_blank">@chardikalafitness</a>
+  </div>
+</footer>
+
+<!-- WA BUBBLE -->
+<a class="wa" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%27m%20looking%20at%20your%20in-person%20training%20programs%20and%20have%20a%20quick%20question%20before%20choosing." target="_blank" rel="noopener">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  Ask Chanveer
+</a>
+
+<script>
+/* ── FREQUENCY TAB SWITCHER ── */
+function switchFreq(pkgId, idx, btn) {
+  // Update tabs
+  var tabs = document.querySelectorAll('#tabs-' + pkgId + ' .freq-tab');
+  tabs.forEach(function(t){ t.classList.remove('active'); });
+  btn.classList.add('active');
+  // Update panels
+  var panels = document.querySelectorAll('#panels-' + pkgId + ' .price-panel');
+  panels.forEach(function(p){ p.classList.remove('active'); });
+  panels[idx].classList.add('active');
+}
+
+/* ── BOOK PACKAGE ── */
+function bookPackage(pkgName) {
+  var msg = encodeURIComponent(
+    'Hi Chanveer!\n\n' +
+    'I\'m interested in the ' + pkgName + ' and I\'d like to confirm my training frequency and get the payment details.\n\n' +
+    'Please let me know the next steps.\n\n' +
+    'Thank you!'
+  );
+  setTimeout(function(){
+    window.open('https://wa.me/17789395310?text=' + msg, '_blank', 'noopener');
+  }, 200);
+}
+
+/* ── FADE IN ON SCROLL ── */
+var obs = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){ e.target.classList.add('in'); obs.unobserve(e.target); }
+  });
+},{threshold:0.07});
+document.querySelectorAll('.fade').forEach(function(el){ obs.observe(el); });
+</script>
+</body>
+</html>

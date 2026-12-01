@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
+import { updateSession } from "./lib/supabase/middleware";
 
 /** The public website lives on chardikalafitness.com (and www); the app on app.chardikalafitness.com. */
 const WEBSITE = /^(www\.)?chardikalafitness\.com$/i;
@@ -22,7 +22,16 @@ const SITE_PAGES: Record<string, string> = {
   "/links": "/site/links.html",
   "/consult": "/site/consult.html",
   "/book": "/site/consult.html",
+  "/index.html": "/site/index.html",
+  // The older website pages (in-person and online programs).
+  "/programs": "/site/programs/index.html",
+  "/programs/index.html": "/site/programs/index.html",
+  "/programs/chardikala_inperson.html": "/site/programs/inperson.html",
+  "/programs/chardikala_onlineprograms.html": "/site/programs/online.html",
 };
+/** Addresses on the website domain that belong to the app (old emails and bookmarks). */
+const APP_PATHS =
+  /^\/(signup|login|forgot-password|reset-password|auth|privacy|terms|support|home|onboarding|membership|accountability|profile|progress|notifications|community|nutrition|admin|api|booking|dev)(\/|$)/i;
 
 export function middleware(request: NextRequest) {
   const host = (request.headers.get("host") ?? "").split(":")[0];
@@ -43,11 +52,14 @@ export function middleware(request: NextRequest) {
       path.startsWith("/api/booking")
     )
       return NextResponse.next();
-    // Anything else (sign-in, app pages) belongs to the app.
-    return NextResponse.redirect(
-      new URL(`${path}${request.nextUrl.search}`, "https://app.chardikalafitness.com"),
-      308,
-    );
+    // Sign-in and app pages belong to the app. Anything unknown stays on the website (home page):
+    // never silently send a website visitor into the app. Temporary (302) so browsers do not keep it.
+    if (APP_PATHS.test(path))
+      return NextResponse.redirect(
+        new URL(`${path}${request.nextUrl.search}`, "https://app.chardikalafitness.com"),
+        302,
+      );
+    return NextResponse.redirect(new URL(`/${request.nextUrl.search}`, request.url), 302);
   }
   return updateSession(request);
 }

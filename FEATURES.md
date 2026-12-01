@@ -119,7 +119,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Cron jobs: hourly reminders, nutrition nudges, daily at-risk detection, lifecycle emails, meal-plan announcements, campaign queue (every 5 minutes), consultation reminders and lead email automations (every 15 minutes), CRM sync (every 10 minutes), missed-workout texts, daily cleanup
 - ✅ GitHub Actions CI and daily live smoke tests, security headers, privacy-safe Sentry hooks (needs DSN), PWA icons, error and loading pages, accessibility fixes
 - ✅ Account deletion removes data, photos and nutrition and cancels Stripe; data download includes nutrition
-- ✅ Automated checks: 263 core tests, 43 web tests, 107 database tests, production build (2026-11-30, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
+- ✅ Automated checks: 263 core tests, 46 web tests, 107 database tests, production build (2026-11-30, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
 
 ## Switched off or hidden on purpose (owners decide when)
 

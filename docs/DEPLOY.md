@@ -1,5 +1,9 @@
 # Deploy runbook
 
+> **Website addresses:** chardikalafitness.com must point at Vercel in Hostinger DNS (A `@` = `76.76.21.21`, `www`
+> CNAME to Vercel). If it points at Hostinger, `/links`, `/consult` and the Instagram short links stop working. Pages are
+> listed in `apps/web/src/middleware.ts`; add every new website page there.
+
 ## First-time setup (staging)
 
 1. Create the Supabase org "CK Fitness" and a **staging** project (Canada Central).

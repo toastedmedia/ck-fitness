@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programs — CHARDIKALA Fitness & Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:       #FAF8F4;
+  --cream-mid:   #F2EFE8;
+  --cream-dark:  #E8E3D8;
+  --navy:        #12183A;
+  --navy-soft:   #1E2550;
+  --gold:        #B8922A;
+  --gold-mid:    #C9A84C;
+  --gold-pale:   #F5EDD8;
+  --gold-border: #E2CEAD;
+  --body:        #3A3A4A;
+  --muted:       #7A7A8E;
+  --border:      #DDD9CE;
+  --white:       #FFFFFF;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--cream);color:var(--body);overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.72;}
+
+/* ── NAV ── */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.nav-brand{display:flex;flex-direction:column;gap:1px;}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.2rem;color:var(--navy);letter-spacing:0.07em;}
+.nav-sub{font-size:0.58rem;color:var(--muted);letter-spacing:0.18em;text-transform:uppercase;font-weight:500;}
+.nav-btn{background:var(--navy);color:var(--white);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.7rem;letter-spacing:0.05em;padding:10px 16px;border-radius:8px;text-decoration:none;transition:background 0.2s;white-space:nowrap;}
+.nav-btn:hover{background:var(--navy-soft);}
+
+/* ── HERO ── */
+.hero{padding:56px 24px 52px;text-align:center;background:var(--white);border-bottom:1px solid var(--border);}
+.pill{display:inline-block;font-size:0.6rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-border);padding:6px 16px;border-radius:100px;margin-bottom:22px;}
+.hero h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:clamp(2.4rem,9vw,3.8rem);color:var(--navy);line-height:1.08;margin-bottom:16px;}
+.hero h1 em{font-style:italic;color:var(--gold);}
+.hero-sub{font-size:0.95rem;color:var(--muted);line-height:1.78;max-width:400px;margin:0 auto;}
+
+/* ── PROGRAM CARDS ── */
+.programs-section{padding:52px 20px 64px;}
+.programs-inner{max-width:700px;margin:0 auto;display:flex;flex-direction:column;gap:20px;}
+
+.prog-card{background:var(--white);border:1px solid var(--border);border-radius:20px;overflow:hidden;transition:box-shadow 0.28s,transform 0.28s;cursor:pointer;text-decoration:none;display:block;}
+.prog-card:hover{box-shadow:0 10px 40px rgba(18,24,58,0.09);transform:translateY(-2px);}
+.prog-card.featured{border-color:var(--gold-border);box-shadow:0 0 0 1px var(--gold-border);}
+.prog-card.featured:hover{box-shadow:0 0 0 1px var(--gold-mid),0 12px 40px rgba(185,146,42,0.11);}
+
+.prog-header{padding:24px 24px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);}
+.prog-badge{display:inline-block;font-size:0.56rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-border);padding:4px 10px;border-radius:100px;white-space:nowrap;flex-shrink:0;}
+.prog-type{font-size:0.6rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:7px;}
+.prog-name{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.6rem;color:var(--navy);line-height:1.1;margin-bottom:6px;}
+.prog-tagline{font-size:0.82rem;color:var(--muted);line-height:1.6;}
+
+.prog-body{padding:18px 24px;}
+.prog-features{list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:20px;}
+.prog-features li{display:flex;align-items:flex-start;gap:10px;font-size:0.83rem;color:var(--body);line-height:1.5;}
+.feat-tick{flex-shrink:0;width:17px;height:17px;border-radius:50%;background:var(--gold-pale);border:1px solid var(--gold-border);display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.feat-tick svg{width:8px;height:8px;stroke:var(--gold);stroke-width:2.5;fill:none;}
+
+.prog-meta{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--cream-mid);border-radius:10px;margin-bottom:18px;}
+.prog-meta-icon{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--white);border:1px solid var(--gold-border);display:flex;align-items:center;justify-content:center;font-size:0.9rem;}
+.prog-meta-text{font-size:0.78rem;color:var(--body);line-height:1.5;}
+.prog-meta-text strong{color:var(--navy);font-weight:600;}
+
+.prog-cta{display:block;width:100%;text-align:center;padding:14px 20px;border-radius:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.86rem;letter-spacing:0.03em;border:none;cursor:pointer;text-decoration:none;transition:all 0.22s;}
+.prog-cta.primary{background:var(--navy);color:var(--white);}
+.prog-cta.primary:hover{background:var(--navy-soft);}
+.prog-cta.gold{background:var(--gold-pale);color:var(--navy);border:1.5px solid var(--gold-border);}
+.prog-cta.gold:hover{background:var(--gold-border);}
+
+.prog-arrow{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--cream-mid);border:1px solid var(--border);flex-shrink:0;margin-top:4px;transition:background 0.2s,border-color 0.2s;}
+.prog-card:hover .prog-arrow{background:var(--gold-pale);border-color:var(--gold-border);}
+.prog-arrow svg{width:13px;height:13px;stroke:var(--navy);stroke-width:2;fill:none;}
+
+/* ── DIVIDER ── */
+.divider{display:flex;align-items:center;gap:12px;padding:4px 0;}
+.divider-line{flex:1;height:1px;background:var(--border);}
+.divider-text{font-size:0.62rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);}
+
+/* ── TRUST STRIP ── */
+.trust-strip{background:var(--navy);padding:32px 20px;text-align:center;}
+.trust-inner{max-width:700px;margin:0 auto;}
+.trust-strip p{font-size:0.85rem;color:rgba(255,255,255,0.48);line-height:1.75;max-width:440px;margin:0 auto 20px;}
+.trust-items{display:flex;flex-direction:column;gap:12px;align-items:center;}
+.trust-item{display:flex;align-items:center;gap:10px;font-size:0.78rem;color:rgba(255,255,255,0.6);}
+.trust-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);flex-shrink:0;}
+
+/* ── DEMO BANNER ── */
+.demo-banner{background:var(--gold-pale);border-top:1px solid var(--gold-border);border-bottom:1px solid var(--gold-border);padding:24px 20px;text-align:center;}
+.demo-inner{max-width:700px;margin:0 auto;}
+.demo-label{font-size:0.58rem;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;}
+.demo-heading{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:600;color:var(--navy);margin-bottom:8px;}
+.demo-body{font-size:0.82rem;color:var(--body);line-height:1.65;margin-bottom:16px;}
+.demo-btn{display:inline-block;background:var(--navy);color:var(--white);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:0.8rem;padding:12px 22px;border-radius:10px;text-decoration:none;transition:background 0.2s;}
+.demo-btn:hover{background:var(--navy-soft);}
+
+/* ── FOOTER ── */
+footer{background:var(--white);border-top:1px solid var(--border);padding:26px 24px;text-align:center;}
+.footer-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.1rem;color:var(--navy);letter-spacing:0.08em;margin-bottom:4px;}
+.footer-tag{font-size:0.65rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;}
+.footer-links{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;}
+.footer-links a{font-size:0.7rem;color:var(--muted);text-decoration:none;transition:color 0.2s;}
+.footer-links a:hover{color:var(--navy);}
+
+/* ── WA BUBBLE ── */
+.wa{position:fixed;bottom:20px;right:20px;z-index:99;background:#25D366;color:#fff;font-size:0.74rem;font-weight:600;letter-spacing:0.03em;padding:11px 15px;border-radius:100px;box-shadow:0 4px 18px rgba(37,211,102,0.35);text-decoration:none;display:flex;align-items:center;gap:8px;transition:transform 0.2s;}
+.wa:hover{transform:scale(1.04);}
+
+/* ── FADE ── */
+.fade{opacity:0;transform:translateY(18px);transition:opacity 0.55s ease,transform 0.55s ease;}
+.fade.in{opacity:1;transform:none;}
+
+/* ── DESKTOP ── */
+@media(min-width:768px){
+  .nav{padding:15px 48px;}
+  .hero{padding:84px 48px 72px;}
+  .programs-section{padding:72px 48px 80px;}
+  .trust-strip{padding:48px 48px;}
+  .trust-items{flex-direction:row;justify-content:center;flex-wrap:wrap;gap:28px;}
+  .demo-banner{padding:36px 48px;}
+}
+@media(min-width:1100px){
+  .programs-section{padding:80px 60px;}
+}
+</style>
+<script src="/site/track.js"></script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">CHARDIKALA</div>
+    <div class="nav-sub">Fitness &amp; Performance</div>
+  </div>
+  <a class="nav-btn" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%20have%20a%20question%20about%20the%20programs." target="_blank" rel="noopener">Ask Chanveer</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="pill">Choose Your Path</div>
+  <h1>Your Transformation<br>Starts <em>Here</em></h1>
+  <p class="hero-sub">Two coaching paths. One coach. Fully personalized to where you are and where you want to go.</p>
+</section>
+
+<!-- PROGRAMS -->
+<section class="programs-section">
+  <div class="programs-inner">
+
+    <!-- ONLINE COACHING -->
+    <a class="prog-card fade" href="/programs/chardikala_onlineprograms.html">
+      <div class="prog-header">
+        <div>
+          <div class="prog-type">Program One</div>
+          <div class="prog-name">Online Coaching</div>
+          <div class="prog-tagline">Train anywhere. Stay accountable. Get real results — from home, gym, or wherever life takes you.</div>
+        </div>
+        <div class="prog-arrow">
+          <svg viewBox="0 0 14 14"><polyline points="3,7 11,7"/><polyline points="7,3 11,7 7,11"/></svg>
+        </div>
+      </div>
+      <div class="prog-body">
+        <ul class="prog-features">
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Personalized workout &amp; nutrition program</li>
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Daily accountability &amp; direct coaching support</li>
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>4-week and 12-week program options</li>
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Hybrid add-on available (online + in-person)</li>
+        </ul>
+        <div class="prog-meta">
+          <div class="prog-meta-icon">🌐</div>
+          <div class="prog-meta-text">Train from any location · <strong>Starting at $236.25 CAD (incl. GST)</strong></div>
+        </div>
+        <span class="prog-cta primary">View Online Coaching Programs →</span>
+      </div>
+    </a>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-text">or</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- IN-PERSON COACHING -->
+    <a class="prog-card featured fade" href="/programs/chardikala_inperson.html">
+      <div class="prog-header">
+        <div>
+          <div class="prog-type">Program Two</div>
+          <div class="prog-name">In-Person Coaching</div>
+          <div class="prog-tagline">Private studio training in Vancouver. Hands-on coaching, live form correction, and real accountability in every session.</div>
+        </div>
+        <span class="prog-badge">Studio Sessions</span>
+      </div>
+      <div class="prog-body">
+        <ul class="prog-features">
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>1-on-1 or group training (2–3 people)</li>
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Live form correction &amp; technique coaching</li>
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Personalized diet chart included</li>
+          <li><span class="feat-tick"><svg viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5"/></svg></span>Free 30-minute demo session available</li>
+        </ul>
+        <div class="prog-meta">
+          <div class="prog-meta-icon">🏋️</div>
+          <div class="prog-meta-text">Private studio · Vancouver · <strong>Starting at $168 CAD (incl. GST)</strong></div>
+        </div>
+        <span class="prog-cta gold">View In-Person Training Programs →</span>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<!-- DEMO BANNER -->
+<div class="demo-banner fade">
+  <div class="demo-inner">
+    <div class="demo-label">New to Chardikala?</div>
+    <div class="demo-heading">Start With a Free 30-Minute Session</div>
+    <p class="demo-body">Not sure which program is right for you? Book a complimentary demo session with Chanveer. No commitment — just clarity on your goals and the right path forward.</p>
+    <a class="demo-btn" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%27d%20like%20to%20book%20a%20free%2030-minute%20demo%20session%20to%20learn%20more%20about%20your%20training%20programs." target="_blank" rel="noopener">Book My Free Demo Session →</a>
+  </div>
+</div>
+
+<!-- TRUST STRIP -->
+<section class="trust-strip fade">
+  <div class="trust-inner">
+    <p>Every client receives a personalized program, direct coaching support, and a coach who adjusts your plan as you progress.</p>
+    <div class="trust-items">
+      <div class="trust-item"><div class="trust-dot"></div>Fully customized to your goals</div>
+      <div class="trust-item"><div class="trust-dot"></div>Indian &amp; Western nutrition options</div>
+      <div class="trust-item"><div class="trust-dot"></div>Private studio environment</div>
+      <div class="trust-item"><div class="trust-dot"></div>Direct access to your coach</div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CHARDIKALA</div>
+  <div class="footer-tag">High spirit. Rising always. In service to others.</div>
+  <div class="footer-links">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms &amp; Conditions</a>
+    <a href="#">Refund Policy</a>
+    <a href="https://www.instagram.com/chardikalafitness" target="_blank">@chardikalafitness</a>
+  </div>
+</footer>
+
+<!-- WA BUBBLE -->
+<a class="wa" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%20visited%20your%20programs%20page%20and%20have%20a%20quick%20question." target="_blank" rel="noopener">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  Ask Chanveer
+</a>
+
+<script>
+var obs=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(e.isIntersecting){e.target.classList.add('in');obs.unobserve(e.target);}
+  });
+},{threshold:0.07});
+document.querySelectorAll('.fade').forEach(function(el){obs.observe(el);});
+</script>
+</body>
+</html>
