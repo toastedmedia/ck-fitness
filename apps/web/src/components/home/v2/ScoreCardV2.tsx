@@ -6,9 +6,9 @@ import { useDay } from "../DayProvider";
 import { CheckinSheet } from "../CheckinSheet";
 
 const tile =
-  "flex min-h-[72px] flex-col justify-between rounded-2xl bg-white/[0.07] px-3 py-2.5 text-left text-white transition-transform active:scale-[0.97]";
-const label = "text-[11.5px] text-[#a3a5c4]";
-const big = "font-display text-[19px] leading-tight";
+  "flex flex-col gap-0.5 rounded-2xl bg-white/[0.07] px-3 py-2 text-left text-white transition-transform active:scale-[0.97]";
+const label = "text-[11.5px] leading-tight text-[#a3a5c4]";
+const big = "font-display text-[18px] leading-tight";
 const small = "text-[11.5px] text-[#7f81a6]";
 const ok = "text-[11.5px] text-[#9fe0b4]";
 
@@ -60,49 +60,43 @@ export function ScoreCardV2({
       isDone("workout") ? (
         <div key="workout" className={tile}>
           <span className={label}>Workout</span>
-          <span className={ok}>✓ Done today</span>
+          <span className={`${ok} leading-[1.6]`}>✓ Done today</span>
         </div>
       ) : (
         <Link key="workout" href={workoutHref ?? "#today"} className={tile}>
           <span className={label}>Workout</span>
-          <span className="text-[13px] font-medium">Start →</span>
+          <span className="text-[13.5px] font-medium leading-[1.6]">Start →</span>
         </Link>
       ),
     );
   if (item("water"))
     tiles.push(
-      <div key="water" className={`${tile} gap-1`}>
+      // The whole tile adds 250 mL; Undo appears once something has been added.
+      <div key="water" className={`${tile} relative`}>
         <button
           type="button"
           onClick={() => void day.addWater(250)}
-          className="text-left"
-          aria-label={`Water, ${litres(day.waterMl)} of ${litres(day.goals.waterTargetMl)} litres. Add 250 mL`}
+          className="flex flex-col gap-0.5 text-left"
+          aria-label={`Water, ${litres(day.waterMl)} of ${litres(day.goals.waterTargetMl)} litres. Tap to add 250 mL`}
         >
-          <span className={`${label} block`}>Water · tap to add 250 mL</span>
-          <span className={big}>{litres(day.waterMl)} L</span>{" "}
-          <span className={isDone("water") ? ok : small}>
-            {isDone("water") ? "✓ done" : `/ ${litres(day.goals.waterTargetMl)} L`}
+          <span className={label}>Water · tap to add</span>
+          <span>
+            <span className={big}>{litres(day.waterMl)} L</span>{" "}
+            <span className={isDone("water") ? ok : small}>
+              {isDone("water") ? "✓" : `/ ${litres(day.goals.waterTargetMl)}`}
+            </span>
           </span>
         </button>
-        <span className="flex gap-3 text-[11.5px] font-medium text-white/80">
+        {day.waterMl > 0 ? (
           <button
             type="button"
-            onClick={() => void day.addWater(500)}
-            className="min-h-7"
+            onClick={() => void day.undoWater()}
+            className="absolute bottom-2 right-3 text-[11.5px] text-white/70 underline underline-offset-4"
+            aria-label="Undo last water entry"
           >
-            +500 mL
+            Undo
           </button>
-          {day.waterMl > 0 ? (
-            <button
-              type="button"
-              onClick={() => void day.undoWater()}
-              className="min-h-7 underline underline-offset-4"
-              aria-label="Undo last water entry"
-            >
-              Undo
-            </button>
-          ) : null}
-        </span>
+        ) : null}
       </div>,
     );
   if (item("steps"))
@@ -112,6 +106,7 @@ export function ScoreCardV2({
         id="steps"
         type="button"
         aria-expanded={editSteps}
+        aria-label={`Steps, ${day.steps} of ${day.goals.stepGoal}. Tap to add steps`}
         onClick={() => {
           setStepsDraft("");
           setFixTotal(false);
@@ -123,9 +118,7 @@ export function ScoreCardV2({
         <span>
           <span className={big}>{day.steps.toLocaleString("en-CA")}</span>{" "}
           <span className={isDone("steps") ? ok : small}>
-            {isDone("steps")
-              ? "✓ done"
-              : `/ ${day.goals.stepGoal.toLocaleString("en-CA")}`}
+            {isDone("steps") ? "✓" : `/ ${day.goals.stepGoal.toLocaleString("en-CA")}`}
           </span>
         </span>
       </button>,
@@ -134,8 +127,8 @@ export function ScoreCardV2({
     tiles.push(
       isDone("checkin") ? (
         <div key="checkin" className={tile}>
-          <span className={label}>Daily check-in</span>
-          <span className={ok}>✓ Done</span>
+          <span className={label}>Check-in</span>
+          <span className={`${ok} leading-[1.6]`}>✓ Done</span>
         </div>
       ) : (
         <button
@@ -144,33 +137,30 @@ export function ScoreCardV2({
           onClick={() => setSheet(true)}
           className={tile}
         >
-          <span className={label}>Daily check-in</span>
-          <span className="text-[13px] font-medium">Do it now →</span>
+          <span className={label}>Check-in</span>
+          <span className="text-[13.5px] font-medium leading-[1.6]">Do it now →</span>
         </button>
       ),
     );
-  if (item("weigh"))
-    tiles.push(
-      isDone("weigh") ? (
-        <div key="weigh" className={tile}>
-          <span className={label}>Weigh-in</span>
-          <span className={ok}>✓ Today</span>
-        </div>
-      ) : (
-        <Link
-          key="weigh"
-          href="/home?log=weight#weight"
-          className="flex min-h-[72px] flex-col justify-between rounded-2xl bg-white px-3 py-2.5 text-brand transition-transform active:scale-[0.97]"
-        >
-          <span className="text-[11.5px] text-danger">
-            {weighOverdueDays && weighOverdueDays > 0
-              ? `Weigh-in · ${weighOverdueDays} days ago`
-              : "Weigh-in today"}
-          </span>
-          <span className="text-[13px] font-medium">Log now →</span>
-        </Link>
-      ),
-    );
+  // Weigh-in: a slim full-width row under the tiles (red when overdue) instead of a lone half tile.
+  const weighRow = !item("weigh") ? null : isDone("weigh") ? (
+    <div className="mt-2 flex items-center justify-between rounded-2xl bg-white/[0.07] px-3 py-2 text-[12.5px]">
+      <span className="text-[#a3a5c4]">Weigh-in</span>
+      <span className={ok}>✓ Today</span>
+    </div>
+  ) : (
+    <Link
+      href="/home?log=weight#weight"
+      className="mt-2 flex items-center justify-between rounded-2xl bg-white px-3 py-2.5 text-[13px] text-brand transition-transform active:scale-[0.98]"
+    >
+      <span className="text-danger">
+        {weighOverdueDays && weighOverdueDays > 0
+          ? `Weigh-in · ${weighOverdueDays} days ago`
+          : "Weigh-in due today"}
+      </span>
+      <span className="font-medium">Log now →</span>
+    </Link>
+  );
 
   return (
     <section
@@ -209,7 +199,10 @@ export function ScoreCardV2({
           style={{ width: `${day.score}%` }}
         />
       </div>
-      <div className="mt-3.5 grid grid-cols-2 gap-2">{tiles}</div>
+      <div className="mt-3 grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2">
+        {tiles}
+      </div>
+      {weighRow}
 
       {editSteps ? (
         <form

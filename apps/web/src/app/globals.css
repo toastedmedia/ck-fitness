@@ -357,3 +357,15 @@ button:not(:disabled):active {
   background: rgba(20, 21, 46, 0.75);
   padding: 2px 8px;
 }
+/* New design inside the iPhone app: no navy strip behind the home indicator (the floating tab bar replaces it);
+ * the tab bar floats just above the home indicator. The navy strip behind the clock stays. */
+html[data-native]:has([data-design="v2"])::after {
+  display: none;
+}
+html:has([data-design="v2"]),
+html:has([data-design="v2"]) body {
+  background: #f2f3f7;
+}
+html[data-native] [data-design="v2"] nav.pill-nav {
+  bottom: calc(8px + env(safe-area-inset-bottom));
+}

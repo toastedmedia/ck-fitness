@@ -15,7 +15,7 @@ export function PillNav() {
   return (
     <nav
       aria-label="Main"
-      className={`fixed inset-x-4 bottom-[calc(14px+env(safe-area-inset-bottom))] z-40 flex justify-between rounded-full bg-brand p-1.5 text-[#9a9cc0] shadow-[0_8px_24px_rgba(20,21,46,0.22)] transition-transform duration-300 md:hidden ${inLesson ? "translate-y-[140%]" : ""}`}
+      className={`pill-nav fixed inset-x-4 bottom-[calc(14px+env(safe-area-inset-bottom))] z-40 flex justify-between rounded-full bg-brand p-1.5 text-[#9a9cc0] shadow-[0_8px_24px_rgba(20,21,46,0.22)] transition-transform duration-300 md:hidden ${inLesson ? "translate-y-[140%]" : ""}`}
       aria-hidden={inLesson ? true : undefined}
     >
       {SHOWN.map((item) => {
