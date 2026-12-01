@@ -38,6 +38,8 @@ export interface ContinueItem {
   nextHref: string | null;
   /** Next lesson's thumbnail, else the training cover. */
   image: string | null;
+  /** True when the image is the 2:1 training cover (no lesson thumbnail): shown whole, not cropped. */
+  imageIsCover: boolean;
   done: boolean;
 }
 
@@ -124,6 +126,7 @@ export async function continueTraining(ctx: AppContext): Promise<ContinueItem[]>
       nextTitle: next ? (titles.get(next) ?? null) : null,
       nextHref: next && titles.has(next) ? `/programs/${p.slug}/${next}` : null,
       image: (next && thumbs.get(next)) || coverUrl(p.cover_path),
+      imageIsCover: !(next && thumbs.get(next)),
       done: isDone,
     };
   });

@@ -240,7 +240,7 @@ export default async function ProgramsPage({
                 <img
                   src={hero.image}
                   alt=""
-                  className="aspect-video w-full object-cover"
+                  className={`aspect-video w-full ${hero.imageIsCover ? "bg-brand object-contain" : "object-cover"}`}
                 />
               ) : (
                 <span className="block aspect-video w-full bg-gradient-to-br from-brand-soft to-brand" />

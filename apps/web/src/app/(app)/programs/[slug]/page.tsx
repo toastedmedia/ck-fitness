@@ -294,7 +294,9 @@ export default async function ProgramPage({
                 const isDone = doneSet.has(l.id);
                 if (v2) {
                   const isNext = !isDone && enr?.current_lesson_id === l.id;
-                  const thumb = thumbs.get(l.id) ?? cover;
+                  const own = thumbs.get(l.id);
+                  // No lesson thumbnail yet: show the 2:1 training cover whole (navy around it), never cropped.
+                  const thumb = own ?? cover;
                   const row = (
                     <>
                       <span className="relative w-28 shrink-0 overflow-hidden rounded-[10px]">
@@ -304,7 +306,7 @@ export default async function ProgramPage({
                             src={thumb}
                             alt=""
                             loading="lazy"
-                            className="aspect-video w-full object-cover"
+                            className={`aspect-video w-full ${own ? "object-cover" : "bg-brand object-contain"}`}
                           />
                         ) : (
                           <span className="block aspect-video w-full bg-gradient-to-br from-brand-soft to-brand" />

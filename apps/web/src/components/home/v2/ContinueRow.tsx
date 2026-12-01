@@ -33,7 +33,11 @@ export function ContinueRow({
             <span className="relative block">
               {t.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={t.image} alt="" className="aspect-video w-full object-cover" />
+                <img
+                  src={t.image}
+                  alt=""
+                  className={`aspect-video w-full ${t.imageIsCover ? "bg-brand object-contain" : "object-cover"}`}
+                />
               ) : (
                 <span
                   aria-hidden="true"

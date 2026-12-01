@@ -6,10 +6,23 @@ import { completeWorkout } from "@/app/(app)/actions";
 const pill =
   "flex min-h-10 flex-1 items-center justify-center rounded-xl bg-page text-[13px] font-medium text-brand";
 
-function Thumb({ src, className = "" }: { src: string | null; className?: string }) {
+function Thumb({
+  src,
+  className = "",
+  whole = false,
+}: {
+  src: string | null;
+  className?: string;
+  /** A 2:1 training cover standing in for a lesson thumbnail: shown whole on navy. */
+  whole?: boolean;
+}) {
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={`aspect-video w-full object-cover ${className}`} />
+    <img
+      src={src}
+      alt=""
+      className={`aspect-video w-full ${whole ? "bg-brand object-contain" : "object-cover"} ${className}`}
+    />
   ) : (
     <div
       aria-hidden="true"
@@ -88,7 +101,7 @@ export function TodayV2({
             className="flex items-center gap-3 rounded-card bg-surface p-2.5"
           >
             <span className="w-32 shrink-0 overflow-hidden rounded-xl">
-              <Thumb src={image} />
+              <Thumb src={image} whole={!thumb} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[12.5px] text-muted">
@@ -120,7 +133,7 @@ export function TodayV2({
       <div className="overflow-hidden rounded-card bg-brand text-white">
         {workout.href ? (
           <Link href={workout.href} className="relative block" aria-label={workout.title}>
-            <Thumb src={image} />
+            <Thumb src={image} whole={!thumb} />
             {!done ? (
               <span
                 aria-hidden="true"
