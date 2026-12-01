@@ -246,3 +246,15 @@ texts with masked numbers. Add a Privacy Policy line about texts and Twilio befo
 
 Tabs: **Overview** (contact details you can edit, plan, Stripe link and invoices, staff roles), **Questionnaire** (everything she answered at onboarding), **Check-ins** (daily and weekly), **Progress** (weight, measurements, water, steps, workouts), **Photos**, **Notes** (private to staff).
 Since 17 Oct 2026 owners, admins and coaches see every member's records and photos (members agree at sign-up; every view is in the audit log); support and content staff never do. Other admin pages: **Billing** (all subscriptions, estimated revenue, recent Stripe invoices; unused while purchase is off), **Trainings** (change Free/Member inline, upload covers), **Users** (search by name, email or phone; download contacts as CSV).
+
+## Calorie test (owners and admins)
+
+Admin -> **Calorie test** runs the same meal through Claude Opus 5.5 and Claude Sonnet 5.5 with the prompt members get.
+
+1. Weigh each food before photographing the plate and work out the real calories, protein, carbs and fat.
+2. **Add meal photos**, type the real numbers (the models never see them), add a note only if a member would type it.
+3. **Run test**. Each model shows its accuracy per number, how many meals were within 15% on calories, speed and cost.
+   "Meets the 85% bar" is about average calorie accuracy. Decide only after 20 or more meals.
+4. **Download results** keeps a spreadsheet copy. Photos are never saved; results stay in that browser until cleared.
+
+Every run uses API credits. To change the model members get, set `ANTHROPIC_NUTRITION_MODEL` in Vercel and redeploy.

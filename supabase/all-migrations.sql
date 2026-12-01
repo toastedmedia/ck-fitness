@@ -2346,3 +2346,8 @@ begin
      set allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif']
    where id = 'program-thumbnails';
 end $$;
+
+-- ===== 20261201000041_meal_item_grams.sql =====
+-- CK Nutrition: the weight in grams of each food in a meal (estimated by the AI, changeable by the member).
+-- Idempotent: safe to run more than once.
+alter table public.meal_items add column if not exists grams numeric(7,1) check (grams between 0 and 5000);

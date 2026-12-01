@@ -103,6 +103,12 @@ const NAV = [
     label: "Settings",
     roles: ["owner", "admin"],
   },
+  {
+    group: "System",
+    href: "/admin/nutrition-lab",
+    label: "Calorie test",
+    roles: ["owner", "admin"],
+  },
   { group: "System", href: "/admin/crm", label: "CRM sync", roles: ["owner", "admin"] },
   {
     group: "System",

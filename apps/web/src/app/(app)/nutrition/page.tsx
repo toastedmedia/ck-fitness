@@ -9,6 +9,7 @@ import {
   dayProgress,
   grams,
   localTime,
+  macroTargets,
   type MealType,
 } from "@ck/core";
 import { Button, Cap, Card } from "@/components/app/ui";
@@ -70,6 +71,11 @@ export default async function NutritionPage({
     calories: profile.daily_calorie_target,
     protein: profile.daily_protein_target,
   };
+  const targets = macroTargets({
+    ...target,
+    carbs: profile.daily_carbs_target,
+    fat: profile.daily_fat_target,
+  });
   const day = dayProgress(
     target,
     meals.map((m) => ({
@@ -157,11 +163,24 @@ export default async function NutritionPage({
             {day.proteinMet ? "Protein goal reached" : `${day.remainingProtein}g to go`}
           </p>
         </div>
+        {(
+          [
+            ["Carbs", day.consumed.carbs, targets.carbs],
+            ["Fat", day.consumed.fat, targets.fat],
+          ] as const
+        ).map(([name, eaten, goal]) => (
+          <div key={name} className="mt-3">
+            <p className="text-sm font-bold text-brand">
+              {name} {grams(eaten)}
+              <span className="font-normal text-muted"> / {goal}g</span>
+            </p>
+            <Bar
+              pct={goal ? Math.min(100, Math.round((eaten / goal) * 100)) : 0}
+              label={`${name} toward today's target`}
+            />
+          </div>
+        ))}
         <p className="mt-3 text-xs text-muted">
-          Carbs {grams(day.consumed.carbs)}
-          {profile.daily_carbs_target ? ` / ${profile.daily_carbs_target}g` : ""} · Fat{" "}
-          {grams(day.consumed.fat)}
-          {profile.daily_fat_target ? ` / ${profile.daily_fat_target}g` : ""} ·{" "}
           {meals.length} meal{meals.length === 1 ? "" : "s"} logged
         </p>
       </Card>

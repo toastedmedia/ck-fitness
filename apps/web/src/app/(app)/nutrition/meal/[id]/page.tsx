@@ -35,6 +35,7 @@ export default async function MealPage({
   const items: EditorItem[] = (rows ?? []).map((r) => ({
     name: r.name,
     serving: r.serving_description ?? "",
+    grams: r.grams ? String(Number(r.grams)) : "",
     calories: String(r.final_calories),
     protein: String(Number(r.final_protein_g)),
     carbs: String(Number(r.final_carbs_g)),

@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { distinctRecent, localTime, mealTypeForHour, validMealDate } from "@ck/core";
+import {
+  distinctRecent,
+  hasAiConsent,
+  localTime,
+  mealTypeForHour,
+  validMealDate,
+} from "@ck/core";
 import { Flash } from "@/components/app/ui";
 import { LockedNutrition } from "@/components/nutrition/Bits";
 import { ScanFlow } from "@/components/nutrition/ScanFlow";
 import { nutritionGate } from "@/lib/nutrition";
 import { aiConfigured } from "@/lib/nutrition-ai";
 
-export const maxDuration = 60;
+// A careful estimate can take most of a minute, with one retry.
+export const maxDuration = 120;
 export const metadata: Metadata = { title: "Log meal" };
 
 const ERRORS: Record<string, string> = {
@@ -39,7 +46,7 @@ export default async function LogMealPage({
   const { data: past } = await supabase
     .from("meal_logs")
     .select(
-      "id,eaten_at,meal_items(name,serving_description,final_calories,final_protein_g,final_carbs_g,final_fat_g,confidence,sort_order)",
+      "id,eaten_at,meal_items(name,grams,serving_description,final_calories,final_protein_g,final_carbs_g,final_fat_g,confidence,sort_order)",
     )
     .eq("user_id", user.id)
     .order("eaten_at", { ascending: false })
@@ -50,6 +57,7 @@ export default async function LogMealPage({
       items: (
         (m.meal_items ?? []) as {
           name: string;
+          grams: number | null;
           serving_description: string | null;
           final_calories: number;
           final_protein_g: number;
@@ -63,6 +71,7 @@ export default async function LogMealPage({
         .map((i) => ({
           name: i.name,
           serving: i.serving_description ?? "",
+          grams: i.grams ? String(Number(i.grams)) : "",
           calories: String(i.final_calories),
           protein: String(Number(i.final_protein_g)),
           carbs: String(Number(i.final_carbs_g)),
@@ -87,7 +96,7 @@ export default async function LogMealPage({
       <ScanFlow
         userId={user.id}
         aiAvailable={aiConfigured()}
-        aiConsent={Boolean(np.ai_consent_at)}
+        aiConsent={hasAiConsent(np.ai_consent_at)}
         recent={recent}
         mode={sp.mode === "label" ? "label" : "meal"}
         startManual={sp.manual === "1"}

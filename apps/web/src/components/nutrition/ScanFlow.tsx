@@ -113,6 +113,7 @@ export function ScanFlow({
       const items: EditorItem[] = r.items.map((i) => ({
         name: i.name,
         serving: i.serving,
+        grams: i.grams ? String(i.grams) : "",
         calories: String(i.calories),
         protein: String(i.protein),
         carbs: String(i.carbs),
@@ -155,7 +156,7 @@ export function ScanFlow({
         <p role="status" className="text-sm font-bold text-brand">
           {isLabel ? "Reading the label…" : "Estimating your meal…"}
         </p>
-        <p className="mt-1 text-xs text-muted">This usually takes a few seconds.</p>
+        <p className="mt-1 text-xs text-muted">This can take up to a minute.</p>
       </Card>
     );
 
@@ -244,7 +245,7 @@ export function ScanFlow({
           <p className="mt-1 text-xs">
             {isLabel
               ? "Take a clear, close photo of the Nutrition Facts table on the pack. We read the numbers for one serving, and you check them before anything is saved."
-              : "Take a photo and get an estimate of calories and protein. You review and correct it before anything is saved."}
+              : "Take a photo and get an estimate of calories, protein, carbs and fat. You review and correct it before anything is saved."}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Button type="button" onClick={() => cam.current?.click()}>

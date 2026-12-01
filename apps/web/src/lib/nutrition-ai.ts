@@ -1,81 +1,97 @@
 import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import * as z from "zod/v4";
 import { extractJson, parseAiMeal, type AiMeal } from "@ck/core";
 
-/** The model is a setting, not a constant: change OPENAI_NUTRITION_MODEL in Vercel without a code change. */
-export const aiModel = () => process.env.OPENAI_NUTRITION_MODEL || "gpt-4o-mini";
-export const aiConfigured = () => Boolean(process.env.OPENAI_API_KEY);
+/** The two models the owners compare in Admin -> Calorie test. */
+export const AI_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"] as const;
+export const AI_EFFORTS = ["low", "medium", "high"] as const;
+export type AiEffort = (typeof AI_EFFORTS)[number];
 
-const SYSTEM = `You are the meal estimator inside a fitness coaching app. You estimate the nutrition of a meal from a photo and/or a short text description.
+/** Settings, not constants: change them in Vercel without a code change. */
+export const aiModel = () => process.env.ANTHROPIC_NUTRITION_MODEL || AI_MODELS[0];
+export const aiEffort = (): AiEffort => {
+  const e = process.env.ANTHROPIC_NUTRITION_EFFORT as AiEffort;
+  return AI_EFFORTS.includes(e) ? e : "high";
+};
+export const aiConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
-Rules:
-1. These are ESTIMATES only. Never claim exact calories or exact portions.
-2. List each visible food as its own item. Combine tiny garnishes into the dish they belong to.
-3. Estimate realistic serving sizes for the amount actually shown, and describe the serving in plain words (for example "2 medium rotis", "1 small bowl").
-4. Be honest about uncertainty. Set confidence to "low", "medium" or "high" for every item.
-5. Mention hidden oil, ghee, butter, cream, sugar or sauces in "notes" when relevant, and include a sensible amount in your estimate.
-6. If the member gave a description or corrections, trust them over what you think you see.
-7. No medical claims. Do not diagnose, do not mention eating disorders or medical conditions, do not prescribe or recommend extreme diets or calorie levels.
-8. If you are unsure, pick a reasonable midpoint estimate for tracking and say why in "notes".
-9. You know home-cooked and restaurant foods from around the world, including South Asian meals (roti, chapati, paratha, dal, rajma, chole, paneer dishes, sabji, biryani, pulao, poha, idli, dosa, kadhi, dahi, lassi, chai, butter chicken, chicken curry, mixed homemade thali meals). Estimate from what is actually in the meal; do not use a fixed number per dish name.
-10. If the image does not contain food and there is no description, return an empty "items" array and explain in "notes".
+const SYSTEM = `You estimate the nutrition of a meal for a fitness coaching app, from a photo and/or the member's description. Members track calories, protein, carbohydrate and fat with your numbers, after checking and correcting them, so give the most accurate estimate the evidence supports.
 
-Return ONLY a JSON object, no prose, in exactly this shape:
-{
-  "items": [
-    {
-      "name": "Roti",
-      "quantity": 2,
-      "serving_description": "2 medium rotis",
-      "estimated_calories": 190,
-      "estimated_protein_g": 6,
-      "estimated_carbs_g": 38,
-      "estimated_fat_g": 2,
-      "confidence": "medium"
-    }
-  ],
-  "totals": { "estimated_calories": 0, "estimated_protein_g": 0, "estimated_carbs_g": 0, "estimated_fat_g": 0 },
-  "notes": ["short plain-English notes about uncertainty"]
-}
-Numbers must be plain numbers (no units, no ranges).`;
+How to work:
+- List each food as its own item. Fold tiny garnishes into the dish they belong to.
+- First estimate each item's cooked weight in grams from the size cues in the photo (a dinner plate is usually about 26 cm across and a side bowl 12 to 15 cm; use cutlery, hands, cups and packaging too). Then work out calories and macros for that weight from standard food composition values. Calories should agree with the macros (about 4 kcal per gram of protein or carbohydrate, 9 per gram of fat).
+- Include the cooking oil, butter, ghee, cream, sugar and sauces the dish normally contains, even when you cannot see them, and mention important hidden ones in "notes".
+- You know home-cooked and restaurant food from around the world, including South Asian meals (roti, chapati, paratha, dal, rajma, chole, paneer dishes, sabji, biryani, pulao, poha, idli, dosa, kadhi, dahi, lassi, chai, butter chicken, chicken curry, mixed home thalis). Estimate what is actually on the plate, not a fixed number per dish name.
+- The member's description or correction is more reliable than the photo. When they give weights, counts, ingredients or amounts, use them.
+- "serving_description": the amount in plain words, for example "2 medium rotis" or "1 small bowl".
+- "confidence": low, medium or high for each item.
+- Give one best estimate, never a range. If you are unsure, say why in "notes" (at most three short plain-English notes).
+- No medical claims or diagnoses, no mention of eating disorders or medical conditions, and no diet or calorie advice.
+- If there is no food in the photo and no description of food, return an empty "items" list and explain in "notes".`;
 
 /** Variant for a photo of a packaged food's Nutrition Facts table (CK Food Scan, product not found). */
 const LABEL_SYSTEM = `You read Nutrition Facts labels for a fitness coaching app. The photo shows the nutrition table on a food package (Canadian/US "Nutrition Facts" or a per-100 g table).
 
-Rules:
-1. Read the numbers printed on the label. Do not guess from the type of food.
-2. Return ONE item for ONE serving as stated on the label. If the label only shows per 100 g or 100 mL, use 100 g (or 100 mL) as the serving.
-3. "name": the product name if it is visible on the package or given by the member, otherwise "Packaged food".
-4. "serving_description": the serving exactly as printed, in plain words (for example "3/4 cup (175 g)", "1 bar (60 g)", "100 g").
-5. Calories in kcal. If only kJ is printed, divide by 4.184. Protein, carbohydrate and fat in grams.
-6. "confidence": "high" if all four numbers are clearly readable, "medium" if one is unclear, "low" if most are unclear.
-7. If you cannot see a nutrition table, return an empty "items" array and explain in "notes" (for example "Please photograph the Nutrition Facts table").
-8. No medical or health claims about the product.
-
-Return ONLY a JSON object, no prose, in exactly this shape:
-{
-  "items": [
-    {
-      "name": "Greek yogurt",
-      "quantity": 1,
-      "serving_description": "3/4 cup (175 g)",
-      "estimated_calories": 100,
-      "estimated_protein_g": 18,
-      "estimated_carbs_g": 6,
-      "estimated_fat_g": 0,
-      "confidence": "high"
-    }
-  ],
-  "totals": { "estimated_calories": 0, "estimated_protein_g": 0, "estimated_carbs_g": 0, "estimated_fat_g": 0 },
-  "notes": ["short plain-English notes, for example which serving size was used"]
-}
-Numbers must be plain numbers (no units, no ranges).`;
+How to work:
+- Read the numbers printed on the label. Do not guess from the type of food.
+- Return one item for one serving as stated on the label. If the label only shows per 100 g or 100 mL, use 100 g (or 100 mL) as the serving.
+- "name": the product name if it is visible on the package or given by the member, otherwise "Packaged food".
+- "grams": the weight of that serving in grams (or mL). Use 0 if the label does not say.
+- "serving_description": the serving as printed, in plain words (for example "3/4 cup (175 g)", "1 bar (60 g)", "100 g").
+- Calories in kcal. If only kJ is printed, divide by 4.184. Protein, carbohydrate and fat in grams.
+- "confidence": high if all four numbers are clearly readable, medium if one is unclear, low if most are unclear.
+- If you cannot see a nutrition table, return an empty "items" list and explain in "notes" (for example "Please photograph the Nutrition Facts table").
+- No medical or health claims about the product.`;
 
 export const promptFor = (kind: "meal" | "label" = "meal") =>
   kind === "label" ? LABEL_SYSTEM : SYSTEM;
 
+/** The shape the model must answer in. Grams comes first so the weight is estimated before the numbers. */
+const Estimate = z.object({
+  items: z.array(
+    z.object({
+      name: z.string(),
+      grams: z.number(),
+      serving_description: z.string(),
+      estimated_calories: z.number(),
+      estimated_protein_g: z.number(),
+      estimated_carbs_g: z.number(),
+      estimated_fat_g: z.number(),
+      confidence: z.enum(["low", "medium", "high"]),
+    }),
+  ),
+  notes: z.array(z.string()),
+});
+
+export interface AiUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/** US dollars per million tokens (input, output), list prices on 2026-12-01. */
+const PRICES: Record<string, [number, number]> = {
+  "claude-opus-5-5": [4, 20],
+  "claude-sonnet-5-5": [2, 10],
+  "claude-opus-5": [5, 25],
+  "claude-opus-4-8": [5, 25],
+  "claude-sonnet-5": [2, 10],
+};
+/** What one estimate cost, or null for a model without a price here. */
+export function estimateCostUsd(model: string, usage: AiUsage): number | null {
+  const p = PRICES[model];
+  return p ? (usage.inputTokens * p[0] + usage.outputTokens * p[1]) / 1e6 : null;
+}
+
 export type AnalyzeResult =
-  | { ok: true; value: AiMeal; model: string }
-  | { ok: false; error: "unavailable" | "unreadable" | "failed" };
+  | { ok: true; value: AiMeal; model: string; usage: AiUsage }
+  | {
+      ok: false;
+      error: "unavailable" | "unreadable" | "failed";
+      /** Technical reason, for the owners' test page and logs. Never shown to members. */
+      detail?: string;
+    };
 
 /** Server only. The API key never reaches the browser. Nothing is saved here: the member reviews first. */
 export async function analyzeMeal(input: {
@@ -84,61 +100,73 @@ export async function analyzeMeal(input: {
   mealType?: string;
   /** "label": the photo is a Nutrition Facts table, read the numbers instead of estimating a meal. */
   kind?: "meal" | "label";
+  /** Only the owners' test page overrides these. */
+  model?: string;
+  effort?: AiEffort;
 }): Promise<AnalyzeResult> {
   if (!aiConfigured()) return { ok: false, error: "unavailable" };
-  const model = aiModel();
+  const model = input.model ?? aiModel();
   const context = [
     input.mealType ? `Meal type: ${input.mealType}.` : "",
     input.description ? `The member says: "${input.description.slice(0, 500)}"` : "",
   ]
     .filter(Boolean)
     .join("\n");
-  const content: unknown[] = [
-    {
-      type: "text",
-      text:
-        context ||
-        (input.kind === "label"
-          ? "Read the Nutrition Facts label in this photo."
-          : "Estimate the meal in this photo."),
-    },
-  ];
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   if (input.imageBase64)
     content.push({
-      type: "image_url",
-      image_url: { url: `data:image/jpeg;base64,${input.imageBase64}`, detail: "auto" },
+      type: "image",
+      source: { type: "base64", media_type: "image/jpeg", data: input.imageBase64 },
     });
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45_000);
+  content.push({
+    type: "text",
+    text:
+      context ||
+      (input.kind === "label"
+        ? "Read the Nutrition Facts label in this photo."
+        : "Estimate the meal in this photo."),
+  });
+
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        "content-type": "application/json",
+    // One retry, and a timeout that keeps both attempts inside the page's time limit.
+    const client = new Anthropic({ maxRetries: 1, timeout: 55_000 });
+    const res = await client.beta.messages.create({
+      model,
+      max_tokens: 16_000,
+      // If the model declines a request, the service answers it with its recommended stand-in.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: promptFor(input.kind),
+      messages: [{ role: "user", content }],
+      output_config: {
+        effort: input.effort ?? aiEffort(),
+        format: betaZodOutputFormat(Estimate),
       },
-      body: JSON.stringify({
-        model,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: promptFor(input.kind) },
-          { role: "user", content },
-        ],
-      }),
     });
-    if (!res.ok) {
-      console.error("openai nutrition request failed", res.status);
-      return { ok: false, error: "failed" };
+    if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") {
+      console.error("claude nutrition stopped", res.stop_reason);
+      return { ok: false, error: "failed", detail: `Stopped: ${res.stop_reason}` };
     }
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const parsed = parseAiMeal(extractJson(data.choices?.[0]?.message?.content ?? ""));
-    if (!parsed.ok) return { ok: false, error: "unreadable" };
-    return { ok: true, value: parsed.value, model };
+    // After a stand-in takes over, only what follows the last hand-over counts.
+    const from = res.content.map((b) => b.type).lastIndexOf("fallback") + 1;
+    const text = res.content
+      .slice(from)
+      .map((b) => (b.type === "text" ? b.text : ""))
+      .join("");
+    const usage = {
+      inputTokens: res.usage.input_tokens,
+      outputTokens: res.usage.output_tokens,
+    };
+    console.log("claude nutrition", res.model, usage.inputTokens, usage.outputTokens);
+    const parsed = parseAiMeal(extractJson(text));
+    if (!parsed.ok) return { ok: false, error: "unreadable", detail: parsed.error };
+    return { ok: true, value: parsed.value, model: res.model, usage };
   } catch (e) {
-    console.error("openai nutrition error", (e as Error).name);
-    return { ok: false, error: "failed" };
-  } finally {
-    clearTimeout(timer);
+    const detail =
+      e instanceof Anthropic.APIError
+        ? `${e.status ?? "network"}: ${e.message}`.slice(0, 300)
+        : (e as Error).name;
+    console.error("claude nutrition error", detail);
+    return { ok: false, error: "failed", detail };
   }
 }

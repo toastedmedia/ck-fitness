@@ -99,6 +99,18 @@ export function dayProgress(target: Targets, meals: Partial<Macros>[]): DayProgr
   };
 }
 
+/**
+ * All four daily targets. Carbs and fat are worked out from calories and protein unless she set her own:
+ * fat is 30% of calories and carbs are what is left.
+ */
+export function macroTargets(t: Targets): Macros {
+  const fat = t.fat ?? Math.round((t.calories * 0.3) / 9 / 5) * 5;
+  const carbs =
+    t.carbs ??
+    Math.max(0, Math.round((t.calories - t.protein * 4 - fat * 9) / 4 / 5) * 5);
+  return { calories: t.calories, protein: t.protein, carbs, fat };
+}
+
 /** Suggested meal type from the member's local hour. She can always change it. */
 export function mealTypeForHour(hour: number): MealType {
   if (hour >= 4 && hour < 11) return "breakfast";
@@ -185,6 +197,8 @@ export function validateTargets(
 export interface MealItemInput {
   name: string;
   quantity: number | null;
+  /** Weight of this food in grams (or mL), when known. */
+  grams: number | null;
   serving: string;
   calories: number;
   protein: number;
@@ -205,10 +219,12 @@ export function cleanItem(raw: Record<string, unknown>): MealItemInput | null {
     .slice(0, 120);
   if (!name) return null;
   const q = Number(raw.quantity);
+  const g = Number(raw.grams);
   const conf = String(raw.confidence ?? "");
   return {
     name,
     quantity: Number.isFinite(q) && q > 0 ? Math.min(9999, q) : null,
+    grams: Number.isFinite(g) && g > 0 ? round1(Math.min(5000, g)) : null,
     serving: String(raw.serving ?? "")
       .trim()
       .slice(0, 160),
@@ -274,6 +290,7 @@ export function parseAiMeal(
     const item = cleanItem({
       name: x.name,
       quantity: x.quantity,
+      grams: x.grams,
       serving: x.serving_description,
       calories: x.estimated_calories,
       protein: x.estimated_protein_g,
@@ -486,7 +503,62 @@ export const isTester = (email: string | null | undefined, testers: string[]) =>
   Boolean(email) && testers.includes(String(email).trim().toLowerCase());
 
 export const AI_CONSENT_TEXT =
-  "To estimate your meal, the photo and any note you add are sent securely to OpenAI, a third-party AI service, only to create the estimate. We do not send your name or email.";
+  "To estimate your meal, the photo and any note you add are sent securely to Anthropic (the Claude AI service), only to create the estimate. We do not send your name or email.";
+
+/** Agreements given before this named a different AI service, so she is asked once more. */
+export const AI_CONSENT_SINCE = "2026-12-01T00:00:00Z";
+export const hasAiConsent = (agreedAt: string | null | undefined) =>
+  Boolean(agreedAt) && Date.parse(agreedAt as string) >= Date.parse(AI_CONSENT_SINCE);
+
+/* ------------------------------------------------------------ accuracy test */
+/**
+ * How close an estimate is to the real value, as a percentage: 100 is exact, 90 means 10% off.
+ * Null when the real value is not known (or is zero, where a percentage means nothing).
+ */
+export function accuracyPct(
+  estimate: number,
+  actual: number | null | undefined,
+): number | null {
+  if (!actual || !Number.isFinite(actual) || actual <= 0) return null;
+  return Math.max(0, Math.round(100 - (Math.abs(estimate - actual) / actual) * 100));
+}
+
+export interface AccuracySummary {
+  /** Meals that had at least one real value to compare with. */
+  scored: number;
+  /** Average closeness (0 to 100) for each number; null when no real values were given. */
+  calories: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  /** Share of meals whose calories were within 15% of the real value. */
+  caloriesWithin15: number | null;
+}
+
+/** How one model did across the test meals. Only numbers with a known real value count. */
+export function summarizeAccuracy(
+  meals: { actual: Partial<Macros>; estimate: Macros }[],
+): AccuracySummary {
+  const keys = ["calories", "protein", "carbs", "fat"] as const;
+  const scores = meals.map((m) =>
+    keys.map((k) => accuracyPct(m.estimate[k], m.actual[k])),
+  );
+  const mean = (i: number) => {
+    const v = scores.map((s) => s[i]).filter((n): n is number => n !== null);
+    return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+  };
+  const cal = scores.map((s) => s[0]).filter((n): n is number => n !== null);
+  return {
+    scored: scores.filter((s) => s.some((n) => n !== null)).length,
+    calories: mean(0),
+    protein: mean(1),
+    carbs: mean(2),
+    fat: mean(3),
+    caloriesWithin15: cal.length
+      ? Math.round((cal.filter((n) => n >= 85).length / cal.length) * 100)
+      : null,
+  };
+}
 
 /* ------------------------------------------------------------ streaks, recents */
 /**
@@ -522,6 +594,17 @@ export function distinctRecent<T extends { items: { name: string }[] }>(
     if (out.length >= max) break;
   }
   return out;
+}
+
+/** The same food at a different weight: every number follows the grams. */
+export function forGrams(base: Macros & { grams: number }, grams: number): Macros {
+  const f = base.grams > 0 && grams > 0 ? grams / base.grams : 1;
+  return {
+    calories: Math.round(base.calories * f),
+    protein: round1(base.protein * f),
+    carbs: round1(base.carbs * f),
+    fat: round1(base.fat * f),
+  };
 }
 
 /** Scales a food row's numbers (portion slider). */

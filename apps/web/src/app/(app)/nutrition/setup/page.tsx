@@ -10,6 +10,7 @@ import {
   isNutritionGoal,
   lengthToCm,
   lengthUnit,
+  macroTargets,
   weightToKg,
   weightUnit,
 } from "@ck/core";
@@ -205,6 +206,9 @@ export default async function NutritionSetupPage({
               {est.calories.toLocaleString("en-CA")} kcal/day
             </p>
             <p className="text-sm font-bold text-brand">{est.protein}g protein/day</p>
+            <p className="text-sm text-brand">
+              {macroTargets(est).carbs}g carbs · {macroTargets(est).fat}g fat
+            </p>
             <p className="mt-2 text-[11px] text-muted">
               This is an estimated starting point based on the information you provided.
               You or your CK coach can adjust it. It is not medical advice.
@@ -248,6 +252,7 @@ export default async function NutritionSetupPage({
                 name="carbs"
                 inputMode="numeric"
                 defaultValue={existing?.daily_carbs_target ?? ""}
+                placeholder="Automatic"
                 className={input}
               />
             </label>
@@ -257,6 +262,7 @@ export default async function NutritionSetupPage({
                 name="fat"
                 inputMode="numeric"
                 defaultValue={existing?.daily_fat_target ?? ""}
+                placeholder="Automatic"
                 className={input}
               />
             </label>

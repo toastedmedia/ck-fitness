@@ -66,6 +66,12 @@ export async function logFood(formData: FormData): Promise<void> {
     user_id: user.id,
     name,
     quantity: "servings" in portion ? portion.servings : null,
+    grams:
+      "grams" in portion
+        ? portion.grams
+        : product!.servingG
+          ? Math.round(product!.servingG * portion.servings * 10) / 10
+          : null,
     serving_description: macros!.serving.slice(0, 160),
     final_calories: macros!.calories,
     final_protein_g: macros!.protein,

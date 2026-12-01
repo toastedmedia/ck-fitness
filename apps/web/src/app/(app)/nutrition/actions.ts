@@ -8,6 +8,7 @@ import {
   asUnits,
   cleanItem,
   estimateTargets,
+  hasAiConsent,
   isActivity,
   isMealType,
   isNutritionGoal,
@@ -96,7 +97,8 @@ export async function saveTargets(formData: FormData): Promise<void> {
             daily_carbs_target: optional(formData, "carbs", 1000),
             daily_fat_target: optional(formData, "fat", 500),
           }
-        : {}),
+        : // The estimate works carbs and fat out from calories and protein.
+          { daily_carbs_target: null, daily_fat_target: null }),
     },
     { onConflict: "user_id" },
   );
@@ -205,6 +207,7 @@ export async function saveMeal(formData: FormData): Promise<void> {
       user_id: user.id,
       name: i.name,
       quantity: i.quantity,
+      grams: i.grams,
       serving_description: i.serving || null,
       ai_calories: i.ai?.calories ?? null,
       ai_protein_g: i.ai?.protein ?? null,
@@ -256,6 +259,7 @@ export type ScanResult =
       items: {
         name: string;
         serving: string;
+        grams: number | null;
         calories: number;
         protein: number;
         carbs: number;
@@ -291,7 +295,7 @@ export async function scanMeal(input: {
     .select("ai_consent_at")
     .eq("user_id", user.id)
     .maybeSingle();
-  if (!consent?.ai_consent_at)
+  if (!hasAiConsent(consent?.ai_consent_at))
     return { ok: false, error: "Please agree to the AI scan notice first." };
   const description = (input.description ?? "").trim().slice(0, 500);
   const photoPath = input.photoPath ?? "";
@@ -332,9 +336,11 @@ export async function scanMeal(input: {
     mealType: isMealType(input.mealType) ? input.mealType : undefined,
     kind,
   });
-  await supabase
-    .from("meal_scans")
-    .insert({ user_id: user.id, model: aiModel(), ok: result.ok });
+  await supabase.from("meal_scans").insert({
+    user_id: user.id,
+    model: result.ok ? result.model : aiModel(),
+    ok: result.ok,
+  });
   if (!result.ok) {
     await track(user.id, "meal_scan_failed", { reason: result.error });
     return {
@@ -353,6 +359,7 @@ export async function scanMeal(input: {
     items: result.value.items.map((i) => ({
       name: i.name,
       serving: i.serving,
+      grams: i.grams,
       calories: i.calories,
       protein: i.protein,
       carbs: i.carbs,
@@ -431,6 +438,7 @@ export async function copyYesterday(): Promise<void> {
           user_id: user.id,
           name: i.name,
           quantity: i.quantity,
+          grams: i.grams,
           serving_description: i.serving_description,
           final_calories: i.final_calories,
           final_protein_g: i.final_protein_g,

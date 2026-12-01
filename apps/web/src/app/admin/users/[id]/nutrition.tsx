@@ -137,6 +137,7 @@ export async function NutritionTab({
               <li key={i.id} className="py-2">
                 <b>{i.name}</b>
                 {i.serving_description ? ` · ${i.serving_description}` : ""}
+                {i.grams ? ` · ${Number(i.grams)} g` : ""}
                 <span className="block text-xs text-muted">
                   {i.final_calories} kcal · P {Number(i.final_protein_g)}g · C{" "}
                   {Number(i.final_carbs_g)}g · F {Number(i.final_fat_g)}g

@@ -26,8 +26,8 @@ export function LockedNutrition({ native }: { native: boolean }) {
         Nutrition tracking is part of CK Membership
       </h2>
       <p className="mt-1 text-xs">
-        Snap a photo of your meal, get an estimate of calories and protein, and see your
-        day add up.
+        Snap a photo of your meal, get an estimate of calories, protein, carbs and fat,
+        and see your day add up.
       </p>
       {native ? (
         <p className="mt-2 text-xs font-bold text-brand">Available with CK Membership.</p>

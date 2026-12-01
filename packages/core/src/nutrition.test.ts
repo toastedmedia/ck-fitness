@@ -24,6 +24,11 @@ import {
   sumMacros,
   validMealDate,
   validateTargets,
+  accuracyPct,
+  hasAiConsent,
+  macroTargets,
+  forGrams,
+  summarizeAccuracy,
 } from "./nutrition";
 
 describe("daily totals", () => {
@@ -360,5 +365,68 @@ describe("streaks, recents and portions", () => {
     expect(
       scaleItem({ calories: 200, protein: 10, carbs: 30, fat: 5 }, 99).calories,
     ).toBe(200);
+  });
+});
+
+describe("targets, grams, consent and accuracy", () => {
+  it("works out carbs and fat from calories and protein unless she set her own", () => {
+    expect(macroTargets({ calories: 2000, protein: 120 })).toEqual({
+      calories: 2000,
+      protein: 120,
+      carbs: 235,
+      fat: 65,
+    });
+    expect(
+      macroTargets({ calories: 2000, protein: 120, carbs: 180, fat: null }),
+    ).toMatchObject({ carbs: 180, fat: 65 });
+    expect(macroTargets({ calories: 1000, protein: 400 }).carbs).toBe(0);
+  });
+  it("keeps a sensible weight for each food", () => {
+    expect(cleanItem({ name: "Dal", grams: "180.25" })?.grams).toBe(180.3);
+    expect(cleanItem({ name: "Dal", grams: 0 })?.grams).toBeNull();
+    expect(cleanItem({ name: "Dal", grams: 99999 })?.grams).toBe(5000);
+    const r = parseAiMeal({
+      items: [{ name: "Roti", grams: 80, estimated_calories: 210 }],
+    });
+    expect(r.ok && r.value.items[0]?.grams).toBe(80);
+  });
+  it("asks again for consent given before the AI service changed", () => {
+    expect(hasAiConsent(null)).toBe(false);
+    expect(hasAiConsent("2026-10-17T20:00:00+00:00")).toBe(false);
+    expect(hasAiConsent("2026-12-02T09:00:00+00:00")).toBe(true);
+  });
+  it("changes every number with the weight", () => {
+    const dal = { grams: 200, calories: 220, protein: 13, carbs: 30, fat: 6 };
+    expect(forGrams(dal, 300)).toEqual({
+      calories: 330,
+      protein: 19.5,
+      carbs: 45,
+      fat: 9,
+    });
+    expect(forGrams(dal, 0)).toMatchObject({ calories: 220 });
+  });
+  it("sums up a model across test meals, using only known values", () => {
+    const estimate = { calories: 450, protein: 30, carbs: 40, fat: 20 };
+    const s = summarizeAccuracy([
+      { actual: { calories: 500, protein: 30 }, estimate },
+      { actual: { calories: 900 }, estimate },
+      { actual: {}, estimate },
+    ]);
+    expect(s).toEqual({
+      scored: 2,
+      calories: 70,
+      protein: 100,
+      carbs: null,
+      fat: null,
+      caloriesWithin15: 50,
+    });
+    expect(summarizeAccuracy([])).toMatchObject({ scored: 0, calories: null });
+  });
+  it("scores an estimate against the real value", () => {
+    expect(accuracyPct(450, 500)).toBe(90);
+    expect(accuracyPct(550, 500)).toBe(90);
+    expect(accuracyPct(1500, 500)).toBe(0);
+    expect(accuracyPct(10, 0)).toBeNull();
+    expect(accuracyPct(10, null)).toBeNull();
   });
 });

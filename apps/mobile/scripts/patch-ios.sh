@@ -9,7 +9,7 @@ set_bool() { "$PB" -c "Set :$1 $2" "$PLIST" 2>/dev/null || "$PB" -c "Add :$1 boo
 # iPhone home-screen labels cut off after about 11 characters, so the icon says "Chardikala".
 set_str CFBundleDisplayName "Chardikala"
 set_str NSPhotoLibraryUsageDescription "Choose photos for your progress photos and community posts. They stay private unless you share them."
-set_str NSCameraUsageDescription "Take a photo for your progress photos or a community post."
+set_str NSCameraUsageDescription "Take photos of your meals, food barcodes, progress or a community post."
 set_bool ITSAppUsesNonExemptEncryption false
 # Apple Health (1.0.2): read steps and weight only. Apple shows this text in its Health permission sheet.
 set_str NSHealthShareUsageDescription "Chardikala reads your steps and weight from Apple Health to fill in your daily steps and weigh-ins automatically. Health data is never used for advertising."
