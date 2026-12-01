@@ -1,18 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import {
-  distinctRecent,
-  hasAiConsent,
-  localTime,
-  localToUtc,
-  mealTypeForHour,
-  validMealDate,
-} from "@ck/core";
+import { hasAiConsent, localTime, mealTypeForHour, validMealDate } from "@ck/core";
 import { Flash } from "@/components/app/ui";
 import { LockedNutrition } from "@/components/nutrition/Bits";
 import { ScanFlow } from "@/components/nutrition/ScanFlow";
 import { nutritionGate } from "@/lib/nutrition";
-import { allowanceFor, scansLeft, scansUsedSince } from "@/lib/nutrition-limits";
+import { scansLeftToday } from "@/lib/nutrition-limits";
 import { aiConfigured } from "@/lib/nutrition-ai";
 
 // A careful estimate can take most of a minute, with one retry.
@@ -45,53 +38,7 @@ export default async function LogMealPage({
     .eq("user_id", user.id)
     .maybeSingle();
   if (!np) redirect("/nutrition/setup");
-  const { data: past } = await supabase
-    .from("meal_logs")
-    .select(
-      "id,eaten_at,meal_items(name,grams,serving_description,final_calories,final_protein_g,final_carbs_g,final_fat_g,confidence,sort_order)",
-    )
-    .eq("user_id", user.id)
-    .order("eaten_at", { ascending: false })
-    .limit(40);
-  const recent = distinctRecent(
-    (past ?? []).map((m) => ({
-      id: m.id as string,
-      items: (
-        (m.meal_items ?? []) as {
-          name: string;
-          grams: number | null;
-          serving_description: string | null;
-          final_calories: number;
-          final_protein_g: number;
-          final_carbs_g: number;
-          final_fat_g: number;
-          confidence: string | null;
-          sort_order: number;
-        }[]
-      )
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map((i) => ({
-          name: i.name,
-          serving: i.serving_description ?? "",
-          grams: i.grams ? String(Number(i.grams)) : "",
-          calories: String(i.final_calories),
-          protein: String(Number(i.final_protein_g)),
-          carbs: String(Number(i.final_carbs_g)),
-          fat: String(Number(i.final_fat_g)),
-          confidence: i.confidence,
-        })),
-    })),
-  ).map((m) => ({
-    id: m.id,
-    items: m.items,
-    label: `${m.items.map((i) => i.name).join(", ")} · ${m.items.reduce((n, i) => n + Number(i.calories), 0)} kcal`,
-  }));
-  const allowance = await allowanceFor(supabase, user.id);
-  const used = await scansUsedSince(
-    supabase,
-    user.id,
-    (localToUtc(today, "00:00", tz) ?? new Date(Date.now() - 86_400_000)).toISOString(),
-  );
+  const scans = await scansLeftToday(supabase, user.id, tz, today);
   const now = new Date();
   const date = sp.date && validMealDate(sp.date, today) ? sp.date : today;
   const time = localTime(now, tz);
@@ -105,8 +52,7 @@ export default async function LogMealPage({
         userId={user.id}
         aiAvailable={aiConfigured()}
         aiConsent={hasAiConsent(np.ai_consent_at)}
-        scans={{ left: scansLeft(allowance, used), limit: allowance.limit }}
-        recent={recent}
+        scans={scans}
         mode={sp.mode === "label" ? "label" : "meal"}
         startManual={sp.manual === "1"}
         base={{

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AI_CONSENT_TEXT,
   ESTIMATE_FROM_PHOTO,
@@ -13,6 +13,11 @@ import {
   type EditorItem,
 } from "@/components/nutrition/MealEditor";
 import { compressPhoto } from "@/lib/image-compress";
+import {
+  PENDING_MAX_AGE_MS,
+  PENDING_MEAL_PHOTO,
+  dataUrlToBlob,
+} from "@/lib/pending-meal-photo";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { giveAiConsent, saveMeal, scanMeal } from "@/app/(app)/nutrition/actions";
 
@@ -31,7 +36,6 @@ export function ScanFlow({
   aiAvailable,
   aiConsent,
   scans,
-  recent,
   mode = "meal",
   startManual = false,
 }: {
@@ -41,7 +45,6 @@ export function ScanFlow({
   aiConsent: boolean;
   /** AI scans left today (null = unlimited) and today's limit. */
   scans: { left: number | null; limit: number };
-  recent: { id: string; label: string; items: EditorItem[] }[];
   /** "label": photograph a packaged food's Nutrition Facts table (CK Food Scan, barcode not found). */
   mode?: "meal" | "label";
   startManual?: boolean;
@@ -49,7 +52,7 @@ export function ScanFlow({
   const isLabel = mode === "label";
   const [stage, setStage] = useState<Stage>(startManual ? "manual" : "start");
   const [error, setError] = useState("");
-  const [text, setText] = useState("");
+  const text = "";
   const [path, setPath] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [initial, setInitial] = useState<EditorInitial | null>(null);
@@ -146,6 +149,28 @@ export function ScanFlow({
     }
   }
 
+  // "Log meal" already took the photo: estimate it straight away (only once she has agreed to the AI notice).
+  useEffect(() => {
+    if (isLabel || !aiAvailable || !aiConsent) return;
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(PENDING_MEAL_PHOTO);
+      sessionStorage.removeItem(PENDING_MEAL_PHOTO);
+    } catch {
+      return;
+    }
+    if (!raw || left === 0) return;
+    try {
+      const { at, data } = JSON.parse(raw) as { at: number; data: string };
+      const blob = Date.now() - at < PENDING_MAX_AGE_MS ? dataUrlToBlob(data) : null;
+      if (blob) void run(new File([blob], "meal.jpg", { type: "image/jpeg" }));
+    } catch {
+      /* an unreadable leftover: she can take the photo again */
+    }
+    // Runs once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function reset() {
     discardPhoto();
     setPreview(null);
@@ -232,13 +257,13 @@ export function ScanFlow({
       {error ? <Flash tone="error">{error}</Flash> : null}
       {aiAvailable && !aiConsent ? (
         <Card>
-          <Cap>Before your first AI scan</Cap>
+          <Cap>Before your first scan</Cap>
           <p className="mt-1 text-xs">{AI_CONSENT_TEXT}</p>
           <p className="mt-2 text-[11px] text-muted">
-            You can always add meals manually instead. Details are in our Privacy Policy.
+            You can add meals by hand instead. See our Privacy Policy for details.
           </p>
           <form action={giveAiConsent} className="mt-3">
-            <Button className="w-full">I agree, continue</Button>
+            <Button className="w-full">Continue</Button>
           </form>
         </Card>
       ) : null}
@@ -252,22 +277,33 @@ export function ScanFlow({
         </Card>
       ) : null}
       {aiAvailable && aiConsent && left !== 0 ? (
-        <Card>
-          <Cap>{isLabel ? "Snap the nutrition label" : "AI meal scan"}</Cap>
-          <p className="mt-1 text-xs">
-            {isLabel
-              ? "Take a clear, close photo of the Nutrition Facts table on the pack. We read the numbers for one serving, and you check them before anything is saved."
-              : "Take a photo and get an estimate of calories, protein, carbs and fat. You review and correct it before anything is saved."}
-            {left === null ? "" : ` ${left} of ${scans.limit} AI scans left today.`}
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button type="button" onClick={() => cam.current?.click()}>
-              Take photo
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => pick.current?.click()}>
-              Choose photo
-            </Button>
-          </div>
+        <Card className="text-center">
+          <Cap>{isLabel ? "Snap the nutrition label" : "Snap your meal"}</Cap>
+          {isLabel ? (
+            <p className="mt-1 text-xs">
+              Take a clear, close photo of the Nutrition Facts table on the pack. We read
+              the numbers for one serving, and you check them before anything is saved.
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            className="mt-3 w-full"
+            onClick={() => cam.current?.click()}
+          >
+            Take photo
+          </Button>
+          <button
+            type="button"
+            onClick={() => pick.current?.click()}
+            className="mt-2 min-h-11 text-xs font-bold text-brand underline underline-offset-4"
+          >
+            Choose from my photos
+          </button>
+          {left === null ? null : (
+            <p className="mt-1 text-[11px] text-muted">
+              {left} of {scans.limit} AI scans left today
+            </p>
+          )}
           <input
             ref={cam}
             type="file"
@@ -291,64 +327,6 @@ export function ScanFlow({
               if (f) void run(f);
             }}
           />
-          <label className="mt-3 block text-xs font-bold text-brand">
-            {isLabel
-              ? "Product name (optional)"
-              : "Add a note to help the scan (optional)"}
-            <input
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              maxLength={500}
-              placeholder={
-                isLabel
-                  ? "Protein yogurt, vanilla"
-                  : "Homemade, paneer with moderate oil, 2 rotis"
-              }
-              className={input}
-            />
-          </label>
-        </Card>
-      ) : null}
-      {aiAvailable && aiConsent && left !== 0 && !isLabel ? (
-        <Card>
-          <Cap>Describe your meal</Cap>
-          <p className="mt-1 text-xs">
-            No photo? Type what you ate and we will estimate it.
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            className="mt-2 w-full"
-            onClick={() => {
-              if (!text.trim())
-                return setError("Type what you ate in the note box above first.");
-              void run(null);
-            }}
-          >
-            Estimate from my description
-          </Button>
-        </Card>
-      ) : null}
-      {recent.length > 0 && !isLabel ? (
-        <Card>
-          <Cap>Log again</Cap>
-          <p className="mt-1 text-xs">Your usual meals, one tap to start from.</p>
-          <ul className="mt-2 flex flex-col gap-2">
-            {recent.map((m) => (
-              <li key={m.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setManualItems(m.items);
-                    setStage("manual");
-                  }}
-                  className="min-h-11 w-full rounded-xl border-2 border-line px-3 text-left text-xs font-bold text-brand"
-                >
-                  {m.label}
-                </button>
-              </li>
-            ))}
-          </ul>
         </Card>
       ) : null}
       <Button

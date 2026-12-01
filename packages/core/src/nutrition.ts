@@ -538,7 +538,7 @@ export const isTester = (email: string | null | undefined, testers: string[]) =>
   Boolean(email) && testers.includes(String(email).trim().toLowerCase());
 
 export const AI_CONSENT_TEXT =
-  "To estimate your meal, the photo and any note you add are sent securely to Anthropic (the Claude AI service), only to create the estimate. We do not send your name or email.";
+  "To estimate your meal, your photo is sent securely to a third-party AI service, only to create the estimate. We do not send your name or email.";
 
 /** Agreements given before this named a different AI service, so she is asked once more. */
 export const AI_CONSENT_SINCE = "2026-12-01T00:00:00Z";

@@ -14,7 +14,10 @@ import {
 } from "@ck/core";
 import { Button, Cap, Card } from "@/components/app/ui";
 import { Bar, LockedNutrition } from "@/components/nutrition/Bits";
+import { LogMealButton } from "@/components/nutrition/LogMealButton";
 import { track } from "@/lib/events";
+import { aiConfigured } from "@/lib/nutrition-ai";
+import { scansLeftToday } from "@/lib/nutrition-limits";
 import {
   PROFILE_COLUMNS,
   nutritionGate,
@@ -103,6 +106,8 @@ export default async function NutritionPage({
   const thumb = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
   if (date === today) await track(user.id, "nutrition_page_viewed");
 
+  const quick =
+    aiConfigured() && (await scansLeftToday(supabase, user.id, tz, today)).left !== 0;
   const isToday = date === today;
   const label = isToday
     ? "Today"
@@ -185,12 +190,13 @@ export default async function NutritionPage({
         </p>
       </Card>
 
-      <Link
+      <LogMealButton
         href={`/nutrition/log?date=${date}`}
+        quick={quick}
         className="inline-flex min-h-12 items-center justify-center rounded-button bg-brand px-4 text-sm font-bold text-on-brand"
       >
         + Log meal
-      </Link>
+      </LogMealButton>
       {/* A full page load (not a client-side link): the scan page has its own camera permission header. */}
       <a
         href="/nutrition/scan"

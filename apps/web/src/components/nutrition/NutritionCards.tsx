@@ -2,6 +2,7 @@ import Link from "next/link";
 import { grams } from "@ck/core";
 import { Cap, Card } from "@/components/app/ui";
 import { Bar } from "@/components/nutrition/Bits";
+import { LogMealButton } from "@/components/nutrition/LogMealButton";
 import type { NutritionSnapshot } from "@/lib/nutrition-summary";
 
 /** Compact Home card. Today's Workout stays the main action; this is deliberately smaller. */
@@ -37,12 +38,13 @@ export function HomeNutritionCard({ snap }: { snap: NutritionSnapshot }) {
         logged
       </p>
       <div className="mt-2 flex items-center gap-4">
-        <Link
+        <LogMealButton
           href="/nutrition/log"
+          quick={snap.quick}
           className="inline-flex min-h-11 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
         >
           Log meal
-        </Link>
+        </LogMealButton>
         <Link
           href="/nutrition"
           className="text-xs font-bold text-brand underline underline-offset-4"

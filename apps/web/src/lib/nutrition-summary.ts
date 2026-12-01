@@ -9,6 +9,8 @@ import {
 } from "@ck/core";
 import type { AppContext } from "@/lib/app";
 import { nutritionAccess } from "@/lib/nutrition";
+import { aiConfigured } from "@/lib/nutrition-ai";
+import { scansLeftToday } from "@/lib/nutrition-limits";
 
 export interface NutritionSnapshot {
   hasTarget: boolean;
@@ -16,6 +18,8 @@ export interface NutritionSnapshot {
   day: DayProgress | null;
   mealsToday: number;
   week: WeekSummary | null;
+  /** True when "Log meal" can open the camera straight away (AI is on and she has scans left today). */
+  quick: boolean;
 }
 
 /**
@@ -43,7 +47,14 @@ export async function nutritionSnapshot(
       .lte("meal_date", today),
   ]);
   if (!np)
-    return { hasTarget: false, target: null, day: null, mealsToday: 0, week: null };
+    return {
+      hasTarget: false,
+      target: null,
+      day: null,
+      mealsToday: 0,
+      week: null,
+      quick: false,
+    };
   const target = { calories: np.daily_calorie_target, protein: np.daily_protein_target };
   const rows = (meals ?? []).map((m) => ({
     meal_date: m.meal_date as string,
@@ -59,5 +70,8 @@ export async function nutritionSnapshot(
     day: dayProgress(target, todayRows),
     mealsToday: todayRows.length,
     week: nutritionWeek(groupByDay(rows), target, start, today),
+    quick:
+      aiConfigured() &&
+      (await scansLeftToday(supabase, user.id, ctx.tz, today)).left !== 0,
   };
 }

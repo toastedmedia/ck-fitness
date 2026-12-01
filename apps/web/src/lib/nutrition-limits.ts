@@ -1,5 +1,11 @@
 import "server-only";
-import { parseScanLimit, scanAllowance, scansLeft, type ScanAllowance } from "@ck/core";
+import {
+  localToUtc,
+  parseScanLimit,
+  scanAllowance,
+  scansLeft,
+  type ScanAllowance,
+} from "@ck/core";
 import type { AppContext } from "@/lib/app";
 
 type Db = AppContext["supabase"];
@@ -40,6 +46,22 @@ export async function scansUsedSince(
     .eq("user_id", userId)
     .gte("created_at", sinceIso);
   return count ?? 0;
+}
+
+/** AI scans left today (null = unlimited), for showing a count and deciding whether "Log meal" opens the camera. */
+export async function scansLeftToday(
+  db: Db,
+  userId: string,
+  tz: string,
+  today: string,
+): Promise<{ left: number | null; limit: number }> {
+  const allowance = await allowanceFor(db, userId);
+  const used = await scansUsedSince(
+    db,
+    userId,
+    (localToUtc(today, "00:00", tz) ?? new Date(Date.now() - 86_400_000)).toISOString(),
+  );
+  return { left: scansLeft(allowance, used), limit: allowance.limit };
 }
 
 export { scansLeft };
