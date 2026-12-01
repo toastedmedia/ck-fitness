@@ -239,3 +239,121 @@ button:not(:disabled):active {
     padding-block: 0.65rem;
   }
 }
+
+/* ------------------------------------------------------------------------------------------------
+ * New design (Dec 2026). Applies only inside [data-design="v2"] (owners/admins first, everyone once
+ * flags.newDesign is on). Navy and white, no gold; Cal Sans for headings and big numbers; lighter bold;
+ * white cards without outlines. The same theme roles are re-pointed, so every screen follows.
+ * --------------------------------------------------------------------------------------------- */
+[data-design="v2"] {
+  --brand: #14152e;
+  --brand-soft: #262848;
+  --accent: #14152e;
+  --accent-strong: #6b6d8a;
+  --on-accent: #ffffff;
+  --page: #f2f3f7;
+  --line: #e4e5ee;
+  --text: #14152e;
+  --text-muted: #6b6d8a;
+  --font-display: var(--font-cal), "Cal Sans", var(--font-jakarta), system-ui, sans-serif;
+  --heading-weight: 400;
+  --heading-tracking: 0.005em;
+  --radius-card: 22px;
+  --text-base: 0.875rem;
+  background: var(--page);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+/* Bold is used sparingly: one medium weight for labels and buttons. */
+[data-design="v2"] :is(.font-bold, .font-semibold, b, strong) {
+  font-weight: 500;
+}
+/* Big numbers (scores, kcal, weights) use the heading face instead of extra-bold. */
+[data-design="v2"] .font-extrabold {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+[data-design="v2"] .font-display {
+  font-weight: 400;
+}
+/* Cards: white, no outline, a whisper of shadow. Form fields keep their borders. */
+[data-design="v2"] :is(section, div, a, li, article, details).rounded-card.border-line {
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(20, 21, 46, 0.05);
+}
+/* The few colours written directly into screens: gold tints become white or soft navy. */
+[data-design="v2"] .bg-\[\#fbf5e1\] {
+  background-color: #ffffff;
+}
+[data-design="v2"] .border-\[\#ecdca4\] {
+  border-color: var(--line);
+}
+[data-design="v2"] .divide-\[\#ecdca4\] > :not(:last-child) {
+  border-color: #eef0f6;
+}
+[data-design="v2"] .bg-\[\#f6efd6\] {
+  background-color: #eef0f6;
+}
+[data-design="v2"] .text-\[\#6f5712\] {
+  color: var(--brand);
+}
+/* Small coloured caps ("TODAY", "WHAT YOU WILL DO") read as calm labels, not gold shouting. */
+[data-design="v2"] .tracking-\[0\.1em\].uppercase {
+  letter-spacing: 0.06em;
+}
+/* The free-account "Want the member trainings?" bar: a white card above the floating tab bar. */
+[data-design="v2"] .member-access-bar {
+  bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  background: #ffffff;
+  color: var(--brand);
+  box-shadow: 0 8px 24px rgba(20, 21, 46, 0.16);
+}
+[data-design="v2"] .member-access-bar p {
+  color: var(--text-muted);
+}
+[data-design="v2"] .member-access-bar b {
+  color: var(--brand);
+}
+@media (min-width: 768px) {
+  [data-design="v2"] .member-access-bar {
+    bottom: 1rem;
+  }
+}
+/* Breathing page change: the new page settles in softly. Off for anyone who prefers less motion. */
+[data-design="v2"] .page-breathe {
+  animation: ck-breathe-in 0.34s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+@keyframes ck-breathe-in {
+  from {
+    opacity: 0;
+    transform: scale(1.012);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-design="v2"] .page-breathe {
+    animation: none;
+  }
+}
+/* 16:9 lesson and training thumbnails are shown whole, so the words on them are never cut off. */
+.thumb-169 {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  object-fit: cover;
+}
+/* Lesson video start screen: no dark tint and the play button in the corner, so the thumbnail's words stay readable. */
+[data-design="v2"] .vp-dim {
+  display: none;
+}
+[data-design="v2"] .vp-start:has(img) {
+  place-items: end;
+}
+[data-design="v2"] .vp-start:has(img) span.text-xs {
+  border-radius: 999px;
+  background: rgba(20, 21, 46, 0.75);
+  padding: 2px 8px;
+}

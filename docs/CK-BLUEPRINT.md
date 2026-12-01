@@ -117,4 +117,5 @@ bookings, and **Connect Google Calendar**.
   password manager.
 - **App updates:** website changes go live at once. Phone features need a new build and Apple review (`IPHONE_RELEASE.md`).
 - **While Apple is reviewing:** do not change the review account, its access or the trainings it uses.
-- **Switches** (Community, Nutrition, selling) are turned on by a developer in `apps/web/src/lib/flags.ts`.
+- **New design:** owners and admins see it now; Profile -> New app design switches you back. When you are happy, ask a developer to turn on `flags.newDesign` so every member sees it (no Apple review).
+- **Switches** (Community, Nutrition, selling, new design) are turned on by a developer in `apps/web/src/lib/flags.ts`.

@@ -8,6 +8,8 @@ import { getContext } from "@/lib/app";
 import { track } from "@/lib/events";
 import { coverUrl, fetchProgramBySlug, getProgramOutline } from "@/lib/programs";
 import { completeLesson } from "../../actions";
+import { getDesign } from "@/lib/design";
+import { lessonThumbs } from "@/lib/training-thumbs";
 
 export const metadata: Metadata = { title: "Lesson" };
 
@@ -31,7 +33,7 @@ export default async function LessonPage({
     autoplay_first?: boolean;
   }>(supabase, slug, "id,title,slug", "autoplay_next,autoplay_first");
   if (!program) notFound();
-  const { flat } = await getProgramOutline(ctx, program.id);
+  const { flat, outline } = await getProgramOutline(ctx, program.id);
   const idx = flat.findIndex((l) => l.id === lessonId);
   if (idx < 0) notFound();
 
@@ -76,6 +78,14 @@ export default async function LessonPage({
 
   if (!prog) await track(user.id, "lesson_started", { lesson: lessonId });
 
+  // New design: "Training · Week" above the title and the next two lessons with their thumbnails.
+  const { v2 } = await getDesign();
+  const upNext = v2 ? flat.slice(idx + 1, idx + 3) : [];
+  const upThumbs = upNext.length
+    ? await lessonThumbs(upNext.map((l) => l.id))
+    : new Map<string, string>();
+  const sectionTitle = outline.find((s) => s.id === flat[idx].section_id)?.title ?? "";
+
   return (
     <>
       <VideoPlayer
@@ -91,6 +101,11 @@ export default async function LessonPage({
         poster={coverUrl(lesson.thumbnail_path)}
       />
       <div>
+        {v2 ? (
+          <p className="mb-1.5 text-[12.5px] text-muted">
+            {[program.title, sectionTitle].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-1.5">
           {lesson.duration_minutes ? (
             <Pill tone="navy">{lesson.duration_minutes} min</Pill>
@@ -134,7 +149,10 @@ export default async function LessonPage({
       ) : null}
 
       <form action={completeLesson.bind(null, lesson.id, program.id, slug)}>
-        <Button variant="primary" className="min-h-12 w-full">
+        <Button
+          variant="primary"
+          className={`min-h-12 w-full ${v2 ? "!rounded-2xl" : ""}`}
+        >
           {prog?.completed_at ? "Completed. Continue" : "Mark complete"}
         </Button>
       </form>
@@ -160,6 +178,47 @@ export default async function LessonPage({
           <span />
         )}
       </div>
+      {upNext.length ? (
+        <section aria-labelledby="up-next" className="flex flex-col gap-1">
+          <h2 id="up-next" className="px-0.5 pt-2 text-[17px] text-brand">
+            Up next
+          </h2>
+          {upNext.map((l) => {
+            const t = upThumbs.get(l.id);
+            return (
+              <Link
+                key={l.id}
+                href={`/programs/${slug}/${l.id}`}
+                className="flex items-center gap-3 rounded-card bg-surface p-2.5"
+              >
+                <span className="w-28 shrink-0 overflow-hidden rounded-[10px]">
+                  {t ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={t}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-video w-full object-cover"
+                    />
+                  ) : (
+                    <span className="block aspect-video w-full bg-gradient-to-br from-brand-soft to-brand" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13.5px] leading-snug text-brand">
+                    {l.title}
+                  </span>
+                  {l.duration_minutes ? (
+                    <span className="text-[12px] text-muted">
+                      {l.duration_minutes} min
+                    </span>
+                  ) : null}
+                </span>
+              </Link>
+            );
+          })}
+        </section>
+      ) : null}
     </>
   );
 }

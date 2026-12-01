@@ -203,12 +203,12 @@ export function VideoPlayer({
     );
   }
   return (
-    <div className="relative grid aspect-video place-items-center overflow-hidden rounded-card bg-gradient-to-br from-brand-soft to-brand p-4 text-center text-on-brand">
+    <div className="vp-start relative grid aspect-video place-items-center overflow-hidden rounded-card bg-gradient-to-br from-brand-soft to-brand p-4 text-center text-on-brand">
       {poster ? (
         <img src={poster} alt="" className="absolute inset-0 size-full object-cover" />
       ) : null}
       {poster ? (
-        <div className="absolute inset-0 bg-brand/40" aria-hidden="true" />
+        <div className="vp-dim absolute inset-0 bg-brand/40" aria-hidden="true" />
       ) : null}
       <div className="relative">
         {hasVideo ? (

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { FormMemory } from "@/components/FormMemory";
 import { NativeShell } from "@/components/NativeShell";
@@ -8,6 +9,12 @@ import { AdTracking } from "@/components/AdTracking";
 import { Suspense } from "react";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
+// Headings and big numbers in the Dec 2026 design (open font licence; same file as the promo videos).
+const calSans = localFont({
+  src: "./fonts/CalSans-latin.woff2",
+  variable: "--font-cal",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: "Chardikala Fitness", template: "%s | Chardikala Fitness" },
@@ -28,7 +35,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={jakarta.variable}>
+    <html lang="en" className={`${jakarta.variable} ${calSans.variable}`}>
       <body className="min-h-dvh antialiased">
         <a
           href="#main"

@@ -15,7 +15,7 @@ export function MemberAccessBar() {
       <div className="h-16" aria-hidden="true" />
       <aside
         aria-label="Member access"
-        className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center gap-3 rounded-card bg-brand px-4 py-3 text-on-brand shadow-lg md:bottom-4 md:left-60"
+        className="member-access-bar fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl items-center gap-3 rounded-card bg-brand px-4 py-3 text-on-brand shadow-lg md:bottom-4 md:left-60"
       >
         <p className="min-w-0 flex-1 text-xs">
           <b className="block text-[13px]">Want the member trainings?</b>

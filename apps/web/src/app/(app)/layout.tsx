@@ -3,10 +3,12 @@ import { HealthPrompt } from "@/components/app/HealthPrompt";
 import { HealthSync } from "@/components/app/HealthSync";
 import { NativePush } from "@/components/app/NativePush";
 import { Nav } from "@/components/app/Nav";
+import { PillNav } from "@/components/app/PillNav";
 import { ScrollTop } from "@/components/app/ScrollTop";
 import { TopActions } from "@/components/app/TopActions";
 import { recordNativeApp } from "@/lib/native-seen";
 import { getContext } from "@/lib/app";
+import { getDesign } from "@/lib/design";
 import { track } from "@/lib/events";
 import { visibleNotifications } from "@/lib/notifications-filter";
 
@@ -34,11 +36,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .eq("user_id", user.id)
     .is("read_at", null);
   if (visibleNotifications) unreadQuery = unreadQuery.or(visibleNotifications);
-  const { count: unread } = await unreadQuery;
+  const [{ count: unread }, { v2 }] = await Promise.all([unreadQuery, getDesign()]);
 
   return (
-    <div className="min-h-dvh pb-24 md:pb-8 md:pl-56">
-      <Nav />
+    <div data-design={v2 ? "v2" : undefined} className="min-h-dvh pb-24 md:pb-8 md:pl-56">
+      {/* New design: floating pill on phones, the usual sidebar on larger screens. */}
+      <Nav hideOnPhone={v2} />
+      {v2 ? <PillNav /> : null}
       <ScrollTop />
       <NativePush />
       <HealthSync />

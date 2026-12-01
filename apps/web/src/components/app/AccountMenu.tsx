@@ -4,7 +4,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /** The round initial at the top right. Opens a small menu with Profile and Log out. */
-export function AccountMenu({ initial }: { initial: string }) {
+export function AccountMenu({
+  initial,
+  align = "right",
+}: {
+  initial: string;
+  /** Which side the menu opens towards (the new Home header has the avatar on the left). */
+  align?: "left" | "right";
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -40,7 +47,7 @@ export function AccountMenu({ initial }: { initial: string }) {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-12 z-50 w-48 overflow-hidden rounded-card border border-line bg-surface shadow-lg"
+          className={`absolute ${align === "left" ? "left-0" : "right-0"} top-12 z-50 w-48 overflow-hidden rounded-card border border-line bg-surface shadow-lg`}
         >
           <Link
             role="menuitem"

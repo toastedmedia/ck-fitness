@@ -48,6 +48,12 @@ import { MealPlanCard } from "@/components/home/MealPlanCard";
 import { HomeBanners } from "@/components/home/HomeBanners";
 import { ReferralCard } from "@/components/home/ReferralCard";
 import { getViewer } from "@/lib/viewer";
+import { getDesign } from "@/lib/design";
+import { continueTraining, lessonThumbs } from "@/lib/training-thumbs";
+import { ContinueRow } from "@/components/home/v2/ContinueRow";
+import { HomeHeaderV2 } from "@/components/home/v2/HomeHeaderV2";
+import { ScoreCardV2 } from "@/components/home/v2/ScoreCardV2";
+import { TodayV2 } from "@/components/home/v2/TodayV2";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -301,29 +307,173 @@ export default async function HomePage({
       ? rewardRow.data.value.trim()
       : null;
 
+  const line = supportiveLine({
+    score: ckScore(
+      {
+        workoutScheduled,
+        workoutDone,
+        waterMl,
+        steps,
+        checkinDone,
+        weighScheduled: weigh.show || weighDone,
+        weighDone,
+      },
+      goals,
+    ),
+    streak,
+    missed: Boolean(missedAction),
+    weekDone: target > 0 && prog.completed >= target,
+  });
+  const attentionShown = native
+    ? attention.filter((i) => i.kind !== "payment")
+    : attention;
+  const membershipCard =
+    !isMember && !native ? (
+      <Card className="bg-page">
+        <Cap>CK Membership</Cap>
+        <h3 className="mt-1 text-[13px] font-bold text-brand">
+          Unlock the complete CK experience
+        </h3>
+        <p className="mt-0.5 text-xs text-muted">
+          The full training library and member accountability.
+        </p>
+        <Link
+          href="/membership"
+          className="mt-2 inline-flex min-h-11 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
+        >
+          See what is included
+        </Link>
+      </Card>
+    ) : null;
+
+  // New design (owners/admins first): same data, new layout. Score first, then today, then trainings.
+  const { v2 } = await getDesign();
+  if (v2) {
+    const lessonId = workout.href?.split("/")[3] ?? null;
+    const [thumbs, cont] = await Promise.all([
+      lessonThumbs(lessonId ? [lessonId] : []),
+      continueTraining(ctx),
+    ]);
+    const weighOverdue = weigh.show && !weighDone ? (weigh.daysSince ?? null) : null;
+    return (
+      <>
+        <HomeHeaderV2
+          date={new Intl.DateTimeFormat("en-CA", {
+            weekday: "long",
+            month: "short",
+            day: "numeric",
+            timeZone: tz,
+          }).format(new Date())}
+          name={name}
+          line={line}
+          unread={unread.count ?? 0}
+          initial={(name[0] ?? "?").toUpperCase()}
+        />
+        {earned ? <NextMilestone text={null} earned={earned} /> : null}
+        {sp.error === "weight" ? (
+          <Flash tone="error">Enter a weight between 35 and 300 kg.</Flash>
+        ) : null}
+        <DayProvider
+          initial={{ waterMl, steps, checkinDone }}
+          goals={goals}
+          workoutScheduled={workoutScheduled}
+          workoutDone={workoutDone}
+          weighScheduled={weigh.show || weighDone}
+          weighDone={weighDone}
+        >
+          <ScoreCardV2
+            name={name}
+            streak={streak}
+            calories={
+              nutrition?.hasTarget
+                ? {
+                    eaten: Math.round(nutrition.day?.consumed.calories ?? 0),
+                    target: nutrition.target?.calories ?? null,
+                  }
+                : null
+            }
+            workoutHref={workout.href}
+            weighOverdueDays={weighOverdue}
+          />
+        </DayProvider>
+        {/* The weigh-in has its own tile in the score card, so it is not repeated here. */}
+        <NeedsAttention
+          items={attentionShown.filter((i) => !(i.kind === "weigh_in" && weigh.show))}
+        />
+        <TodayV2
+          workout={workout}
+          thumb={lessonId ? (thumbs.get(lessonId) ?? null) : null}
+          done={workoutDone}
+          restDay={!workoutScheduled}
+        />
+        {nutrition ? <HomeNutritionCard snap={nutrition} /> : null}
+        <ContinueRow items={cont} />
+        <HomeBanners banners={banners} native={native} />
+        <WeeklyProgress
+          week={week}
+          completed={prog.completed}
+          target={target}
+          consistency={prog.consistency}
+          streak={streak}
+        />
+        <MyCommitment target={target} completed={prog.completed} />
+        <WeightProgress
+          units={units}
+          current={lastWeigh ? displayWeight(Number(lastWeigh.weight_kg), units) : null}
+          change={
+            change === null
+              ? null
+              : displayWeight(Math.abs(change), units) * (change < 0 ? -1 : 1)
+          }
+          points={w.slice(-8).map((p) => ({
+            x: p.log_date.slice(5),
+            y: displayWeight(Number(p.weight_kg), units),
+          }))}
+          cycleDays={goals.weighInEveryDays}
+          daysSince={weigh.daysSince}
+          showForm={sp.log === "weight"}
+        />
+        <BMIWidget bmi={bmi} />
+        <h2 className="px-0.5 pt-2 text-[17px] text-brand">For you</h2>
+        {mealPlan && myDiet ? (
+          <MealPlanCard title={mealPlan.title} diet={DIET_LABELS[myDiet]} />
+        ) : null}
+        <NextMilestone text={milestone?.text ?? null} earned={null} />
+        {refCode ? (
+          <ReferralCard
+            link={`${siteBase}/signup?ref=${refCode}`}
+            joined={joined}
+            reward={rewardText}
+          />
+        ) : null}
+        {membershipCard}
+        {flags.community ? (
+          <Link
+            href="/community"
+            className="flex items-center justify-between gap-3 rounded-card bg-surface p-3.5"
+          >
+            <span>
+              <b className="block text-[14px] text-brand">CK Community</b>
+              <span className="text-[12.5px] text-muted">
+                Share wins, ask questions, cheer each other on.
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-muted">
+              ›
+            </span>
+          </Link>
+        ) : null}
+      </>
+    );
+  }
+
   return (
     <>
       <HomeHeader
         date={date}
         greeting={greeting(hourNow)}
         name={name}
-        line={supportiveLine({
-          score: ckScore(
-            {
-              workoutScheduled,
-              workoutDone,
-              waterMl,
-              steps,
-              checkinDone,
-              weighScheduled: weigh.show || weighDone,
-              weighDone,
-            },
-            goals,
-          ),
-          streak,
-          missed: Boolean(missedAction),
-          weekDone: target > 0 && prog.completed >= target,
-        })}
+        line={line}
         unread={unread.count ?? 0}
         initial={(name[0] ?? "?").toUpperCase()}
       />
@@ -334,9 +484,7 @@ export default async function HomePage({
         <Flash tone="error">Enter a weight between 35 and 300 kg.</Flash>
       ) : null}
 
-      <NeedsAttention
-        items={native ? attention.filter((i) => i.kind !== "payment") : attention}
-      />
+      <NeedsAttention items={attentionShown} />
 
       <TodaysWorkout workout={workout} done={workoutDone} restDay={!workoutScheduled} />
 
@@ -399,23 +547,7 @@ export default async function HomePage({
         />
       ) : null}
 
-      {!isMember && !native ? (
-        <Card className="bg-page">
-          <Cap>CK Membership</Cap>
-          <h3 className="mt-1 text-[13px] font-bold text-brand">
-            Unlock the complete CK experience
-          </h3>
-          <p className="mt-0.5 text-xs text-muted">
-            The full training library and member accountability.
-          </p>
-          <Link
-            href="/membership"
-            className="mt-2 inline-flex min-h-11 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
-          >
-            See what is included
-          </Link>
-        </Card>
-      ) : null}
+      {membershipCard}
 
       {flags.community ? (
         <Link

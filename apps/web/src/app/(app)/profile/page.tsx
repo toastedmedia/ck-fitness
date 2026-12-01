@@ -8,6 +8,8 @@ import { nutritionAccess } from "@/lib/nutrition";
 import { getContext } from "@/lib/app";
 import { flags } from "@/lib/flags";
 import { saveNotificationPrefs, setUnits, updateProfileName } from "../actions";
+import { setDesign } from "../design-actions";
+import { getDesign } from "@/lib/design";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -44,12 +46,15 @@ function Toggle({
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; design?: string }>;
 }) {
   const sp = await searchParams;
   const ctx = await getContext();
   const { supabase, user, profile } = ctx;
-  const nutritionOn = (await nutritionAccess(ctx)).allowed;
+  const [nutritionOn, design] = await Promise.all([
+    nutritionAccess(ctx).then((a) => a.allowed),
+    getDesign(),
+  ]);
   const { data: prefs } = await supabase
     .from("notification_preferences")
     .select("*")
@@ -69,6 +74,27 @@ export default async function ProfilePage({
       ) : null}
       {sp.error === "name" ? (
         <Flash tone="error">Please enter your first and last name.</Flash>
+      ) : null}
+      {sp.design ? <Flash>Design switched.</Flash> : null}
+
+      {design.canSwitch ? (
+        <Card>
+          <Cap>New app design</Cap>
+          <p className="mt-1 text-xs text-muted">
+            {flags.newDesign
+              ? "Every member sees the new design."
+              : "Only owners and admins see the new design. Members still see the current one."}{" "}
+            You are seeing the {design.v2 ? "new" : "current"} design.
+          </p>
+          <form action={setDesign} className="mt-2">
+            <input type="hidden" name="design" value={design.v2 ? "classic" : "new"} />
+            <Button variant="ghost" className="w-full">
+              {design.v2
+                ? "Switch me back to the current design"
+                : "Show me the new design"}
+            </Button>
+          </form>
+        </Card>
       ) : null}
 
       <Card>

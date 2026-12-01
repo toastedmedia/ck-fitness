@@ -20,4 +20,10 @@ export const flags = {
    * included for studio clients and switched on by CK staff (Admin -> Give access). Existing subscribers keep access.
    */
   selfServeMembership: false,
+  /**
+   * The new design (Dec 2026: navy and white, Cal Sans headings, training thumbnails, floating tab bar).
+   * OFF = only owners and admins see it (they can switch it off in Profile). Turn ON to show it to every
+   * member. Website only: no new iPhone build or Apple review needed.
+   */
+  newDesign: false,
 } as const;

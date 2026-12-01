@@ -6,6 +6,9 @@ import { ProgramCard, type CardProgram } from "@/components/app/ProgramCard";
 import { getContext } from "@/lib/app";
 import { coverUrl } from "@/lib/programs";
 import { getViewer } from "@/lib/viewer";
+import { getDesign } from "@/lib/design";
+import { continueTraining } from "@/lib/training-thumbs";
+import { MemberGrid, ProgramRow } from "@/components/app/ProgramCardV2";
 
 export const metadata: Metadata = { title: "Trainings" };
 
@@ -43,7 +46,7 @@ export default async function ProgramsPage({
   const view = VIEWS.some(([v]) => v === sp.view) ? sp.view! : "all";
   const ctx = await getContext();
   const { supabase, user } = ctx;
-  const { viewer } = await getViewer();
+  const [{ viewer }, { v2 }] = await Promise.all([getViewer(), getDesign()]);
 
   const [programs, enrollments, sections, outline, done, tags] = await Promise.all([
     supabase
@@ -152,20 +155,34 @@ export default async function ProgramsPage({
     rows.length === 0 ? (
       <p className="text-xs text-muted">{empty}</p>
     ) : (
-      <div className="flex flex-col gap-3">
-        {rows.map((p) => (
-          <ProgramCard key={p.slug} p={toCard(p)} />
-        ))}
+      <div className={`flex flex-col ${v2 ? "gap-2.5" : "gap-3"}`}>
+        {rows.map((p) =>
+          v2 ? (
+            <ProgramRow key={p.slug} p={toCard(p)} />
+          ) : (
+            <ProgramCard key={p.slug} p={toCard(p)} />
+          ),
+        )}
       </div>
     );
   const row = (title: string, rows: Row[]) =>
     rows.length === 0 ? null : (
       <section key={title} className="flex flex-col gap-2">
-        <h2 className="text-sm font-bold text-brand">{title}</h2>
-        <div className="flex flex-col gap-3">
-          {rows.map((p) => (
-            <ProgramCard key={p.slug} p={toCard(p)} />
-          ))}
+        <h2
+          className={
+            v2 ? "px-0.5 text-[17px] text-brand" : "text-sm font-bold text-brand"
+          }
+        >
+          {title}
+        </h2>
+        <div className={`flex flex-col ${v2 ? "gap-2.5" : "gap-3"}`}>
+          {rows.map((p) =>
+            v2 ? (
+              <ProgramRow key={p.slug} p={toCard(p)} />
+            ) : (
+              <ProgramCard key={p.slug} p={toCard(p)} />
+            ),
+          )}
         </div>
       </section>
     );
@@ -195,6 +212,86 @@ export default async function ProgramsPage({
         </div>
         {list(filtered, "No trainings in this category yet.")}
       </>
+    );
+  } else if (v2) {
+    // New design. Started trainings first (the newest as a big card with her next lesson's thumbnail),
+    // then free trainings, then member trainings: in full colour with a Members label for free accounts.
+    const started = filtered.filter((p) => enrolled.has(p.id));
+    const rest = filtered.filter((p) => !enrolled.has(p.id));
+    const cont = (await continueTraining(ctx)).filter((c) =>
+      started.some((s) => s.id === c.programId),
+    );
+    const hero = cont.find((c) => !c.done) ?? null;
+    const others = started.filter((p) => p.id !== hero?.programId);
+    const free = rest.filter((p) => p.access_level === "free");
+    const members = rest.filter((p) => p.access_level !== "free");
+    const lockedMembers = members.filter((p) => toCard(p).locked);
+    const openMembers = members.filter((p) => !toCard(p).locked);
+    body = (
+      <div className="flex flex-col gap-5">
+        {hero ? (
+          <Link
+            href={hero.nextHref ?? `/programs/${hero.slug}`}
+            className="block overflow-hidden rounded-card bg-surface"
+          >
+            <span className="relative block">
+              {hero.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={hero.image}
+                  alt=""
+                  className="aspect-video w-full object-cover"
+                />
+              ) : (
+                <span className="block aspect-video w-full bg-gradient-to-br from-brand-soft to-brand" />
+              )}
+              <span className="absolute right-3 top-3 rounded-full bg-brand/80 px-2.5 py-0.5 text-[11.5px] font-medium text-white">
+                Continue
+              </span>
+              <span
+                aria-hidden="true"
+                className="absolute bottom-3 right-3 grid size-12 place-items-center rounded-full bg-white/90 text-brand"
+              >
+                <svg viewBox="0 0 24 24" className="ml-0.5 size-4 fill-current">
+                  <path d="M7 4.5l13 7.5-13 7.5z" />
+                </svg>
+              </span>
+            </span>
+            <span className="block p-3.5">
+              <span className="block font-display text-[18px] text-brand">
+                {hero.title}
+              </span>
+              <span className="mb-2.5 mt-0.5 block text-[12.5px] text-muted">
+                Next: {hero.nextTitle ?? "Open training"}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="h-[5px] flex-1 overflow-hidden rounded-full bg-page">
+                  <span
+                    className="block h-full rounded-full bg-brand"
+                    style={{ width: `${hero.pct}%` }}
+                  />
+                </span>
+                <span className="text-[12px] text-muted">{hero.pct}%</span>
+              </span>
+            </span>
+          </Link>
+        ) : null}
+        {row(hero ? "Also in progress" : "Continue training", others)}
+        {row(lockedMembers.length ? "Your free trainings" : "Free trainings", free)}
+        {row(
+          lockedMembers.length ? "Your member trainings" : "Member library",
+          openMembers,
+        )}
+        {lockedMembers.length ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="px-0.5 text-[17px] text-brand">Member trainings</h2>
+            <MemberGrid items={lockedMembers.map(toCard)} />
+          </section>
+        ) : null}
+        {filtered.length === 0 ? (
+          <p className="text-xs text-muted">No trainings match these filters.</p>
+        ) : null}
+      </div>
     );
   } else {
     // Every program appears exactly once: the ones she has started, then free, then the member library.
