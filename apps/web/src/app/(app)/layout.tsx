@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { HealthPrompt } from "@/components/app/HealthPrompt";
+import { AppNudges } from "@/components/app/AppNudges";
 import { HealthSync } from "@/components/app/HealthSync";
 import { NativePush } from "@/components/app/NativePush";
 import { Nav } from "@/components/app/Nav";
@@ -12,6 +12,9 @@ import { getContext } from "@/lib/app";
 import { getDesign } from "@/lib/design";
 import { track } from "@/lib/events";
 import { visibleNotifications } from "@/lib/notifications-filter";
+import { loadAppStatus } from "@/lib/app-status";
+import { isNativeApp } from "@/lib/native";
+import { loadPushSettings } from "@/lib/push-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +40,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .eq("user_id", user.id)
     .is("read_at", null);
   if (visibleNotifications) unreadQuery = unreadQuery.or(visibleNotifications);
-  const [{ count: unread }, { v2 }] = await Promise.all([unreadQuery, getDesign()]);
+  const native = await isNativeApp();
+  const [{ count: unread }, { v2 }, pushSettings, appStatus] = await Promise.all([
+    unreadQuery,
+    getDesign(),
+    native ? loadPushSettings() : null,
+    native ? loadAppStatus(user.id) : null,
+  ]);
 
   return (
     <div data-design={v2 ? "v2" : undefined} className="min-h-dvh pb-24 md:pb-8 md:pl-56">
@@ -48,7 +57,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ScrollTop />
       <NativePush />
       <HealthSync />
-      <HealthPrompt />
+      {pushSettings ? (
+        <AppNudges
+          reaskDays={pushSettings.reaskDays}
+          reaskMax={pushSettings.reaskMax}
+          status={appStatus}
+        />
+      ) : null}
       <main
         id="main"
         className="mx-auto flex max-w-xl flex-col gap-3 px-4 pt-6 md:max-w-2xl md:pt-10"

@@ -2439,3 +2439,52 @@ describe("AI scan allowance (0042)", () => {
     expect(r.rows).toHaveLength(0);
   });
 });
+
+describe("phone app status (0043)", () => {
+  const M1 = "00000000-0000-0000-0000-000000003201";
+  const COACH = "00000000-0000-0000-0000-000000003202";
+
+  beforeAll(async () => {
+    for (const u of [M1, COACH]) await addUser(db, u);
+    await db.query("insert into public.staff_roles (user_id, role) values ($1,'coach')", [
+      COACH,
+    ]);
+    await db.query(
+      "insert into public.member_app_status (user_id, push_state, health_state) values ($1,'blocked','off')",
+      [M1],
+    );
+  });
+
+  const rows = (user: string) =>
+    asUser(
+      db,
+      user,
+      async () => (await db.query("select user_id from public.member_app_status")).rows,
+    );
+
+  it("is read by staff only, and written only by the server", async () => {
+    expect(await rows(COACH)).toHaveLength(1);
+    expect(await rows(M1)).toHaveLength(0);
+    await expect(
+      asUser(db, M1, () =>
+        db.query(
+          "update public.member_app_status set push_state = 'on' where user_id = $1",
+          [M1],
+        ),
+      ),
+    ).resolves.toMatchObject({ affectedRows: 0 });
+  });
+  it("rejects unknown states and goes with the account", async () => {
+    await expect(
+      db.query(
+        "update public.member_app_status set push_state = 'maybe' where user_id = $1",
+        [M1],
+      ),
+    ).rejects.toThrow();
+    await db.query("delete from auth.users where id = $1", [M1]);
+    expect(
+      (await db.query("select 1 from public.member_app_status where user_id = $1", [M1]))
+        .rows,
+    ).toHaveLength(0);
+  });
+});

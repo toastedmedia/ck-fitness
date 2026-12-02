@@ -54,6 +54,8 @@ import { notifyUser } from "@/lib/events";
 import { createMember, grantAccess, removeGrant } from "@/lib/members";
 import { deleteAccount } from "@/lib/account-delete";
 import { broadcastPush } from "@/lib/push-broadcast";
+import { PUSH_SETTINGS_KEY, loadPushSettings } from "@/lib/push-settings";
+import { PUSH_RULE_KEYS, fillPush, mergePushSettings, type PushRuleKey } from "@ck/core";
 import {
   addTag as tagMembers,
   ensureTag,
@@ -2507,4 +2509,65 @@ export async function bulkDeleteAccounts(formData: FormData): Promise<void> {
   });
   revalidatePath("/admin/users");
   redirect(`${safeBack}${join}bulk=deleted&n=${ok}&skipped=${skipped}&failed=${failed}`);
+}
+
+/* ------------------------------------------------------------ automatic pushes */
+/** Admin -> Messages -> Automatic pushes: save every rule and the re-ask schedule in one go. */
+export async function savePushAutomations(formData: FormData): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const rules: Record<string, unknown> = {};
+  for (const key of PUSH_RULE_KEYS) {
+    rules[key] = {
+      on: formData.get(`${key}.on`) === "on",
+      hour: Number(formData.get(`${key}.hour`) ?? NaN),
+      days: formData.getAll(`${key}.days`).map(Number),
+      title: str(formData, `${key}.title`, 80),
+      body: str(formData, `${key}.body`, 240),
+      bodyNoTraining: str(formData, `${key}.bodyNoTraining`, 240),
+      link: str(formData, `${key}.link`, 200),
+    };
+  }
+  const value = mergePushSettings({
+    rules,
+    maxPerDay: formData.get("maxPerDay"),
+    reaskDays: formData.get("reaskDays"),
+    reaskMax: formData.get("reaskMax"),
+  });
+  await db
+    .from("app_settings")
+    .upsert(
+      { key: PUSH_SETTINGS_KEY, value, updated_at: new Date().toISOString() },
+      { onConflict: "key" },
+    );
+  await audit(supabase, user.id, "push_automations.save", PUSH_SETTINGS_KEY);
+  redirect("/admin/push-automations?saved=1");
+}
+
+/** Sends one automatic push (as saved) to the admin's own phone only, with example details filled in. */
+export async function testPushAutomation(key: string): Promise<void> {
+  const { user, db } = await requireStaff(OPS);
+  if (!PUSH_RULE_KEYS.includes(key as PushRuleKey)) redirect("/admin/push-automations");
+  const rule = (await loadPushSettings()).rules[key as PushRuleKey];
+  const { data: me } = await db
+    .from("profiles")
+    .select("first_name")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const vars = {
+    first_name: me?.first_name ?? "there",
+    training: "CK Winter Challenge",
+    next_lesson: "Day 3: Lower Body",
+    next_link: "/programs",
+  };
+  const r = await broadcastPush(
+    db,
+    [user.id],
+    {
+      title: fillPush(rule.title, vars),
+      body: fillPush(rule.body, vars),
+      link: fillPush(rule.link, vars) || "/home",
+    },
+    { inApp: false },
+  );
+  redirect(`/admin/push-automations?test=${key}&phones=${r.phones}`);
 }

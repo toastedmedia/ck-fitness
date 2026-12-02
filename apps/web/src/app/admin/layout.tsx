@@ -92,6 +92,12 @@ const NAV = [
   },
   {
     group: "Messages",
+    href: "/admin/push-automations",
+    label: "Automatic pushes",
+    roles: ["owner", "admin"],
+  },
+  {
+    group: "Messages",
     href: "/admin/sms",
     label: "Text messages",
     roles: ["owner", "admin"],

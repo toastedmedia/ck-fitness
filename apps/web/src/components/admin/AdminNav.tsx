@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   "/admin/community": "M5 5h14v10H10l-5 4zM9 9h6",
   "/admin/emails": "M3 6h18v12H3zM3 7l9 7 9-7",
   "/admin/notifications": "M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",
+  "/admin/push-automations": "M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
   "/admin/sms":
     "M7 3h10a1 1 0 011 1v16a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zM10 18h4M9 8h6M9 11h4",
   "/admin/billing": "M3 7h18v10H3zM3 11h18M7 15h3",
