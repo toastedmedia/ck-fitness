@@ -13,6 +13,7 @@ export function UsersBulk({
   programs,
   tagAction,
   accessAction,
+  deleteAction,
   children,
 }: {
   back: string;
@@ -20,6 +21,7 @@ export function UsersBulk({
   programs: { id: string; title: string }[];
   tagAction: ActionFn;
   accessAction: ActionFn;
+  deleteAction: ActionFn;
   children: React.ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
@@ -107,6 +109,32 @@ export function UsersBulk({
             Download selected (CSV)
           </button>
         </div>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs font-bold text-danger">
+            Delete the selected accounts
+          </summary>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <input
+              name="delete_confirm"
+              placeholder="Type DELETE"
+              autoComplete="off"
+              className={`${field} max-w-[10rem]`}
+              aria-label="Type DELETE to confirm"
+            />
+            <button
+              formAction={deleteAction}
+              className="min-h-10 rounded-xl border-2 border-danger bg-surface px-3 text-xs font-bold text-danger"
+            >
+              Delete {count} account{count === 1 ? "" : "s"} for good (up to 100)
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Deletes the app account and everything in it (check-ins, progress, photos),
+            and cancels any Stripe subscription. It cannot be undone. Staff accounts, your
+            own account and the App Review login are always skipped. Leads in Admin -&gt;
+            Leads are not touched.
+          </p>
+        </details>
       </div>
       {children}
     </form>

@@ -52,6 +52,7 @@ import { resendConfirmationEmail } from "@/lib/email/confirm";
 import { sendMemberEmail, sendRaw, emailConfigured } from "@/lib/email/send";
 import { notifyUser } from "@/lib/events";
 import { createMember, grantAccess, removeGrant } from "@/lib/members";
+import { deleteAccount } from "@/lib/account-delete";
 import {
   addTag as tagMembers,
   ensureTag,
@@ -2438,4 +2439,50 @@ export async function announceTraining(
   });
   if (n > 0) await processCampaign(db, made.id, 180);
   redirect(emailsBack(programId, `announced=${n}`));
+}
+
+/** Accounts the Users page must never delete in bulk: Apple's review login (needed for app updates). */
+const PROTECTED_EMAILS = ["appreview@chardikalafitness.com"];
+
+/**
+ * Users page: permanently delete the ticked accounts (owners/admins, type DELETE, up to 100).
+ * Skips the person doing it, every staff account and the App Review account.
+ */
+export async function bulkDeleteAccounts(formData: FormData): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const back = str(formData, "back") || "/admin/users";
+  const safeBack = back.startsWith("/admin/users") ? back : "/admin/users";
+  const join = safeBack.includes("?") ? "&" : "?";
+  const ids = cleanIds(formData.getAll("ids"), 5000);
+  if (!ids.length) redirect(`${safeBack}${join}bulk=none`);
+  if (str(formData, "delete_confirm", 10) !== "DELETE")
+    redirect(`${safeBack}${join}bulk=confirm`);
+  if (ids.length > MAX_BULK_ACCESS) redirect(`${safeBack}${join}bulk=toomany_delete`);
+  const [{ data: staffRows }, { data: profiles }] = await Promise.all([
+    db.from("staff_roles").select("user_id").in("user_id", ids),
+    db.from("profiles").select("user_id,email").in("user_id", ids),
+  ]);
+  const skip = new Set<string>([
+    user.id,
+    ...((staffRows ?? []) as { user_id: string }[]).map((r) => r.user_id),
+    ...((profiles ?? []) as { user_id: string; email: string | null }[])
+      .filter((p) => PROTECTED_EMAILS.includes((p.email ?? "").toLowerCase()))
+      .map((p) => p.user_id),
+  ]);
+  let ok = 0;
+  let failed = 0;
+  for (const id of ids) {
+    if (skip.has(id)) continue;
+    const r = await deleteAccount(id);
+    if (r === "ok") ok++;
+    else failed++;
+  }
+  const skipped = ids.filter((id) => skip.has(id)).length;
+  await audit(supabase, user.id, "members.bulk_delete", "", {
+    count: ok,
+    failed,
+    skipped,
+  });
+  revalidatePath("/admin/users");
+  redirect(`${safeBack}${join}bulk=deleted&n=${ok}&skipped=${skipped}&failed=${failed}`);
 }

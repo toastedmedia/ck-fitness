@@ -64,6 +64,8 @@ export default async function LeadsPage({
     add?: string;
     page?: string;
     bulk?: string;
+    bulk_deleted?: string;
+    bulk_error?: string;
     lead?: string;
     saved?: string;
     booked?: string;
@@ -214,6 +216,12 @@ export default async function LeadsPage({
       ) : null}
       {sp.deleted ? <Flash>Contact deleted.</Flash> : null}
       {sp.bulk ? <Flash>Done: {sp.bulk} contacts updated.</Flash> : null}
+      {sp.bulk_deleted ? <Flash>Deleted {sp.bulk_deleted} contacts.</Flash> : null}
+      {sp.bulk_error === "confirm" ? (
+        <Flash bad>
+          Nothing was deleted. To delete, type DELETE (in capitals) in the box.
+        </Flash>
+      ) : null}
       {sp.tag && tagFilter ? (
         <p className="text-sm">
           <Link
@@ -371,6 +379,7 @@ export default async function LeadsPage({
                   <option value="add_tag">Add tag</option>
                   <option value="remove_tag">Remove tag</option>
                   <option value="stage">Move to stage</option>
+                  <option value="delete">Delete for good (type DELETE)</option>
                 </select>
                 <label className="sr-only" htmlFor="bulk-tag">
                   Tag or stage
@@ -380,7 +389,7 @@ export default async function LeadsPage({
                   name="value"
                   list="bulk-values"
                   required
-                  placeholder="Tag name (new or existing) or stage"
+                  placeholder="Tag name, stage, or DELETE"
                   className={`${aInput} min-w-[12rem] flex-1`}
                 />
                 <datalist id="bulk-values">
@@ -393,6 +402,11 @@ export default async function LeadsPage({
                 </datalist>
               </div>
               <ABtn variant="primary">Apply</ABtn>
+              <p className="text-xs text-muted sm:col-span-3">
+                Delete removes the chosen contacts with their notes and follow-ups.
+                Bookings stay in the calendar and app accounts are not touched. It cannot
+                be undone.
+              </p>
             </div>
             <Table
               head={["", "Name", "Stage", "Source", "Phone", "Tags", "Last activity"]}

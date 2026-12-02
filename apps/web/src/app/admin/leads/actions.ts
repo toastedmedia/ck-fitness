@@ -234,6 +234,18 @@ export async function bulkLeads(formData: FormData): Promise<void> {
   const op = str(formData, "op", 20);
   const value = str(formData, "value", 60);
   if (!ids.length || !value) redirect(`${backTo}&bulk=0`);
+  if (op === "delete") {
+    // Deleting is for good, so the person must type DELETE in the box.
+    if (value !== "DELETE") redirect(`${backTo}&bulk_error=confirm`);
+    for (let i = 0; i < ids.length; i += 200)
+      await db
+        .from("crm_contacts")
+        .delete()
+        .in("id", ids.slice(i, i + 200));
+    await audit(supabase, user.id, "crm.bulk_delete", "", { count: ids.length });
+    revalidatePath("/admin/leads");
+    redirect(`${backTo}&bulk_deleted=${ids.length}`);
+  }
   if (op === "stage") {
     const stage = CRM_STAGES.find(
       (s) => s.key === value || s.label.toLowerCase() === value.toLowerCase(),

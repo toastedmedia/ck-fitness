@@ -5,7 +5,7 @@ import { MemberImport } from "@/components/admin/MemberImport";
 import { UsersBulk } from "@/components/admin/UsersBulk";
 import { ABtn, Flash, H1, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
 import { SUPPORT, requireStaff } from "@/lib/admin";
-import { addMember, bulkGiveAccess, bulkTag } from "../actions";
+import { addMember, bulkDeleteAccounts, bulkGiveAccess, bulkTag } from "../actions";
 
 export const metadata: Metadata = { title: "Users" };
 
@@ -37,6 +37,8 @@ export default async function AdminUsers({
     tag?: string;
     bulk?: string;
     n?: string;
+    skipped?: string;
+    failed?: string;
     s?: string;
   }>;
 }) {
@@ -48,6 +50,8 @@ export default async function AdminUsers({
     tag,
     bulk,
     n,
+    skipped,
+    failed,
     s: sortParam,
   } = await searchParams;
   const filter = FILTERS.some(([k]) => k === f) ? f : "all";
@@ -354,18 +358,26 @@ export default async function AdminUsers({
         ))}
       </div>
       {bulk ? (
-        <Flash bad={["none", "notag", "toomany"].includes(bulk)}>
+        <Flash
+          bad={["none", "notag", "toomany", "confirm", "toomany_delete"].includes(bulk)}
+        >
           {bulk === "none"
             ? "Tick at least one member first."
-            : bulk === "notag"
-              ? "Choose a tag or type a new one."
-              : bulk === "toomany"
-                ? "Give access works on up to 100 people at a time. Untick some, or use Import CSV with a training for bigger groups."
-                : bulk === "access"
-                  ? `Access given to ${n} members.`
-                  : bulk === "remove"
-                    ? `Tag removed from ${n} members.`
-                    : `Tag added to ${n} members.`}
+            : bulk === "confirm"
+              ? "Nothing was deleted. Type DELETE (in capitals) in the box to confirm."
+              : bulk === "toomany_delete"
+                ? "Delete works on up to 100 accounts at a time. Untick some and try again."
+                : bulk === "deleted"
+                  ? `Deleted ${n} account${n === "1" ? "" : "s"}.${skipped && skipped !== "0" ? ` Skipped ${skipped} (staff, your own or the App Review login).` : ""}${failed && failed !== "0" ? ` ${failed} could not be deleted (for example an active Stripe subscription that would not cancel); try them one by one.` : ""}`
+                  : bulk === "notag"
+                    ? "Choose a tag or type a new one."
+                    : bulk === "toomany"
+                      ? "Give access works on up to 100 people at a time. Untick some, or use Import CSV with a training for bigger groups."
+                      : bulk === "access"
+                        ? `Access given to ${n} members.`
+                        : bulk === "remove"
+                          ? `Tag removed from ${n} members.`
+                          : `Tag added to ${n} members.`}
         </Flash>
       ) : null}
       {tagsOk && allTags.length ? (
@@ -499,6 +511,7 @@ export default async function AdminUsers({
             programs={bulkPrograms}
             tagAction={bulkTag}
             accessAction={bulkGiveAccess}
+            deleteAction={bulkDeleteAccounts}
           >
             {table}
           </UsersBulk>
