@@ -29,7 +29,7 @@ set_str CFBundleShortVersionString "$VERSION"
 # iPhone only (no iPad build): TARGETED_DEVICE_FAMILY 1 = iPhone.
 PBX="apps/mobile/ios/App/App.xcodeproj/project.pbxproj"
 sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' "$PBX"
-# Native push (1.0.1) and Apple Health (1.0.2): the entitlements, and pass Apple's device token to the Capacitor plugin.
+# Native push (1.0.1), Apple Health (1.0.2), universal links + saved passwords (1.0.2 build 18+): the entitlements, and pass Apple's device token to the Capacitor plugin.
 ENT="apps/mobile/ios/App/App/App.entitlements"
 cat > "$ENT" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -42,6 +42,11 @@ cat > "$ENT" <<'PLIST'
 	<true/>
 	<key>com.apple.developer.healthkit.access</key>
 	<array/>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:app.chardikalafitness.com</string>
+		<string>webcredentials:app.chardikalafitness.com</string>
+	</array>
 </dict>
 </plist>
 PLIST

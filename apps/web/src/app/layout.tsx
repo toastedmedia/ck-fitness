@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { FormMemory } from "@/components/FormMemory";
 import { NativeShell } from "@/components/NativeShell";
+import { AppLinks } from "@/components/AppLinks";
 import { NavProgress } from "@/components/NavProgress";
 import { AdTracking } from "@/components/AdTracking";
 import { Suspense } from "react";
@@ -44,6 +45,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <NativeShell />
+        <AppLinks />
         <NavProgress />
         <FormMemory />
         <Suspense fallback={null}>

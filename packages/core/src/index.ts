@@ -36,3 +36,4 @@ export * from "./foodscan";
 export * from "./design";
 export * from "./swipe";
 export * from "./push-plan";
+export * from "./app-links";

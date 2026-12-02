@@ -45,11 +45,12 @@ workflows:
       node: 20
       xcode: latest
       cocoapods: default
-      # Named on purpose: the profile was regenerated with HealthKit on 2026-11-29 and fetched into
-      # Codemagic as ck_appstore_profile_health (the old ck_appstore_profile copy is invalid).
+      # Named on purpose: the profile was regenerated with Associated Domains (universal links and
+      # saved passwords) on 2026-12-02 and fetched into Codemagic as ck_appstore_profile_links
+      # (the older ck_appstore_profile and ck_appstore_profile_health copies are invalid).
       ios_signing:
         provisioning_profiles:
-          - ck_appstore_profile_health
+          - ck_appstore_profile_links
         certificates:
           - ck_app_store_connect
       vars:
