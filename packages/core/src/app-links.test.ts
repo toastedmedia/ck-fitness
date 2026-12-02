@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { appLinkPath, appleAppSiteAssociation, opensInApp } from "./app-links";
+import {
+  IOS_APP_STORE_ID,
+  appLinkPath,
+  appleAppSiteAssociation,
+  opensInApp,
+} from "./app-links";
 
 const A = "https://app.chardikalafitness.com";
 
@@ -58,5 +63,11 @@ describe("appLinkPath", () => {
     expect(appLinkPath("https://app.chardikalafitness.com.evil.example/home")).toBeNull();
     expect(appLinkPath(42)).toBeNull();
     expect(appLinkPath("")).toBeNull();
+  });
+});
+
+describe("IOS_APP_STORE_ID", () => {
+  it("is the live App Store id used by the Smart App Banner", () => {
+    expect(IOS_APP_STORE_ID).toBe("6822478487");
   });
 });

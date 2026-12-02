@@ -11,6 +11,8 @@
 export const APP_HOST = "app.chardikalafitness.com";
 export const IOS_TEAM_ID = "AXHBG6UX98";
 export const IOS_BUNDLE_ID = "com.chardikalafitness.app";
+/** App Store id (apps.apple.com/app/chardikala-fitness/id6822478487), used by the Smart App Banner. */
+export const IOS_APP_STORE_ID = "6822478487";
 
 type Component = {
   "/"?: string;
