@@ -44,7 +44,7 @@ export async function sendPush(
   }
 }
 
-type Db = ReturnType<typeof createAdminSupabase>;
+export type Db = ReturnType<typeof createAdminSupabase>;
 
 /** iPhone app (1.0.1 and later): Apple push to every phone she is signed in on. */
 async function sendNative(
@@ -65,7 +65,7 @@ async function sendNative(
 }
 
 /** Browser push (website added to the Home Screen, desktop browsers). */
-async function sendWebPush(
+export async function sendWebPush(
   db: Db,
   userId: string,
   n: { title: string; body?: string; link?: string },
@@ -74,7 +74,7 @@ async function sendWebPush(
     .from("push_subscriptions")
     .select("id,endpoint,p256dh,auth")
     .eq("user_id", userId);
-  if (!subs?.length) return;
+  if (!subs?.length) return 0;
   webpush.setVapidDetails(
     process.env.VAPID_SUBJECT as string,
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY as string,
@@ -85,6 +85,7 @@ async function sendWebPush(
     body: n.body ?? "",
     link: n.link ?? "/notifications",
   });
+  let sent = 0;
   await Promise.all(
     subs.map(async (s) => {
       try {
@@ -93,6 +94,7 @@ async function sendWebPush(
           payload,
           { TTL: 86_400 },
         );
+        sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
         if (code === 404 || code === 410)
@@ -101,4 +103,5 @@ async function sendWebPush(
       }
     }),
   );
+  return sent;
 }

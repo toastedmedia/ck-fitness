@@ -53,6 +53,7 @@ import { sendMemberEmail, sendRaw, emailConfigured } from "@/lib/email/send";
 import { notifyUser } from "@/lib/events";
 import { createMember, grantAccess, removeGrant } from "@/lib/members";
 import { deleteAccount } from "@/lib/account-delete";
+import { broadcastPush } from "@/lib/push-broadcast";
 import {
   addTag as tagMembers,
   ensureTag,
@@ -816,21 +817,40 @@ export async function sendAnnouncement(formData: FormData): Promise<void> {
   const { supabase, user, db } = await requireStaff(OPS);
   const title = str(formData, "title", 100),
     body = str(formData, "body", 400),
-    link = str(formData, "link", 200);
+    link = str(formData, "link_custom", 200) || str(formData, "link", 200);
+  const back = "/admin/notifications";
   const audience = (
     ["all", "free", "member", "premium"].includes(str(formData, "audience"))
       ? str(formData, "audience")
       : "all"
   ) as AudienceKey;
-  if (!title) redirect("/admin/notifications?error=title");
-  if (link && !isInternalPath(link)) redirect("/admin/notifications?error=link");
+  const tagId = str(formData, "tag_id", 40);
+  const appOnly = formData.get("app_only") === "on";
+  const test = str(formData, "mode", 10) === "test";
+  if (!title) redirect(`${back}?error=title`);
+  if (link && !isInternalPath(link)) redirect(`${back}?error=link`);
+  const msg = { title, body, link: link || undefined };
 
-  const [{ data: profiles }, { data: memberships }] = await Promise.all([
-    db.from("profiles").select("user_id").eq("onboarding_complete", true),
-    db
-      .from("memberships")
-      .select("user_id,entitlement,status,period_end,cancel_at_period_end"),
-  ]);
+  if (test) {
+    // Only to the person pressing the button: a real push to her own phone, nothing to members.
+    const r = await broadcastPush(db, [user.id], msg, { inApp: false });
+    redirect(`${back}?test=1&phones=${r.phones}&browsers=${r.browsers}`);
+  }
+  if (formData.get("sure") !== "on") redirect(`${back}?error=sure`);
+
+  const [{ data: profiles }, { data: memberships }, { data: tagged }, { data: tokens }] =
+    await Promise.all([
+      db.from("profiles").select("user_id").eq("onboarding_complete", true),
+      db
+        .from("memberships")
+        .select("user_id,entitlement,status,period_end,cancel_at_period_end"),
+      tagId
+        ? db.from("member_tag_map").select("user_id").eq("tag_id", tagId)
+        : Promise.resolve({ data: null }),
+      appOnly
+        ? db.from("native_push_tokens").select("user_id")
+        : Promise.resolve({ data: null }),
+    ]);
   const ent = new Map(
     (
       (memberships ?? []) as {
@@ -842,27 +862,29 @@ export async function sendAnnouncement(formData: FormData): Promise<void> {
       }[]
     ).map((m) => [m.user_id, resolveMembership(m).entitlement]),
   );
-  const targets = ((profiles ?? []) as { user_id: string }[]).filter((p) =>
-    audienceMatches(audience, ent.get(p.user_id) ?? "free"),
-  );
-  const key = `announcement:${Date.now()}`;
-  for (let i = 0; i < targets.length; i += 500) {
-    await db.from("notifications").insert(
-      targets.slice(i, i + 500).map((t) => ({
-        user_id: t.user_id,
-        kind: "announcement",
-        title,
-        body,
-        link: link || null,
-        dedupe_key: key,
-      })),
-    );
-  }
+  const inTag = tagged
+    ? new Set((tagged as { user_id: string }[]).map((r) => r.user_id))
+    : null;
+  const withApp = tokens
+    ? new Set((tokens as { user_id: string }[]).map((r) => r.user_id))
+    : null;
+  const targets = ((profiles ?? []) as { user_id: string }[])
+    .map((p) => p.user_id)
+    .filter((id) => audienceMatches(audience, ent.get(id) ?? "free"))
+    .filter((id) => !inTag || inTag.has(id))
+    .filter((id) => !withApp || withApp.has(id));
+  const r = await broadcastPush(db, targets, msg);
   await audit(supabase, user.id, "announcement.send", audience, {
     title,
+    body,
+    link: link || null,
+    tag: tagId || null,
+    app_only: appOnly,
     recipients: targets.length,
+    phones: r.phones,
+    browsers: r.browsers,
   });
-  redirect(`/admin/notifications?sent=${targets.length}`);
+  redirect(`${back}?sent=${targets.length}&phones=${r.phones}&browsers=${r.browsers}`);
 }
 
 /* ----------------------------------------------------------------------- CRM */

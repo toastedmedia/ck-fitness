@@ -87,7 +87,7 @@ const NAV = [
   {
     group: "Messages",
     href: "/admin/notifications",
-    label: "Announcements",
+    label: "Push notifications",
     roles: ["owner", "admin"],
   },
   {

@@ -72,9 +72,10 @@ function providerToken(): string {
 export async function sendApns(
   tokens: string[],
   n: { title: string; body?: string; link?: string },
-): Promise<{ dead: string[] }> {
+): Promise<{ dead: string[]; sent: number }> {
   const dead: string[] = [];
-  if (!apnsConfigured() || tokens.length === 0) return { dead };
+  let sent = 0;
+  if (!apnsConfigured() || tokens.length === 0) return { dead, sent };
   let session: http2.ClientHttp2Session | null = null;
   try {
     const auth = `bearer ${providerToken()}`;
@@ -106,7 +107,8 @@ export async function sendApns(
             req.on("data", (c: string) => (text += c));
             req.on("end", () => {
               clearTimeout(timer);
-              if (status !== 200) {
+              if (status === 200) sent++;
+              else {
                 let reason: string | undefined;
                 try {
                   reason = (JSON.parse(text) as { reason?: string }).reason;
@@ -132,5 +134,5 @@ export async function sendApns(
   } finally {
     session?.close();
   }
-  return { dead };
+  return { dead, sent };
 }
