@@ -2,7 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { saveOnboardingStep } from "@/app/onboarding/actions";
+import { saveOnboardingStep, type StepResult } from "@/app/onboarding/actions";
+import {
+  CONNECTION_MESSAGE,
+  isFrameworkSignal,
+  isStaleVersion,
+} from "@/lib/action-error";
 import { asUnits, feetInchesToCm, lbToKg } from "@ck/core";
 import { ChipGroup, type Option } from "@/components/ui/ChipGroup";
 import { Field, TextArea } from "@/components/ui/Field";
@@ -134,7 +139,16 @@ export function OnboardingFlow({ initial }: { initial: Data }) {
           payload.weeklyCommitment ?? arr("preferredDays").length,
         );
       }
-      const res = await saveOnboardingStep(step, payload);
+      let res: StepResult;
+      try {
+        res = await saveOnboardingStep(step, payload);
+      } catch (e) {
+        if (isFrameworkSignal(e)) throw e;
+        // A new version went live while this page was open: reload it (earlier steps are saved
+        // and come back filled in).
+        if (isStaleVersion(e)) return window.location.reload();
+        return setErrors({ form: CONNECTION_MESSAGE });
+      }
       if (!res.ok) return setErrors(res.errors);
       setErrors({});
       if (step === 5) return router.push("/progress/photos?start=1");

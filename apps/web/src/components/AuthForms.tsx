@@ -11,6 +11,11 @@ import {
 } from "@/app/auth/actions";
 import { Field } from "@/components/ui/Field";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import {
+  CONNECTION_MESSAGE,
+  isFrameworkSignal,
+  isStaleVersion,
+} from "@/lib/action-error";
 
 type Action = (prev: FormState, data: FormData) => Promise<FormState>;
 const initial: FormState = {};
@@ -34,8 +39,26 @@ function Feedback({ state }: { state: FormState }) {
   return null;
 }
 
+/** A dropped connection shows a line under the form instead of the full "Something went wrong" page. */
+function safe(action: Action): Action {
+  return async (prev, data) => {
+    try {
+      return await action(prev, data);
+    } catch (e) {
+      if (isFrameworkSignal(e)) throw e;
+      return {
+        error: isStaleVersion(e)
+          ? "The app was just updated. Please refresh this page and try again."
+          : CONNECTION_MESSAGE,
+      };
+    }
+  };
+}
+
+const safeActions = new Map<Action, Action>();
 function useForm(action: Action) {
-  return useActionState(action, initial);
+  if (!safeActions.has(action)) safeActions.set(action, safe(action));
+  return useActionState(safeActions.get(action)!, initial);
 }
 
 export function SignupForm({ refCode }: { refCode?: string }) {
