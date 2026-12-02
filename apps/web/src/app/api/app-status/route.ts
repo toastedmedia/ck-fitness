@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { STATUS_EVENT } from "@/lib/app-status";
 import { isSameOrigin } from "@/lib/same-origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -31,7 +32,8 @@ export async function POST(request: NextRequest) {
     .from("member_app_status")
     .select("push_asks,health_asks")
     .eq("user_id", user.id)
-    .maybeSingle();
+    .maybeSingle()
+    .then((r) => (r.error ? { data: null } : r));
   const now = new Date().toISOString();
   const patch: Record<string, unknown> = { user_id: user.id, updated_at: now };
   if (typeof b.push === "string" && PUSH.includes(b.push)) patch.push_state = b.push;
@@ -48,6 +50,15 @@ export async function POST(request: NextRequest) {
   const { error } = await db
     .from("member_app_status")
     .upsert(patch, { onConflict: "user_id" });
-  // Before the database change (0043) is applied the phone simply keeps its own count.
-  return NextResponse.json({ ok: !error });
+  if (!error) return NextResponse.json({ ok: true });
+  // Before database change 0043 is applied: keep it as an activity event instead (same information).
+  const properties: Record<string, string> = {};
+  if (patch.push_state) properties.push = String(patch.push_state);
+  if (patch.health_state) properties.health = String(patch.health_state);
+  if (b.asked === "push" || b.asked === "health") properties.asked = b.asked;
+  if (!Object.keys(properties).length) return NextResponse.json({ ok: true });
+  const { error: e2 } = await db
+    .from("analytics_events")
+    .insert({ user_id: user.id, event_name: STATUS_EVENT, properties });
+  return NextResponse.json({ ok: !e2 });
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PUSH_RULE_INFO, PUSH_RULE_KEYS } from "@ck/core";
 import { ABtn, Flash, H1, Panel, Table, Tile, aInput, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
+import { loadAllAppStatus } from "@/lib/app-status";
 import { loadPushSettings } from "@/lib/push-settings";
 import { savePushAutomations, testPushAutomation } from "../actions";
 
@@ -25,16 +26,7 @@ export default async function PushAutomations({
   const sp = await searchParams;
   const { db } = await requireStaff(OPS);
   const settings = await loadPushSettings();
-  const { data: statusRows, error: statusError } = await db
-    .from("member_app_status")
-    .select("user_id,push_state,health_state,push_asks,updated_at");
-  const status = (statusRows ?? []) as {
-    user_id: string;
-    push_state: string | null;
-    health_state: string | null;
-    push_asks: number;
-    updated_at: string;
-  }[];
+  const status = await loadAllAppStatus();
   const count = (f: (r: (typeof status)[number]) => boolean) => status.filter(f).length;
   const blocked = status.filter((r) => r.push_state === "blocked");
   const { data: names } = blocked.length
@@ -70,13 +62,7 @@ export default async function PushAutomations({
       ) : null}
 
       <Panel title="Who has turned things on (reported by the iPhone app)">
-        {statusError ? (
-          <p className="text-sm text-muted">
-            Waiting for database update 0043 (paste{" "}
-            <code>supabase/migrations/20261202000043_app_status.sql</code> in the Supabase
-            SQL Editor). Until then the popups still work; this summary stays empty.
-          </p>
-        ) : (
+        {
           <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Tile
@@ -129,7 +115,7 @@ export default async function PushAutomations({
               </details>
             ) : null}
           </>
-        )}
+        }
       </Panel>
 
       <form action={savePushAutomations} className="flex flex-col gap-4">
