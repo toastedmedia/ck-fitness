@@ -165,6 +165,17 @@ export function leadEmailable(
   return Boolean(c.implied_consent_until && new Date(c.implied_consent_until) > now);
 }
 
+/**
+ * A lead who is also an app member and turned email (or "New trainings and content") off in Profile
+ * gets no automation emails. No settings row = the defaults (both on).
+ */
+export function memberEmailsOff(
+  prefs: { email?: boolean | null; new_content?: boolean | null } | null,
+): boolean {
+  if (!prefs) return false;
+  return prefs.email === false || prefs.new_content === false;
+}
+
 /* --------------------------------------------------------- automations */
 
 export const AUTOMATION_TRIGGERS = [

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CHARDIKALA Fitness | Links</title>
-<meta name="description" content="Book a free consultation with Chanveer, join the 30-Day Winter Fitness Challenge, or get the free Chardikala Fitness app.">
+<meta name="description" content="Book a free consultation with Chanveer, join the 30-Day Winter Fitness Challenge, start the 12-Week Transformation, or get the free Chardikala Fitness app.">
 <meta name="theme-color" content="#1A1A2E">
 <meta property="og:title" content="CHARDIKALA Fitness">
 <meta property="og:description" content="Book a free consultation, join the 30-Day Winter Fitness Challenge, or get the free app.">
@@ -57,6 +57,28 @@ a:focus-visible{outline:3px solid rgba(201,168,76,.75);outline-offset:3px}
 .card.challenge .pill{background:var(--gold);color:var(--navy)}
 .card.app .kick{background:#E7F6EE;color:#1E7A46}
 
+/* What the app does */
+.about{margin-top:14px;padding:18px 18px 16px;border-radius:20px;background:var(--navy-2);border:1px solid rgba(255,255,255,.08)}
+.about h2{font-family:"Sora","Segoe UI",sans-serif;font-size:1.05rem;margin:0 0 6px}
+.about>p{color:var(--muted);font-size:.9rem;line-height:1.5;margin:0 0 12px}
+.about ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.about li{display:flex;gap:10px;font-size:.9rem;line-height:1.45;color:#E9EAF1}
+.about li b{color:#fff}
+.about li:before{content:"";flex:none;width:20px;height:20px;margin-top:1px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231A1A2E' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/13px no-repeat}
+.about .note{margin:12px 0 0;font-size:.8rem;color:var(--muted)}
+
+/* 12-Week Transformation */
+.program{margin-top:16px;border-radius:20px;overflow:hidden;background:#fff;color:var(--navy);box-shadow:0 8px 22px rgba(0,0,0,.22);border:2px solid var(--gold)}
+.program img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;background:var(--navy-2)}
+.program .body{padding:14px 16px 16px}
+.program .kick{display:inline-block}
+.program h2{font-family:"Sora","Segoe UI",sans-serif;font-size:1.1rem;line-height:1.25;margin:0 0 6px}
+.program p{font-size:.9rem;line-height:1.5;color:#5B5E72;margin:0 0 12px}
+.program .row{display:flex;flex-wrap:wrap;gap:8px}
+.program .btn{display:inline-flex;align-items:center;justify-content:center;flex:1 1 150px;min-height:44px;padding:10px 14px;border-radius:999px;font-weight:800;font-size:.9rem;text-decoration:none}
+.program .btn.main{background:var(--gold);color:var(--navy)}
+.program .btn.alt{background:var(--navy);color:#fff}
+
 /* Social icons */
 .social{display:flex;justify-content:center;gap:22px;margin-top:26px}
 .social a{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--muted);font-weight:700;font-size:.78rem}
@@ -96,16 +118,42 @@ a:focus-visible{outline:3px solid rgba(201,168,76,.75);outline-offset:3px}
         <span class="pill">Join the challenge →</span>
       </span>
     </a>
-    <a class="card app" href="https://app.chardikalafitness.com/signup" data-track="Get the free Chardikala Fitness app">
+    <a class="card app" id="app-card" href="https://app.chardikalafitness.com/signup" data-track="Get the free Chardikala Fitness app">
       <img src="/site/images/app-preview.jpg" alt="Chardikala Fitness app showing a workout with Chanveer" width="104" height="152" loading="eager">
       <span class="txt">
         <span class="kick">Free</span>
         <h2>Get the free Chardikala Fitness app</h2>
-        <p>Free trainings, progress tracking and weekly check-ins.</p>
-        <span class="pill">Sign up free →</span>
+        <p id="app-line">Free trainings, progress tracking and weekly check-ins.</p>
+        <span class="pill" id="app-pill">Sign up free →</span>
       </span>
     </a>
   </div>
+
+  <section class="about" aria-labelledby="about-h">
+    <h2 id="about-h">Your coach in your pocket</h2>
+    <p>The Chardikala Fitness app turns Chanveer's coaching into a simple daily plan you can follow at home or in the gym.</p>
+    <ul>
+      <li><span><b>Guided video workouts</b> with Coach Chanveer, starting with a free beginner training.</span></li>
+      <li><span><b>A clear plan every day:</b> workout, water, steps and a quick check-in, all in one score.</span></li>
+      <li><span><b>See your progress:</b> weight, measurements, progress photos and steps from Apple Health.</span></li>
+      <li><span><b>Real accountability:</b> a weekly check-in and a coaching team that sees how you are doing.</span></li>
+      <li><span><b>Meal plans</b> from our coaches, vegetarian and non-vegetarian.</span></li>
+    </ul>
+    <p class="note">Free to download. No card needed.</p>
+  </section>
+
+  <article class="program" aria-labelledby="tw-h">
+    <img src="/site/images/twelve-week-cover.jpg" alt="12-Week Transformation: Coach Chanveer doing a dumbbell lunge" width="960" height="480" loading="lazy">
+    <div class="body">
+      <span class="kick">CK Membership</span>
+      <h2 id="tw-h">12-Week Transformation</h2>
+      <p>Our signature program: 12 weeks of strength and conditioning with Chanveer, step by step, with weekly check-ins to keep you on track. Included with CK Membership, along with the full member training library.</p>
+      <div class="row">
+        <a class="btn main" href="https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y" data-track="12-Week: Join CK Membership">Join CK Membership</a>
+        <a class="btn alt" href="/consult" data-track="12-Week: Ask Chanveer first">Ask Chanveer first</a>
+      </div>
+    </div>
+  </article>
 
   <nav class="social" aria-label="Connect with us">
     <a class="wa" href="https://wa.me/16729622219?text=Hi%20CHARDIKALA%20Fitness!%20I%20found%20you%20on%20Instagram%20and%20have%20a%20question." target="_blank" rel="noopener" aria-label="Message us on WhatsApp" data-track="WhatsApp">
@@ -121,6 +169,16 @@ a:focus-visible{outline:3px solid rgba(201,168,76,.75);outline-offset:3px}
   <p class="foot">© <span id="yr">2026</span> Chardikala Fitness &amp; Performance, Surrey, BC<br>
     <a href="https://app.chardikalafitness.com/privacy">Privacy</a> · <a href="https://app.chardikalafitness.com/terms">Terms</a></p>
 </main>
-<script>document.getElementById("yr").textContent = new Date().getFullYear();</script>
+<script>
+document.getElementById("yr").textContent = new Date().getFullYear();
+// iPhone and iPad: the app card opens the App Store. Android and computers keep the free web sign-up.
+(function () {
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!ios) return;
+  document.getElementById("app-card").href = "https://apps.apple.com/app/chardikala-fitness/id6822478487";
+  document.getElementById("app-pill").textContent = "Download on the App Store →";
+})();
+</script>
 </body>
 </html>

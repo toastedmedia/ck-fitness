@@ -268,6 +268,9 @@ export async function leadFromMember(db: Db, userId: string): Promise<void> {
       last_name: (p.last_name as string) ?? "",
       phone: (p.phone as string) ?? "",
       source: "app",
+      // Signing up for the free app is an enquiry about our services: CASL implied consent for
+      // 6 months (the "Free app to CK Membership" series relies on it; Profile email switches still apply).
+      enquiry: true,
     });
   } catch (e) {
     console.error("lead from member failed", (e as Error).message);

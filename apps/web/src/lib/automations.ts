@@ -1,6 +1,7 @@
 import "server-only";
 import {
   leadEmailable,
+  memberEmailsOff,
   nextStepAt,
   renderCampaign,
   resolveMembership,
@@ -217,6 +218,17 @@ export async function processAutomations(db: Db, limit = 200) {
     if (!leadEmailable(c as Parameters<typeof leadEmailable>[0], now)) {
       await stop(c.unsubscribed_at ? "Unsubscribed" : "No email permission");
       continue;
+    }
+    if (c.user_id) {
+      const { data: prefs } = await db
+        .from("notification_preferences")
+        .select("email,new_content")
+        .eq("user_id", c.user_id as string)
+        .maybeSingle();
+      if (memberEmailsOff(prefs as Parameters<typeof memberEmailsOff>[0])) {
+        await stop("Turned emails off in the app");
+        continue;
+      }
     }
     // Left out (the series carries on with the next one) if they already did this.
     if (

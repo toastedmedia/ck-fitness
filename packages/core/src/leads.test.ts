@@ -3,6 +3,7 @@ import {
   cleanSteps,
   impliedUntil,
   leadEmailable,
+  memberEmailsOff,
   nextStepAt,
   parseLeads,
   splitTags,
@@ -118,5 +119,14 @@ describe("automations", () => {
     ]);
     expect(s).toHaveLength(1);
     expect(s[0]!.delay_days).toBe(365);
+  });
+});
+
+describe("memberEmailsOff", () => {
+  it("respects the app member's Profile switches", () => {
+    expect(memberEmailsOff(null)).toBe(false);
+    expect(memberEmailsOff({ email: true, new_content: true })).toBe(false);
+    expect(memberEmailsOff({ email: false, new_content: true })).toBe(true);
+    expect(memberEmailsOff({ email: true, new_content: false })).toBe(true);
   });
 });
