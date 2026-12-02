@@ -8,7 +8,7 @@ How to use the app and Admin, step by step. Use it to train staff and to help cl
 ### Get started
 
 1. Download **Chardikala Fitness** from the App Store, or open app.chardikalafitness.com in a browser.
-2. Sign up: name, email, phone, password, and tick the Terms box. Open the email we send and confirm.
+2. Sign up: name, email, phone, password, and tick the Terms box. Open the email we send and confirm. On an iPhone with the app installed (1.0.2 build 18 or later), the email button opens the app and signs them in there; otherwise it opens the browser. Tell clients to tap Save Password when iPhone offers it, so they never have to type it again.
 3. Answer the five short question steps (about you, goals, training, lifestyle, safety).
 4. Add starting photos (recommended; you can skip).
 5. In the iPhone app, answer **Allow notifications?** and then **Connect Apple Health?** (Health needs app 1.0.2 or later,
