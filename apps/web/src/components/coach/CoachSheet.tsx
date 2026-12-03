@@ -490,8 +490,8 @@ export function CoachSheet({
             <div className="flex gap-2">
               <Avatar />
               <div className="rounded-[20px] rounded-tl-md bg-surface px-4 py-3 text-[15px] leading-relaxed shadow-[0_1px_2px_rgba(20,21,46,0.06)]">
-                Sat Sri Akal {name}! I&apos;m your CK Coach. I know your trainings and
-                your progress, so ask me anything: workouts, food, your BMI, your cycle,
+                Hey {name}! I&apos;m your CK Coach. I know your trainings and your
+                progress, so ask me anything: workouts, food, your BMI, your cycle,
                 pregnancy and postpartum, or send me a progress photo and I&apos;ll tell
                 you what to work on.
               </div>

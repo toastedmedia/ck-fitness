@@ -12,7 +12,7 @@ export function HelpCenter({
   coach,
 }: {
   topics: HelpTopic[];
-  /** slug -> video file under /help-videos/ */
+  /** slug -> video URL */
   videos: Record<string, string>;
   coach: boolean;
 }) {
@@ -94,7 +94,7 @@ export function HelpCenter({
                 <div className="flex flex-col gap-3 px-4 pb-4">
                   {videos[t.slug] ? (
                     <video
-                      src={`/help-videos/${videos[t.slug]}`}
+                      src={videos[t.slug]}
                       controls
                       playsInline
                       preload="metadata"
