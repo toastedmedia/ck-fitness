@@ -77,13 +77,13 @@ export function NutritionWeekCard({
       <Cap>Your nutrition week</Cap>
       <div className="mt-2 grid grid-cols-2 gap-3">
         {stat(String(w.mealsLogged), "Meals logged")}
-        {stat(`${w.daysTracked} / ${w.daysElapsed}`, "Days tracked")}
-        {stat(`${w.proteinDaysHit} / ${w.daysElapsed}`, "Protein target reached")}
+        {stat(`${w.daysTracked}/${w.daysElapsed}`, "Days tracked")}
+        {stat(`${w.proteinDaysHit}/${w.daysElapsed}`, "Protein target reached")}
         {stat(
           w.avgCalories === null ? "-" : `~${w.avgCalories.toLocaleString("en-CA")}`,
           "Average estimated kcal/day",
         )}
-        {workouts ? stat(`${workouts.done} / ${workouts.planned}`, "Workouts") : null}
+        {workouts ? stat(`${workouts.done}/${workouts.planned}`, "Workouts") : null}
       </div>
       <p className="mt-3 text-xs font-bold text-brand">{w.line}</p>
       <Link

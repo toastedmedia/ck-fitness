@@ -273,6 +273,11 @@ button:not(:disabled):active {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.005em;
+  /* Cal Sans gives "." and "/" a full digit's width when digits are fixed-width ("31 . 4"). */
+  font-variant-numeric: normal;
+}
+[data-design="v2"] .font-display {
+  font-variant-numeric: normal;
 }
 [data-design="v2"] .font-display {
   font-weight: 400;
