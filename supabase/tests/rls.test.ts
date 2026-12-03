@@ -2569,3 +2569,42 @@ describe("Ask Coach (0044)", () => {
     ).toHaveLength(0);
   });
 });
+
+describe("Coach check-ins (0045)", () => {
+  const M1 = "00000000-0000-0000-0000-000000003401";
+  const M2 = "00000000-0000-0000-0000-000000003402";
+  beforeAll(async () => {
+    for (const u of [M1, M2]) await addUser(db, u);
+    await db.query(
+      "insert into public.coach_checkins (user_id, message, local_time, repeat) values ($1,'How did today go?','08:00','daily')",
+      [M1],
+    );
+  });
+  it("lets a member read only her own, writes only from the server, and checks the time", async () => {
+    const mine = await asUser(
+      db,
+      M1,
+      async () => (await db.query("select 1 from public.coach_checkins")).rows.length,
+    );
+    const theirs = await asUser(
+      db,
+      M2,
+      async () => (await db.query("select 1 from public.coach_checkins")).rows.length,
+    );
+    expect([mine, theirs]).toEqual([1, 0]);
+    await expect(
+      asUser(db, M2, () =>
+        db.query(
+          "insert into public.coach_checkins (user_id, message, local_time) values ($1,'x','08:00')",
+          [M2],
+        ),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "insert into public.coach_checkins (user_id, message, local_time) values ($1,'x','8am')",
+        [M2],
+      ),
+    ).rejects.toThrow();
+  });
+});

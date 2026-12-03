@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/coach-learn",
       "schedule": "0 16 * * 1"
+    },
+    {
+      "path": "/api/cron/coach-checkins",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

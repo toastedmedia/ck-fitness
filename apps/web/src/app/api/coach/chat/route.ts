@@ -122,6 +122,7 @@ export async function POST(request: NextRequest) {
           history,
           question,
           images,
+          app: gate,
         })) {
           if (ev.t === "final") {
             const { data: saved } = await db

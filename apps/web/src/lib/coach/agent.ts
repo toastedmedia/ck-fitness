@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { COACH_HISTORY, coachCostUsd, type Viewer } from "@ck/core";
+import type { AppContext } from "@/lib/app";
 import { PRICES } from "@/lib/nutrition-ai";
 import { getCoachKnowledge } from "./knowledge";
 import { loadMemberFacts } from "./member";
@@ -45,6 +46,8 @@ export async function* runCoach(input: {
   page: string | null;
   history: { role: "user" | "assistant"; content: string }[];
   question: string;
+  /** Her signed-in context, for tools that change her own plan. */
+  app: AppContext;
   /** Photos she attached to this question (JPEG, base64). Sent to the model, never stored. */
   images?: string[];
 }): AsyncGenerator<CoachEvent> {
@@ -61,7 +64,7 @@ export async function* runCoach(input: {
     data: knowledge.data,
     page: input.page,
   });
-  const ctx: ToolContext = { knowledge, member, viewer: input.viewer };
+  const ctx: ToolContext = { knowledge, member, viewer: input.viewer, app: input.app };
 
   // Cached prefix: tools, rules and CK knowledge (the same for every member). Then her own details.
   const system: Anthropic.TextBlockParam[] = [

@@ -11,6 +11,7 @@ import {
   safeCoachHref,
   searchLessons,
   splitFollowUps,
+  nextCheckIn,
   starterQuestions,
   type CoachLesson,
   type CoachProgram,
@@ -207,5 +208,52 @@ describe("quick replies", () => {
     });
     expect(splitFollowUps("Answer\n>").body).toBe("Answer");
     expect(splitFollowUps(">> a\n>> b\n>> c\n>> d").replies).toHaveLength(3);
+  });
+});
+
+describe("coach check-ins", () => {
+  const tz = "America/Vancouver";
+  // Tuesday 2026-10-06, 10:00 in Vancouver (17:00 UTC, before BC stopped changing clocks).
+  const after = new Date("2026-10-06T17:00:00Z");
+  it("finds the next daily, weekday and weekly time in her zone", () => {
+    expect(
+      nextCheckIn({ repeat: "daily", time: "08:00", tz, after })?.toISOString(),
+    ).toBe("2026-10-07T15:00:00.000Z");
+    expect(
+      nextCheckIn({ repeat: "daily", time: "18:30", tz, after })?.toISOString(),
+    ).toBe("2026-10-07T01:30:00.000Z");
+    // Friday 2026-10-09 18:00 -> next weekday is Monday 2026-10-12.
+    expect(
+      nextCheckIn({
+        repeat: "weekdays",
+        time: "08:00",
+        tz,
+        after: new Date("2026-10-10T01:30:00Z"),
+      })?.toISOString(),
+    ).toBe("2026-10-12T15:00:00.000Z");
+    expect(
+      nextCheckIn({
+        repeat: "weekly",
+        time: "08:00",
+        tz,
+        after,
+        weekday: 0,
+      })?.toISOString(),
+    ).toBe("2026-10-12T15:00:00.000Z");
+  });
+  it("sends a one-off once, and refuses bad times", () => {
+    expect(
+      nextCheckIn({
+        repeat: "once",
+        time: "08:00",
+        tz,
+        after,
+        startDay: "2026-10-08",
+      })?.toISOString(),
+    ).toBe("2026-10-08T15:00:00.000Z");
+    expect(
+      nextCheckIn({ repeat: "once", time: "08:00", tz, after, startDay: "2026-10-06" }),
+    ).toBeNull();
+    expect(nextCheckIn({ repeat: "daily", time: "8am", tz, after })).toBeNull();
   });
 });

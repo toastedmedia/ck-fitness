@@ -1,4 +1,6 @@
 /* Ask Coach: the AI coach inside the app. Pure rules only (no network, no database). */
+import { zonedTime } from "./booking";
+import { addDays, dayKey, dayOfWeek } from "./dates";
 import { bmiLabel, bmiTypicalRangeKg, calcBmi } from "./onboarding";
 
 /* ----------------------------------------------------------------- settings */
@@ -459,4 +461,37 @@ export function splitFollowUps(text: string): { body: string; replies: string[] 
   }
   while (keep.length && /^\s*>?\s*$/.test(keep[keep.length - 1])) keep.pop();
   return { body: keep.join("\n").trim(), replies };
+}
+
+/* ------------------------------------------------------- coach check-ins */
+export type CheckInRepeat = "once" | "daily" | "weekdays" | "weekly";
+export const CHECKIN_REPEATS: CheckInRepeat[] = ["once", "daily", "weekdays", "weekly"];
+export const CHECKIN_MAX_ACTIVE = 5;
+
+/**
+ * The next moment a check-in should go out, strictly after `after`, at her local time in her zone.
+ * weekday: 0 = Monday ... 6 = Sunday (weekly only). startDay: first day it may go (her local date).
+ * Returns null for a one-off whose time has passed.
+ */
+export function nextCheckIn(input: {
+  repeat: CheckInRepeat;
+  time: string;
+  tz: string;
+  after: Date;
+  weekday?: number | null;
+  startDay?: string | null;
+}): Date | null {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return null;
+  const today = dayKey(input.after, input.tz);
+  let day = input.startDay && input.startDay > today ? input.startDay : today;
+  for (let i = 0; i < 15; i++, day = addDays(day, 1)) {
+    const dow = dayOfWeek(day);
+    if (input.repeat === "weekdays" && dow > 4) continue;
+    if (input.repeat === "weekly" && dow !== (input.weekday ?? dayOfWeek(today)))
+      continue;
+    const at = zonedTime(day, input.time, input.tz);
+    if (at.getTime() > input.after.getTime()) return at;
+    if (input.repeat === "once" && input.startDay) return null;
+  }
+  return null;
 }

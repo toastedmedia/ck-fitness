@@ -35,6 +35,7 @@ measurements and photos.
 | Change reminders or push     | Profile -> Notifications                                     |
 | Connect or stop Apple Health | Profile -> Apple Health                                      |
 | Ask a coaching question      | The **Ask Coach** bar at the bottom of any page (CK Members) |
+| Change days or reminders     | My Week / Profile, or just ask Coach                         |
 | Message a person             | Help and support -> Talk to a real person                    |
 | Download or delete my data   | Profile                                                      |
 

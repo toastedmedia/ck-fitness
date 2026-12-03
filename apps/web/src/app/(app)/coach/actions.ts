@@ -59,3 +59,16 @@ export async function forgetMemory(formData: FormData): Promise<void> {
   revalidatePath("/coach/memory");
   redirect("/coach/memory");
 }
+
+/** She stops one of the check-ins Coach scheduled for her. */
+export async function stopCheckIn(formData: FormData): Promise<void> {
+  const { db, uid } = await open();
+  const id = String(formData.get("id") ?? "");
+  await db
+    .from("coach_checkins")
+    .update({ active: false })
+    .eq("id", id)
+    .eq("user_id", uid);
+  revalidatePath("/coach/memory");
+  redirect("/coach/memory");
+}

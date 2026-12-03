@@ -2,8 +2,10 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import * as z from "zod/v4";
 import {
+  CHECKIN_MAX_ACTIVE,
   COACH_MEMORY_MAX,
   addDays,
+  nextCheckIn,
   bodyNumbers,
   cleanFact,
   currentPlan,
@@ -12,6 +14,8 @@ import {
   searchLessons,
   type Viewer,
 } from "@ck/core";
+import type { AppContext } from "@/lib/app";
+import { ensurePlan, ensureWeekPlanned } from "@/lib/plan";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { CoachKnowledge } from "./knowledge";
 import { canOpenProgram, type MemberFacts } from "./member";
@@ -20,7 +24,11 @@ export interface ToolContext {
   knowledge: CoachKnowledge;
   member: MemberFacts;
   viewer: Viewer;
+  /** Her own signed-in context (her session): used to re-plan her week after a change. */
+  app: AppContext;
 }
+
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 /** Short status lines shown in the chat while a tool runs. */
 export const TOOL_STATUS: Record<string, string> = {
@@ -31,6 +39,11 @@ export const TOOL_STATUS: Record<string, string> = {
   body_numbers: "Working out your numbers",
   get_meal_plan: "Opening your meal plan",
   remember_about_member: "Saving that for next time",
+  update_training_plan: "Updating your training days",
+  update_reminders: "Updating your reminders",
+  schedule_check_in: "Setting up your check-in",
+  list_check_ins: "Looking at your check-ins",
+  cancel_check_in: "Stopping that check-in",
 };
 
 const schemas = {
@@ -44,6 +57,35 @@ const schemas = {
   }),
   get_meal_plan: z.object({}),
   remember_about_member: z.object({ fact: z.string().min(1).max(300) }),
+  update_training_plan: z.object({
+    days: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
+    weekly_target: z.number().int().min(1).max(7).optional(),
+    reminder_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+  }),
+  update_reminders: z.object({
+    workout: z.boolean().optional(),
+    weekly_checkin: z.boolean().optional(),
+    water: z.boolean().optional(),
+    email: z.boolean().optional(),
+    push: z.boolean().optional(),
+  }),
+  schedule_check_in: z.object({
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    repeat: z.enum(["once", "daily", "weekdays", "weekly"]),
+    weekday: z.number().int().min(0).max(6).optional(),
+    start_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    channel: z.enum(["push", "email", "both"]),
+    subject: z.string().min(1).max(100).optional(),
+    message: z.string().min(1).max(600),
+  }),
+  list_check_ins: z.object({}),
+  cancel_check_in: z.object({ id: z.string().min(1).max(60) }),
 };
 export type ToolName = keyof typeof schemas;
 
@@ -127,6 +169,76 @@ export const COACH_TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: { fact: { type: "string" } },
       required: ["fact"],
+    },
+  },
+  {
+    name: "update_training_plan",
+    description:
+      "Change HER training plan, only after she has clearly said yes to the exact change: which days she trains (0 = Monday ... 6 = Sunday), how many workouts a week, and the time of her daily workout reminder (24-hour HH:MM, her local time). Re-plans the rest of this week to match. Leave out anything that should not change.",
+    input_schema: {
+      type: "object",
+      properties: {
+        days: { type: "array", items: { type: "integer", minimum: 0, maximum: 6 } },
+        weekly_target: { type: "integer", minimum: 1, maximum: 7 },
+        reminder_time: { type: "string", description: "HH:MM, 24-hour, her local time" },
+      },
+    },
+  },
+  {
+    name: "update_reminders",
+    description:
+      "Turn HER app's automatic reminders on or off, only after she agreed: workout reminders (including the daily morning, midday and evening nudges), the Monday weekly check-in, water reminders, and whether she receives them by email and by phone notification. Leave out anything that should not change.",
+    input_schema: {
+      type: "object",
+      properties: {
+        workout: { type: "boolean" },
+        weekly_checkin: { type: "boolean" },
+        water: { type: "boolean" },
+        email: { type: "boolean" },
+        push: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "schedule_check_in",
+    description:
+      "Schedule a personal check-in from you to her, only after she agreed to it (what, when, how): sent at her local time as a phone/app notification ('push'), an email, or both, once or repeating (daily, weekdays, or weekly on one weekday). Write the message yourself, warm and personal, in her name and about her goal (under 300 characters for push). Tapping it opens this chat. At most 5 active check-ins.",
+    input_schema: {
+      type: "object",
+      properties: {
+        time: { type: "string", description: "HH:MM, 24-hour, her local time" },
+        repeat: { type: "string", enum: ["once", "daily", "weekdays", "weekly"] },
+        weekday: {
+          type: "integer",
+          minimum: 0,
+          maximum: 6,
+          description: "0 = Monday; for weekly",
+        },
+        start_date: {
+          type: "string",
+          description: "YYYY-MM-DD, her local date; for once, or to start later",
+        },
+        channel: { type: "string", enum: ["push", "email", "both"] },
+        subject: { type: "string", description: "Email subject (short)" },
+        message: { type: "string" },
+      },
+      required: ["time", "repeat", "channel", "message"],
+    },
+  },
+  {
+    name: "list_check_ins",
+    description:
+      "The check-ins you have scheduled for her that are still active, with their ids.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "cancel_check_in",
+    description:
+      "Stop one of her scheduled check-ins by id (when she asks, or to replace it).",
+    input_schema: {
+      type: "object",
+      properties: { id: { type: "string" } },
+      required: ["id"],
     },
   },
 ];
@@ -369,6 +481,132 @@ export async function runCoachTool(
         return {
           text: `${plan.title} (${diet}, from ${plan.starts_on}). Link: /accountability/diet\n${clip(plan.body, 6000)}`,
         };
+      }
+      case "update_training_plan": {
+        const plan = await ensurePlan(ctx.app);
+        const days = (input.days as number[] | undefined)
+          ? [...new Set(input.days as number[])].sort()
+          : plan.preferred_days;
+        const target =
+          (input.weekly_target as number | undefined) ??
+          Math.min(7, Math.max(days.length, 1));
+        const next = {
+          user_id: uid,
+          preferred_days: days,
+          weekly_target_workouts: target,
+          reminder_time:
+            (input.reminder_time as string | undefined) ?? plan.reminder_time.slice(0, 5),
+        };
+        const { error } = await ctx.app.supabase
+          .from("accountability_plans")
+          .upsert(next, { onConflict: "user_id" });
+        if (error) return { text: "Could not save the plan.", isError: true };
+        if (input.days || input.weekly_target) {
+          await ctx.app.supabase
+            .from("scheduled_actions")
+            .delete()
+            .eq("user_id", uid)
+            .eq("action_type", "workout")
+            .eq("status", "planned")
+            .gte("scheduled_for", ctx.member.today);
+          await ensureWeekPlanned(ctx.app, {
+            preferred_days: days,
+            weekly_target_workouts: target,
+            reminder_time: next.reminder_time,
+          });
+        }
+        return {
+          text: `Saved. Training days: ${days.map((d) => DAY_NAMES[d]).join(", ")}; ${target} workouts a week; workout reminder at ${next.reminder_time}. The rest of this week is re-planned. She can change it any time in My Week.`,
+        };
+      }
+      case "update_reminders": {
+        const keys = ["workout", "weekly_checkin", "water", "email", "push"] as const;
+        const patch: Record<string, unknown> = { user_id: uid };
+        for (const k of keys) if (typeof input[k] === "boolean") patch[k] = input[k];
+        if (Object.keys(patch).length === 1) return { text: "Nothing to change." };
+        const { error } = await db
+          .from("notification_preferences")
+          .upsert(
+            { ...patch, consent_updated_at: new Date().toISOString() },
+            { onConflict: "user_id" },
+          );
+        if (error) return { text: "Could not save the reminders.", isError: true };
+        const note =
+          patch.push === true
+            ? " Phone notifications also need to be allowed on her phone (iPhone Settings > Chardikala > Notifications)."
+            : "";
+        return {
+          text: `Saved: ${keys
+            .filter((k) => k in patch)
+            .map((k) => `${k} ${patch[k] ? "on" : "off"}`)
+            .join(", ")}. She can change these in Profile > Notifications.${note}`,
+        };
+      }
+      case "schedule_check_in": {
+        const { count } = await db
+          .from("coach_checkins")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", uid)
+          .eq("active", true);
+        if ((count ?? 0) >= CHECKIN_MAX_ACTIVE)
+          return {
+            text: "She already has 5 active check-ins. List them and cancel one first.",
+            isError: true,
+          };
+        const repeat = input.repeat as "once" | "daily" | "weekdays" | "weekly";
+        const weekday = (input.weekday as number | undefined) ?? null;
+        const next = nextCheckIn({
+          repeat,
+          time: String(input.time),
+          tz: ctx.member.tz,
+          after: new Date(),
+          weekday,
+          startDay: (input.start_date as string | undefined) ?? null,
+        });
+        if (!next)
+          return {
+            text: "That time has already passed. Pick a time in the future.",
+            isError: true,
+          };
+        const { data, error } = await db
+          .from("coach_checkins")
+          .insert({
+            user_id: uid,
+            channel: input.channel,
+            subject: (
+              (input.subject as string | undefined) ?? "A check-in from your CK Coach"
+            ).slice(0, 100),
+            message: String(input.message).slice(0, 600),
+            local_time: input.time,
+            repeat,
+            weekday: repeat === "weekly" ? weekday : null,
+            timezone: ctx.member.tz,
+            next_at: next.toISOString(),
+          })
+          .select("id")
+          .single();
+        if (error) return { text: "Could not schedule it.", isError: true };
+        return {
+          text: `Scheduled (id ${data.id}). First one: ${next.toLocaleString("en-CA", { timeZone: ctx.member.tz, weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}, ${repeat === "once" ? "once" : repeat}, by ${input.channel === "both" ? "notification and email" : input.channel === "push" ? "notification" : "email"}. She can see and stop it under Ask Coach > What Coach remembers.${input.channel !== "email" ? " Phone notifications only reach her phone if she allowed them; otherwise it shows in the app's bell." : ""}`,
+        };
+      }
+      case "list_check_ins": {
+        const { data } = await db
+          .from("coach_checkins")
+          .select("id,channel,local_time,repeat,weekday,next_at,message")
+          .eq("user_id", uid)
+          .eq("active", true)
+          .order("created_at");
+        return { text: data?.length ? JSON.stringify(data) : "No active check-ins." };
+      }
+      case "cancel_check_in": {
+        const { data } = await db
+          .from("coach_checkins")
+          .update({ active: false })
+          .eq("id", String(input.id))
+          .eq("user_id", uid)
+          .select("id");
+        return { text: data?.length ? "Stopped." : "No such check-in." };
       }
       case "remember_about_member": {
         const fact = cleanFact(input.fact);

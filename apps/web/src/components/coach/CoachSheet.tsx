@@ -769,10 +769,11 @@ export function CoachSheet({
                 </svg>
               </button>
             </div>
-            <p className="mt-1 px-2 text-[10px] text-muted">
-              AI coach, not medical advice.
-              {state?.left != null ? ` ${state.left} questions left today.` : ""}
-            </p>
+            {state?.left != null && state.left <= 5 ? (
+              <p className="mt-1 px-2 text-[10px] text-muted">
+                {state.left} questions left today.
+              </p>
+            ) : null}
           </form>
         ) : null}
       </section>

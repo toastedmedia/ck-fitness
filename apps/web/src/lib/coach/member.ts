@@ -52,7 +52,17 @@ export async function loadMemberFacts(input: {
 }): Promise<MemberFacts> {
   const db = createAdminSupabase();
   const uid = input.userId;
-  const [profile, onboarding, weights, enrollments, memories, done] = await Promise.all([
+  const [
+    profile,
+    onboarding,
+    weights,
+    enrollments,
+    memories,
+    done,
+    planRow,
+    prefsRow,
+    checkins,
+  ] = await Promise.all([
     db
       .from("profiles")
       .select("first_name,birth_date,gender_preference,units")
@@ -81,6 +91,21 @@ export async function loadMemberFacts(input: {
       .select("lesson_id,completed_at")
       .eq("user_id", uid)
       .not("completed_at", "is", null),
+    db
+      .from("accountability_plans")
+      .select("preferred_days,weekly_target_workouts,reminder_time")
+      .eq("user_id", uid)
+      .maybeSingle(),
+    db
+      .from("notification_preferences")
+      .select("workout,weekly_checkin,water,email,push")
+      .eq("user_id", uid)
+      .maybeSingle(),
+    db
+      .from("coach_checkins")
+      .select("id,channel,local_time,repeat,weekday")
+      .eq("user_id", uid)
+      .eq("active", true),
   ]);
   const p = (profile.data ?? {}) as Record<string, unknown>;
   const o = (onboarding.data ?? {}) as Record<string, unknown>;
@@ -183,6 +208,36 @@ export async function loadMemberFacts(input: {
         : "none yet"
     }.`,
     `Trainings she can open: ${open.length ? open.map((pr) => `${pr.title} (${pr.slug})`).join("; ") : "none"}. Anything else is locked for her.`,
+    `Her training plan: ${
+      planRow.data
+        ? `${(planRow.data.preferred_days as number[]).map((d) => DAYS[d] ?? d).join(", ") || "no days set"}; ${planRow.data.weekly_target_workouts} workouts a week; workout reminder at ${String(planRow.data.reminder_time).slice(0, 5)}`
+        : "not set yet"
+    }. Reminders: ${
+      prefsRow.data
+        ? (["workout", "weekly_checkin", "water", "email", "push"] as const)
+            .map(
+              (k) =>
+                `${k} ${(prefsRow.data as Record<string, boolean>)[k] ? "on" : "off"}`,
+            )
+            .join(", ")
+        : "defaults"
+    }. Your scheduled check-ins with her: ${
+      checkins.data?.length
+        ? (
+            checkins.data as {
+              channel: string;
+              local_time: string;
+              repeat: string;
+              weekday: number | null;
+            }[]
+          )
+            .map(
+              (c) =>
+                `${c.repeat}${c.weekday != null ? ` (${DAYS[c.weekday]})` : ""} at ${c.local_time} by ${c.channel}`,
+            )
+            .join("; ")
+        : "none"
+    }.`,
     `What you remember about her: ${mems.length ? mems.map((x) => x.fact).join(" | ") : "nothing yet"}.`,
     pageLine,
   ]
