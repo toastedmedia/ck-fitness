@@ -39,6 +39,18 @@ measurements and photos.
 | Message a person             | Help and support -> Talk to a real person                    |
 | Download or delete my data   | Profile                                                      |
 
+### Ask Coach (CK Members, when the owners switch it on)
+
+- Tap **Ask Coach** at the bottom of any page: a chat window opens over the page.
+- Ask anything about workouts, food, BMI, your cycle, pregnancy and postpartum, menopause or motivation. Tap the camera to send progress photos (front and side, fitted clothes) for feedback; photos are not saved.
+- Coach can move your training days, change your reminders and send you check-ins at a time you choose, but only after you say yes. See or stop them under **What Coach remembers**.
+- Tap 👍 or 👎 under an answer; it helps Coach get better.
+- Coach is not a doctor. For pain, pregnancy or a health condition, check with your doctor.
+
+### Your BMI
+
+Home and Progress show your BMI with its colour band, the healthy weight range for your height, a realistic first goal and three things to do next. Tap the colours to see what each range means. BMI is a rough guide: waist, strength and energy matter too.
+
 ### Common problems
 
 | Problem                | Fix                                                                               |

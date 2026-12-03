@@ -38,12 +38,12 @@ The Winter Challenge is sold separately on the website through Stripe.
 
 ## Status (2026-12-02)
 
-- **Live:** app 1.0 on the App Store, web app, website, consultation booking (weekday evenings), leads CRM, emails (with daily sending and results for lead lists, 2026-11-30).
-- **Released 2026-11-30:** 1.0.1, phone notifications.
-- **Tested, next in line:** 1.0.2, Apple Health steps and weight.
-- **Built but switched off:** Community; CK Nutrition with AI meal scanner (calories, protein, carbs, fat per food with grams, made by the Claude API; being tested) and food barcode scanner; the in-app checkout button; welcome texts.
-- **New 2026-12-02:** **Ask Coach**, an AI coach inside the app for CK Members (knows every CK training, the member's progress, BMI and women's health; learns from feedback with the owners approving). On for owners, admins and coaches; the owners switch it on for members in Admin -> Ask Coach.
-- **Android:** a test app is built automatically on GitHub and can be downloaded from Admin -> Android test app (no push notifications on Android yet). The Google Play store app still needs a Google Play account.
+- **Live:** iPhone app 1.0.2 on the App Store (Apple Health steps and weight, email links open the app, saved passwords; released 2026-12-02), web app, website, consultation booking, leads CRM, emails.
+- **Ask Coach (built 2026-12-02):** an AI coach inside the app, opened from a small bar above the tab bar as a chat window. It knows every CK training, each member's answers and progress, BMI and women's health; speaks to her by name with her own numbers, sometimes in a Punjabi-English mix; takes progress photos; suggests the free consultation with Chanveer when it helps; and, with her OK, changes her training days and reminders and sends its own check-ins. It learns weekly, with the owners approving. The owners choose who has it (staff only, chosen members, or every CK Member) in Admin -> Ask Coach.
+- **Progress, My Week and Home (2026-12-02):** interactive: a BMI guide (healthy range, first goal, what to do), tappable week and charts, plan editor, milestone badges.
+- **Chanveer's voice:** her ElevenLabs voice ("Chan") is ready for voice notes; spoken answers in the app need a bigger ElevenLabs plan.
+- **Android:** a test app builds automatically and downloads from Admin -> Android test app (no push yet). Google Play still needs an account.
+- **Built but switched off:** Community; CK Nutrition with the AI meal scanner and barcode scanner (being tested).
 
 ## What it runs on
 

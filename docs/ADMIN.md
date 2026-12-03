@@ -247,6 +247,23 @@ texts with masked numbers. Add a Privacy Policy line about texts and Twilio befo
 Tabs: **Overview** (contact details you can edit, plan, Stripe link and invoices, staff roles), **Questionnaire** (everything she answered at onboarding), **Check-ins** (daily and weekly), **Progress** (weight, measurements, water, steps, workouts), **Photos**, **Notes** (private to staff).
 Since 17 Oct 2026 owners, admins and coaches see every member's records and photos (members agree at sign-up; every view is in the audit log); support and content staff never do. Other admin pages: **Billing** (all subscriptions, estimated revenue, recent Stripe invoices; unused while purchase is off), **Trainings** (change Free/Member inline, upload covers), **Users** (search by name, email or phone; download contacts as CSV).
 
+## Ask Coach (AI coach)
+
+Admin -> People -> **Ask Coach** (owners, admins, coaches; settings owners and admins).
+
+- **Ask Coach is live for:** Staff only (testing; the default) / Staff and the people listed (type their emails, one per line, any plan) / Every CK Member. It changes at once on the website and in the phone apps; no app update or Apple review. Free accounts see the bar with a lock and "Ask about member access" when it is live for members.
+- **Questions per member per 24 hours** (30 by default; staff are unlimited).
+- **Coaching notes:** what Coach always follows (studio address and hours, how to book, what to say about membership, how Chanveer starts postpartum clients). Short and factual. Add, edit, switch off, delete.
+- **What Coach has learned:** every Monday a careful model reviews the week's chats (answers marked not helpful first) and suggests coaching notes, content ideas and patterns. Edit, then Approve (a note) or Dismiss. "Review the last 14 days now" runs it at once.
+- **Answers marked not helpful** and **Recent chats:** open a chat to see the conversation, what Coach remembers about her, the tools it used and the cost. Opening a chat is written to the audit log.
+- What Coach can do for a member (only after she says yes): change her training days, workouts a week and reminder time, switch her reminders (email, phone), and schedule its own check-ins (once, daily, weekdays or weekly; notification, email or both). She sees and stops check-ins under Ask Coach -> What Coach remembers.
+- What it never does: give access, change membership, book for her, message staff, quote prices, or invent programs. It suggests the free consultation with Chanveer when that would help.
+- Cost: Sonnet 5.5 at medium effort, roughly US$0.01 to 0.03 an answer, from the Claude API credit (`ANTHROPIC_COACH_MODEL`, `ANTHROPIC_COACH_EFFORT`, `ANTHROPIC_COACH_REVIEW_MODEL` in Vercel).
+
+## Android test app
+
+Admin -> System -> **Android test app** (any staff). GitHub builds a test APK of the Android app whenever the app shell changes (Actions -> "Android test app", or Run workflow), opens it on an Android 15 emulator, and puts it in storage. On an Android phone: sign in to Admin in Chrome, tap **Download the Android app**, allow installing from Chrome, Install (Play Protect: More details -> Install anyway). No push notifications on Android yet (needs a Firebase project); Apple Health is iPhone only.
+
 ## Calorie test (owners and admins)
 
 Admin -> **Calorie test** runs the same meal through Claude Opus 5.5 and Claude Sonnet 5.5 with the prompt members get.

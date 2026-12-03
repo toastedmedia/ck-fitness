@@ -18,7 +18,10 @@ on a real iPhone (Safari), a real Android phone (Chrome) and a desktop browser. 
 - [ ] Home shows name, today's date, ring, workout, water, steps, weight, BMI, week
 - [ ] +250 / +500 mL, Undo, and steps entry change the ring correctly
 - [ ] Weight reminder appears from day 5, Log weight clears it, countdown resets
-- [ ] BMI shows as a number only
+- [ ] BMI card: number, colour band, healthy range for her height, first goal, tapping the colour scale explains each range, What should I do? opens 3 steps
+- [ ] This week card: tap each day; Start opens today's workout; a missed day offers Move it
+- [ ] Progress: weight tabs 1M / 3M / All, tap the weight and water charts, pick a measurement, switch check-in metrics
+- [ ] My Week: change days and workouts with the plan editor and Save; milestone badges show earned ones in colour
 - [ ] A missed day shows Needs Attention: Do it today, Move on and Need help all work
 - [ ] Weekly check-in saves and appears in Progress history
 - [ ] Changing training days re-plans the current week
@@ -81,6 +84,22 @@ on a real iPhone (Safari), a real Android phone (Chrome) and a desktop browser. 
 - [ ] Sign out: that phone stops getting notifications
 - [ ] Connect Apple Health: today's steps match the Health app; Profile -> Apple Health shows Update now and Stop updating
 - [ ] Leads board (desktop): drag a card to another stage; click a name, save a note, book a time inside the popup
+
+## Ask Coach
+
+- [ ] Admin -> Ask Coach -> Staff only: a member sees no bar; staff see it. Staff and listed people: a listed member sees it. Every CK Member: members chat, free accounts see the locked bar
+- [ ] The bar opens a window over the page (no new page); the message box stays at the bottom; long answers scroll inside the window
+- [ ] First open shows the one-time notice; after Let's start, starter questions and the photo button appear
+- [ ] An answer greets her by name and uses her real weight, BMI and plan; quick-reply buttons appear; no "Aww", no "chardi kala"
+- [ ] Send a progress photo: kind posture and progress feedback; the photo is not kept after closing
+- [ ] Ask "move my workouts to Monday and Wednesday and email me at 8 am": Coach asks first, then changes My Week and lists the check-in under What Coach remembers; the check-in arrives at 8 am
+- [ ] Thumbs down with a note shows in Admin -> Ask Coach -> Answers marked not helpful
+- [ ] "Ask Coach about my BMI" on the BMI card opens Coach and sends the question
+
+## Android test app (real Android phone)
+
+- [ ] Admin -> Android test app -> Download installs; the app opens on the welcome screen with navy bars and readable clock
+- [ ] Sign in, open a training video, Ask Coach, back button goes back a page
 
 ## Privacy and safety
 

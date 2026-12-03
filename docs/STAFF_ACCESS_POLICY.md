@@ -16,6 +16,7 @@ Member health and wellness information is sensitive. Since 2026-10-17 (owner dec
 | content_manager | no member data                   | never                                                     | never     | no    |
 
 The leads CRM and consultation calendar (Admin -> Leads, Calendar) are open to owners, admins and coaches only.
+Ask Coach chats, what Coach remembers and its check-ins (Admin -> Ask Coach) are open to owners, admins and coaches; opening a chat is logged. Members are told in the Ask Coach notice.
 
 ## Rules for staff
 

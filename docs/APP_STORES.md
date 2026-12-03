@@ -31,6 +31,10 @@ The app is **free** and nothing is sold in it or for it: studio clients get the 
    Keep the keystore and its passwords in your password manager; losing it blocks future updates.
 4. Run workflow **Android** then **iPhone**. They upload to Play internal testing and TestFlight.
 
+## Android test builds (before Google Play)
+
+GitHub Actions "Android test app" builds a debug APK on every change to `apps/mobile` (or Run workflow), opens it on an Android 15 emulator (screenshot and crash check), and puts it in storage; staff download it from Admin -> Android test app. The Android build leaves out the push plugin (it needs Firebase `google-services.json` or the app crashes) and Apple Health (iPhone only); see `includePlugins` in `apps/mobile/capacitor.config.ts`. Android 15 edge-to-edge: navy bars set in `android/app/src/main/res/values/styles.xml`.
+
 ## Before you submit (checklist)
 
 - [ ] Privacy Policy and Terms are lawyer-reviewed and live at `/privacy` and `/terms` (give both URLs to the stores).
