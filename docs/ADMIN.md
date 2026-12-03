@@ -260,6 +260,10 @@ Admin -> People -> **Ask Coach** (owners, admins, coaches; settings owners and a
 - What it never does: give access, change membership, book for her, message staff, quote prices, or invent programs. It suggests the free consultation with Chanveer when that would help.
 - Cost: Sonnet 5.5 at medium effort, roughly US$0.01 to 0.03 an answer, from the Claude API credit (`ANTHROPIC_COACH_MODEL`, `ANTHROPIC_COACH_EFFORT`, `ANTHROPIC_COACH_REVIEW_MODEL` in Vercel).
 
+## Help page and how-to videos
+
+Members open **Help and how-to** (avatar menu) or Profile -> How-to guides (/help). The topics live in `packages/core/src/help.ts` (one place; Ask Coach reads the same text). The short videos are in the public Supabase bucket **help-videos** (Storage -> help-videos; upload an mp4 with the topic's name, e.g. `notifications.mp4`) and are listed in `apps/web/src/app/(app)/help/page.tsx`. Rebuild a video after a screen changes with `marketing/help-videos/` (capture.mjs, then compose.py).
+
 ## Android test app
 
 Admin -> System -> **Android test app** (any staff). GitHub builds a test APK of the Android app whenever the app shell changes (Actions -> "Android test app", or Run workflow), opens it on an Android 15 emulator, and puts it in storage. On an Android phone: sign in to Admin in Chrome, tap **Download the Android app**, allow installing from Chrome, Install (Play Protect: More details -> Install anyway). No push notifications on Android yet (needs a Firebase project); Apple Health is iPhone only.

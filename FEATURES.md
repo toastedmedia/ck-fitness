@@ -171,7 +171,8 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 
 ## Next (me)
 
-- ⏳ How-to help for members (owner deciding: Ask Coach + in-app Help page + a few short videos)
+- ✅ **How-to help** (2026-12-03): in-app Help page (/help, 16 topics with steps, tips, search, Ask Coach), Ask Coach answers "how do I" from the same guide, 4 short how-to videos in Chanveer's voice (change your days, BMI, missed workout, Ask Coach)
+- ✅ Android app links (email links open the Android app once the test key's fingerprint is listed)
 - ⏳ Spoken Coach answers in Chanveer's voice (needs a bigger ElevenLabs plan and the key in Vercel)
 - ⏳ Android push notifications (Firebase project + google-services.json), then Google Play
 - ✅ 1.0.2 (Apple Health, email links open the app, saved passwords) approved and released 2026-12-02

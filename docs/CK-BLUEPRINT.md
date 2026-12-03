@@ -36,7 +36,8 @@ measurements and photos.
 | Connect or stop Apple Health | Profile -> Apple Health                                      |
 | Ask a coaching question      | The **Ask Coach** bar at the bottom of any page (CK Members) |
 | Change days or reminders     | My Week / Profile, or just ask Coach                         |
-| Message a person             | Help and support -> Talk to a real person                    |
+| How do I...?                 | Avatar menu -> Help and how-to (or Profile -> How-to guides) |
+| Message a person             | Help and how-to -> Still stuck? / Talk to a real person      |
 | Download or delete my data   | Profile                                                      |
 
 ### Ask Coach (CK Members, when the owners switch it on)
@@ -121,6 +122,12 @@ Columns: New lead, Contacted, Consult booked, Consult done, Client, Lost.
 - **What Coach has learned:** every Monday it suggests notes from the week's chats. Read, edit if needed, then Approve or Dismiss. Nothing changes for members until you approve.
 - **Answers marked not helpful** and **Recent chats**: open a chat to see what it said (opening is logged).
 - It never sells or quotes prices, but it does suggest the free 15-minute consultation with Chanveer when that would help (bookings arrive in Admin -> Calendar as usual). Members can send it progress photos; photos are not stored.
+
+### Sending how-to help
+
+- Send members the Help page: app.chardikalafitness.com/help (a topic: /help#my-plan, /help#bmi, /help#missed-workout, /help#ask-coach, /help#notifications, /help#sign-in ...).
+- The 4 how-to videos are in Downloads -> Edited Videos ("CK Fitness - How-to - ...") for WhatsApp, and play inside the Help page.
+- Ask Coach answers "how do I" questions from the same guide.
 
 ### Calendar settings
 
