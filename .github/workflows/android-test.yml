@@ -30,10 +30,19 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      # One debug signing key kept between runs, so a new test build installs over the old one and
+      # Android App Links can match its fingerprint (packages/core/src/app-links.ts).
+      - name: Reuse the test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ck-android-debug-keystore-v1
       - name: Sync the Capacitor shell
         run: cd apps/mobile && npx cap sync android
       - name: Build the debug APK
         run: cd apps/mobile/android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Show the signing key fingerprint (for app links)
+        run: keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Name the APK
         run: |
           mkdir -p out

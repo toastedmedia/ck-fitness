@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANDROID_LINK_PREFIXES,
   IOS_APP_STORE_ID,
+  androidAssetLinks,
   appLinkPath,
   appleAppSiteAssociation,
   opensInApp,
@@ -69,5 +71,20 @@ describe("appLinkPath", () => {
 describe("IOS_APP_STORE_ID", () => {
   it("is the live App Store id used by the Smart App Banner", () => {
     expect(IOS_APP_STORE_ID).toBe("6822478487");
+  });
+});
+
+describe("Android app links", () => {
+  it("names the package, the signing key and never the billing pages", () => {
+    const [entry] = androidAssetLinks();
+    expect(entry.target.package_name).toBe("com.chardikalafitness.app");
+    for (const fp of entry.target.sha256_cert_fingerprints)
+      expect(fp).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    expect(ANDROID_LINK_PREFIXES).toContain("/auth");
+    expect(
+      ANDROID_LINK_PREFIXES.some(
+        (p) => p.startsWith("/membership") || p.startsWith("/admin"),
+      ),
+    ).toBe(false);
   });
 });

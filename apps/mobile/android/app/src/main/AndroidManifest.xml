@@ -18,6 +18,31 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Email and message links to the app's pages open the app (Android App Links;
+                 the site's /.well-known/assetlinks.json lists this app). Billing and admin stay on the web. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="app.chardikalafitness.com" />
+                <data android:pathPrefix="/auth" />
+                <data android:pathPrefix="/home" />
+                <data android:pathPrefix="/programs" />
+                <data android:pathPrefix="/progress" />
+                <data android:pathPrefix="/accountability" />
+                <data android:pathPrefix="/profile" />
+                <data android:pathPrefix="/notifications" />
+                <data android:pathPrefix="/coach" />
+                <data android:pathPrefix="/help" />
+                <data android:pathPrefix="/nutrition" />
+                <data android:pathPrefix="/login" />
+                <data android:pathPrefix="/signup" />
+                <data android:pathPrefix="/forgot-password" />
+                <data android:pathPrefix="/reset-password" />
+                <data android:pathPrefix="/onboarding" />
+                <data android:pathPrefix="/api/email/click" />
+            </intent-filter>
         </activity>
 
         <provider

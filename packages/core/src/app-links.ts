@@ -96,3 +96,48 @@ export function appLinkPath(url: unknown): string | null {
   const path = `${u.pathname}${u.search}${u.hash}`;
   return path.startsWith("/") && !path.startsWith("//") ? path : null;
 }
+
+/* ------------------------------------------------------------------ Android */
+export const ANDROID_PACKAGE = "com.chardikalafitness.app";
+/**
+ * Signing certificates allowed to open app links: the Android test builds' key (GitHub Actions keeps one
+ * debug key in its cache; the "Android test app" run prints its SHA-256). Add the Google Play
+ * app-signing key here when the app is on Play.
+ */
+export const ANDROID_CERT_SHA256: string[] = [];
+/** Paths that open the Android app (Android cannot exclude paths, so it lists the app pages instead). */
+export const ANDROID_LINK_PREFIXES = [
+  "/auth",
+  "/home",
+  "/programs",
+  "/progress",
+  "/accountability",
+  "/profile",
+  "/notifications",
+  "/coach",
+  "/help",
+  "/nutrition",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/onboarding",
+  "/api/email/click",
+];
+
+/** /.well-known/assetlinks.json: lets Android open our links in the app and share saved passwords. */
+export function androidAssetLinks(pkg = ANDROID_PACKAGE, certs = ANDROID_CERT_SHA256) {
+  return [
+    {
+      relation: [
+        "delegate_permission/common.handle_all_urls",
+        "delegate_permission/common.get_login_creds",
+      ],
+      target: {
+        namespace: "android_app",
+        package_name: pkg,
+        sha256_cert_fingerprints: certs,
+      },
+    },
+  ];
+}
