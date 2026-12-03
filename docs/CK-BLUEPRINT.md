@@ -34,6 +34,7 @@ measurements and photos.
 | See my meal plan             | Home or Progress -> Meal plan (Vegetarian or Non-vegetarian) |
 | Change reminders or push     | Profile -> Notifications                                     |
 | Connect or stop Apple Health | Profile -> Apple Health                                      |
+| Ask a coaching question      | The **Ask Coach** bar at the bottom of any page (CK Members) |
 | Message a person             | Help and support -> Talk to a real person                    |
 | Download or delete my data   | Profile                                                      |
 
@@ -98,6 +99,14 @@ Columns: New lead, Contacted, Consult booked, Consult done, Client, Lost.
 | Automatic lead emails     | Leads -> Automations                  | Leads with permission                               |
 | Big lead list, day by day | Emails -> Create email -> Leads       | Set daily numbers; watch Results; Pause if needed   |
 | Texts                     | Text messages (once Twilio is set up) | Only members who opted in (welcome text excepted)   |
+
+### Ask Coach (AI coach)
+
+- **Admin -> Ask Coach** shows questions, members using it, how many answers were helpful, and cost.
+- **Coaching notes** teach it CK's way (studio address and hours, how to book, what to say about membership, how Chanveer starts postpartum clients). Keep each note short and factual; it follows them over general advice.
+- **What Coach has learned:** every Monday it suggests notes from the week's chats. Read, edit if needed, then Approve or Dismiss. Nothing changes for members until you approve.
+- **Answers marked not helpful** and **Recent chats**: open a chat to see what it said (opening is logged). If a member needs a person, Coach creates a Support request: reply there.
+- It never sells, never quotes prices and sends members to Talk to a real person for membership questions.
 
 ### Calendar settings
 

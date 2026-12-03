@@ -1,4 +1,4 @@
-# CK Fitness App: FEATURES (single features file, updated 2026-11-29; the app calls them Trainings)
+# CK Fitness App: FEATURES (single features file, updated 2026-12-02; the app calls them Trainings)
 
 Legend: ✅ built and tested in code · 🔌 built, needs an outside account or keys to work live · 🚧 built, needs owner action · 🙈 built but hidden on purpose · ⏳ not built.
 Status of accounts, decisions and the change log is in `CLAUDE.md`. App name for members: **Chardikala Fitness**. Today: 2026-11-29. Plain-English guides: `docs/CK-OVERVIEW.md` (what it all is) and `docs/CK-BLUEPRINT.md` (how to use it, for training).
@@ -41,6 +41,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 | Meal plans (vegetarian and non-vegetarian, announced by email and notification)                                           | ✅                                                                                           | ✅                                                                                                                                                                                                                                                                                   |
 | Community (posts, reactions, comments, members directory; SWITCHED OFF since 2026-11-20 until the owners turn it back on) | ✅ by default (owners can switch it to paid members only in Admin -> Community)              | ✅                                                                                                                                                                                                                                                                                   |
 | Notifications, support requests, "Talk to a real person", referral card (web), data download, delete account              | ✅                                                                                           | ✅                                                                                                                                                                                                                                                                                   |
+| **Ask Coach** (AI coach chat: trainings, progress, BMI, food, women's health)                                             | 🔒 bar with a lock and "Ask about member access" (once switched on for members)              | ✅ once the owners switch it on (Admin -> Ask Coach); owners, admins and coaches already have it                                                                                                                                                                                     |
 | **CK Nutrition + AI Meal Scanner + CK Food Scan** (targets, photo and barcode logging, history)                           | 🙈 hidden                                                                                    | 🙈 hidden until the owners switch it on; then paid members only                                                                                                                                                                                                                      |
 | Where it is bought                                                                                                        | n/a                                                                                          | NOT purchasable for now (given by CK staff to studio clients). Planned later: paid, website only, $31.49 CAD/month incl. GST was the planned price (Stripe checkout, billing portal, cancel any time; access runs to the end of the paid period; failed renewals keep access 3 days) |
 | Inside the iPhone app                                                                                                     | no prices, no buy buttons, no billing links; locked items say "Available with CK Membership" | CK staff give or remove access by hand; the Membership screen only shows "Active. Managed by CK."                                                                                                                                                                                    |
@@ -125,7 +126,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Cron jobs: hourly reminders, nutrition nudges, daily at-risk detection, lifecycle emails, meal-plan announcements, campaign queue (every 5 minutes), consultation reminders and lead email automations (every 15 minutes), CRM sync (every 10 minutes), missed-workout texts, daily cleanup
 - ✅ GitHub Actions CI and daily live smoke tests, security headers, privacy-safe Sentry hooks (needs DSN), PWA icons, error and loading pages, accessibility fixes
 - ✅ Account deletion removes data, photos and nutrition and cancels Stripe; data download includes nutrition
-- ✅ Automated checks: 297 core tests, 53 web tests, 115 database tests, production build (2026-12-01, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
+- ✅ Automated checks: 334 core tests, 56 web tests, 120 database tests, production build (2026-12-02, Node 22 as on GitHub); daily live smoke test on desktop and iPhone-sized screens
 
 ## Switched off or hidden on purpose (owners decide when)
 
@@ -143,8 +144,22 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ⏳ 20+ weighed meals tested with real photos, then the model chosen
 - ⏳ Real-iPhone test, lawyer review, decide who gets it, switch it on for members
 
+## Ask Coach (AI coach, built 2026-12-02; owners, admins and coaches only until switched on)
+
+- ✅ Small **Ask Coach** bar floating above the tab bar on every signed-in page (bottom right on computers); opens `/coach` and passes the page she was on, so "this exercise" means the lesson she was watching
+- ✅ Chat that streams the answer, suggested first questions from her sign-up answers, thumbs up/down with a "what was wrong" note, Your chats (history, delete), **What Coach remembers** (see and delete), "AI coach, not medical advice", questions left today
+- ✅ Knows **every training, week and lesson, published or draft** (drafts are "coming soon" and never linked; separate programs are never offered), the owners' **coaching notes**, and the member's questionnaire, plan, trainings she can open, progress and saved memories; links straight to lessons she can open
+- ✅ Tools it uses by itself: search all lessons, open a training or lesson, her progress (weight, measurements, steps, water, workouts, check-ins), **BMI, typical weight range, calorie needs, protein and water ranges**, her meal plan, remember a fact about her, and **hand over to a real coach** (creates a Support request and alerts the team)
+- ✅ Deep women's-health coaching (cycle, pregnancy and postpartum, pelvic floor, diastasis, PCOS, perimenopause and menopause, bone health) with firm safety rules: no diagnosis, urgent signs -> 911, crisis -> 9-8-8, no crash diets, gentle handling of disordered eating; never mentions prices, buying or app stores
+- ✅ **Learns every week:** Monday review (Opus 5.5) of the week's chats, unhelpful answers first, proposes coaching notes, content ideas and patterns; owners approve (and can edit) before anything changes; per-member memories; Admin can also run the review on demand
+- ✅ **Admin -> Ask Coach:** on/off for members, questions per member per 24 h (30), questions, members, helpful %, cost, suggestions, coaching notes (add, edit, switch off), unhelpful answers, recent chats (opening one is audited)
+- ✅ One-time notice before the first question (third-party AI, coaches can read chats, not medical advice); Privacy Policy updated; chats included in data download and deleted with the account; SQL 0044 applied 2026-12-02
+- ✅ Sonnet 5.5 at medium effort (changeable in Vercel), CK knowledge cached so each answer costs about US$0.01 to 0.03
+- ⏳ Owners: write the first coaching notes, test it, then switch it on for members (Apple review of 1.0.2 is open; see CLAUDE.md)
+
 ## Next (me)
 
+- ⏳ Android push notifications (Firebase project + google-services.json), then Google Play
 - ⏳ Send 1.0.2 (Apple Health) to Apple; switch Community back on; add an App Store button to the website and links page
 - ⏳ SMS/WhatsApp steps in lead automations, email open/click stats, a sign-up tick box for text consent with a phone format check
 - ⏳ Paid membership again when the owners decide (website and/or In-App Purchase; Apple answers must be updated first), universal links (email links opening the app), in-app camera for meal photos, native barcode scanning, background Apple Health updates, logged-in automated tests, week description and image in the builder, Progress-page nutrition charts, Android once Google Play is set up

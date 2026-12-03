@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto max-w-2xl px-4 pt-10">
         <h1 className="font-display text-3xl text-brand">Privacy Policy</h1>
         <p className="mt-2 text-muted">
-          Last updated: December 3, 2026. Who we are: Chardikala Fitness &amp;
+          Last updated: December 2, 2026. Who we are: Chardikala Fitness &amp;
           Performance, operating the Chardikala Fitness app, based in Surrey, British
           Columbia, Canada. Contact: support@chardikalafitness.com.
         </p>

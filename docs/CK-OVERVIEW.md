@@ -36,13 +36,14 @@ including core and pelvic-floor foundations and pregnancy or postpartum safety.
 Nothing is sold inside the app. Since 2026-11-30 CK Membership can be bought through Stripe payment links ($200 joining fee, $30 a month, plus tax; $100 to rejoin) sent by email or WhatsApp.
 The Winter Challenge is sold separately on the website through Stripe.
 
-## Status (2026-12-01)
+## Status (2026-12-02)
 
 - **Live:** app 1.0 on the App Store, web app, website, consultation booking (weekday evenings), leads CRM, emails (with daily sending and results for lead lists, 2026-11-30).
 - **Released 2026-11-30:** 1.0.1, phone notifications.
 - **Tested, next in line:** 1.0.2, Apple Health steps and weight.
 - **Built but switched off:** Community; CK Nutrition with AI meal scanner (calories, protein, carbs, fat per food with grams, made by the Claude API; being tested) and food barcode scanner; the in-app checkout button; welcome texts.
-- **Not built yet:** Android store app (needs a Google Play account), email links that open the app.
+- **New 2026-12-02:** **Ask Coach**, an AI coach inside the app for CK Members (knows every CK training, the member's progress, BMI and women's health; learns from feedback with the owners approving). On for owners, admins and coaches; the owners switch it on for members in Admin -> Ask Coach.
+- **Android:** a test app is built automatically on GitHub and can be downloaded from Admin -> Android test app (no push notifications on Android yet). The Google Play store app still needs a Google Play account.
 
 ## What it runs on
 
