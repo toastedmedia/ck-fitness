@@ -30,19 +30,29 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      # One debug signing key kept between runs, so a new test build installs over the old one and
-      # Android App Links can match its fingerprint (packages/core/src/app-links.ts).
+      # One debug signing key kept between runs (standard Android debug-key settings), so a new test
+      # build installs over the old one and Android App Links can match its fingerprint
+      # (packages/core/src/app-links.ts).
       - name: Reuse the test signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: ck-android-debug-keystore-v1
+          path: ~/ck-android-test
+          key: ck-android-test-keystore-v2
+      - name: Create the test signing key the first time
+        run: |
+          mkdir -p ~/ck-android-test
+          if [ ! -f ~/ck-android-test/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/ck-android-test/debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 \
+              -dname "CN=CK Fitness Android test,O=Chardikala Fitness,C=CA"
+          fi
+          echo "CK_DEBUG_KEYSTORE=$HOME/ck-android-test/debug.keystore" >> "$GITHUB_ENV"
       - name: Sync the Capacitor shell
         run: cd apps/mobile && npx cap sync android
       - name: Build the debug APK
         run: cd apps/mobile/android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Show the signing key fingerprint (for app links)
-        run: keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: keytool -list -v -keystore ~/ck-android-test/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Name the APK
         run: |
           mkdir -p out

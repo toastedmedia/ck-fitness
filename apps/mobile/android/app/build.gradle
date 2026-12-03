@@ -16,7 +16,22 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Test builds on GitHub use one kept debug key (standard Android debug-key settings; see
+    // .github/workflows/android-test.yml), so updates install in place and app links can verify.
+    signingConfigs {
+        ckDebug {
+            storeFile file(System.getenv("CK_DEBUG_KEYSTORE") ?: "debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
     buildTypes {
+        debug {
+            if (System.getenv("CK_DEBUG_KEYSTORE")) {
+                signingConfig signingConfigs.ckDebug
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
