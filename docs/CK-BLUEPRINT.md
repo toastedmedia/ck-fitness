@@ -102,6 +102,7 @@ Columns: New lead, Contacted, Consult booked, Consult done, Client, Lost.
 
 ### Ask Coach (AI coach)
 
+- **Who gets it:** Admin -> Ask Coach -> "Ask Coach is live for": Staff only (testing), Staff and the people listed (type their emails), or Every CK Member. It changes at once on the website and in the phone app.
 - **Admin -> Ask Coach** shows questions, members using it, how many answers were helpful, and cost.
 - **Coaching notes** teach it CK's way (studio address and hours, how to book, what to say about membership, how Chanveer starts postpartum clients). Keep each note short and factual; it follows them over general advice.
 - **What Coach has learned:** every Monday it suggests notes from the week's chats. Read, edit if needed, then Approve or Dismiss. Nothing changes for members until you approve.

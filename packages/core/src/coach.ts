@@ -9,18 +9,48 @@ export const COACH_HISTORY = 20;
 export const COACH_MESSAGE_MAX = 2000;
 export const COACH_MEMORY_MAX = 40;
 
+/**
+ * Who sees Ask Coach:
+ * - "staff": only owners, admins and coaches (the default, for testing).
+ * - "selected": staff plus the members listed by email (any plan), chosen by the owners.
+ * - "members": every CK Member (free accounts see a locked bar).
+ */
+export type CoachAudience = "staff" | "selected" | "members";
+
 export interface CoachSettings {
-  /** Off: only owners, admins and coaches see Ask Coach (testing). On: every CK Member. */
-  membersOn: boolean;
+  audience: CoachAudience;
+  /** Emails of members who may use it while the audience is "selected". */
+  testers: string[];
   /** Questions per member per day. */
   dailyLimit: number;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export function parseEmails(value: unknown): string[] {
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[\s,;]+/)
+      : [];
+  return [
+    ...new Set(
+      raw.map((e) => String(e).trim().toLowerCase()).filter((e) => EMAIL.test(e)),
+    ),
+  ].slice(0, 500);
 }
 
 export function parseCoachSettings(raw: unknown): CoachSettings {
   const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const n = Math.round(Number(v.dailyLimit));
+  const audience: CoachAudience =
+    v.audience === "selected" || v.audience === "members"
+      ? v.audience
+      : v.membersOn === true
+        ? "members"
+        : "staff";
   return {
-    membersOn: v.membersOn === true,
+    audience,
+    testers: parseEmails(v.testers),
     dailyLimit:
       Number.isFinite(n) && n >= 1 ? Math.min(COACH_DAILY_MAX, n) : COACH_DAILY_LIMIT,
   };
@@ -32,14 +62,17 @@ const COACH_STAFF = ["owner", "admin", "coach"];
 
 /**
  * open: she can chat. locked: she sees the bar and a "part of CK Membership" card.
- * hidden: no bar at all (members while the owners are still testing).
+ * hidden: no bar at all.
  */
 export function coachAccess(
-  viewer: { entitlement: string; staffRoles: readonly string[] },
-  settings: Pick<CoachSettings, "membersOn">,
+  viewer: { entitlement: string; staffRoles: readonly string[]; email?: string | null },
+  settings: Pick<CoachSettings, "audience" | "testers">,
 ): CoachAccess {
   if (viewer.staffRoles.some((r) => COACH_STAFF.includes(r))) return "open";
-  if (!settings.membersOn) return "hidden";
+  const email = (viewer.email ?? "").trim().toLowerCase();
+  if (settings.audience !== "staff" && email && settings.testers.includes(email))
+    return "open";
+  if (settings.audience !== "members") return "hidden";
   return viewer.entitlement !== "free" ? "open" : "locked";
 }
 

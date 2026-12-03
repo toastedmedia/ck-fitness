@@ -43,24 +43,38 @@ const lesson = (o: Partial<CoachLesson> = {}): CoachLesson => ({
 });
 
 describe("Ask Coach settings and access", () => {
-  it("defaults to off for members with a sensible daily limit", () => {
-    expect(parseCoachSettings(null)).toEqual({ membersOn: false, dailyLimit: 30 });
-    expect(parseCoachSettings({ membersOn: true, dailyLimit: 999 })).toEqual({
-      membersOn: true,
-      dailyLimit: 200,
+  it("defaults to staff only with a sensible daily limit", () => {
+    expect(parseCoachSettings(null)).toEqual({
+      audience: "staff",
+      testers: [],
+      dailyLimit: 30,
     });
-  });
-  it("lets staff in while testing, then members only when switched on", () => {
-    const member = { entitlement: "ck_member", staffRoles: [] };
-    const free = { entitlement: "free", staffRoles: [] };
-    const coach = { entitlement: "free", staffRoles: ["coach"] };
-    expect(coachAccess(coach, { membersOn: false })).toBe("open");
-    expect(coachAccess(member, { membersOn: false })).toBe("hidden");
-    expect(coachAccess(member, { membersOn: true })).toBe("open");
-    expect(coachAccess(free, { membersOn: true })).toBe("locked");
     expect(
-      coachAccess({ entitlement: "free", staffRoles: ["support"] }, { membersOn: true }),
-    ).toBe("locked");
+      parseCoachSettings({
+        audience: "selected",
+        testers: "A@x.com, bad, b@y.ca",
+        dailyLimit: 999,
+      }),
+    ).toEqual({ audience: "selected", testers: ["a@x.com", "b@y.ca"], dailyLimit: 200 });
+    // Settings saved before the three-way choice existed.
+    expect(parseCoachSettings({ membersOn: true }).audience).toBe("members");
+  });
+  it("opens it for staff, chosen people, then members, step by step", () => {
+    const member = { entitlement: "ck_member", staffRoles: [], email: "m@x.com" };
+    const free = { entitlement: "free", staffRoles: [], email: "f@x.com" };
+    const coach = { entitlement: "free", staffRoles: ["coach"] };
+    const staffOnly = { audience: "staff" as const, testers: ["m@x.com"] };
+    const selected = { audience: "selected" as const, testers: ["f@x.com"] };
+    const all = { audience: "members" as const, testers: [] };
+    expect(coachAccess(coach, staffOnly)).toBe("open");
+    expect(coachAccess(member, staffOnly)).toBe("hidden");
+    expect(coachAccess(free, selected)).toBe("open");
+    expect(coachAccess(member, selected)).toBe("hidden");
+    expect(coachAccess(member, all)).toBe("open");
+    expect(coachAccess(free, all)).toBe("locked");
+    expect(coachAccess({ entitlement: "free", staffRoles: ["support"] }, all)).toBe(
+      "locked",
+    );
   });
 });
 

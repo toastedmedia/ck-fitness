@@ -15,7 +15,8 @@ const back = (q: string) => redirect(`/admin/coach?${q}`);
 export async function saveCoachSettings(formData: FormData): Promise<void> {
   const { supabase, user } = await requireStaff(OPS);
   const value = parseCoachSettings({
-    membersOn: formData.get("membersOn") === "on",
+    audience: formData.get("audience"),
+    testers: String(formData.get("testers") ?? ""),
     dailyLimit: Math.min(COACH_DAILY_MAX, Number(formData.get("dailyLimit"))),
   });
   const { error } = await supabase

@@ -23,7 +23,12 @@ export async function coachGate() {
     getViewer(),
     loadCoachSettings(ctx.supabase),
   ]);
-  return { ...ctx, viewer, settings, access: coachAccess(viewer, settings) };
+  return {
+    ...ctx,
+    viewer,
+    settings,
+    access: coachAccess({ ...viewer, email: ctx.user.email }, settings),
+  };
 }
 
 export type CoachGate = Awaited<ReturnType<typeof coachGate>>;

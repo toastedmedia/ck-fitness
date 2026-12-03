@@ -180,18 +180,57 @@ export default async function AdminCoachPage({
       {ops ? (
         <Panel title="Who can use it">
           <form action={saveCoachSettings} className="flex flex-col gap-3">
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="membersOn"
-                defaultChecked={settings.membersOn}
-                className="mt-1"
+            <fieldset className="flex flex-col gap-2">
+              <legend className={lab}>Ask Coach is live for</legend>
+              {(
+                [
+                  [
+                    "staff",
+                    "Staff only (testing)",
+                    "Owners, admins and coaches, on the website and in the iPhone app. Members see nothing.",
+                  ],
+                  [
+                    "selected",
+                    "Staff and the people listed below",
+                    "Only the members whose emails you add, whatever their plan. Everyone else sees nothing.",
+                  ],
+                  [
+                    "members",
+                    "Every CK Member (live)",
+                    'All members with CK Membership, plus the people listed below. Free accounts see the bar with a lock and an "Ask about member access" button.',
+                  ],
+                ] as const
+              ).map(([value, title, help]) => (
+                <label
+                  key={value}
+                  className={`flex items-start gap-2 rounded-xl border-2 p-3 text-sm ${settings.audience === value ? "border-brand" : "border-line"}`}
+                >
+                  <input
+                    type="radio"
+                    name="audience"
+                    value={value}
+                    defaultChecked={settings.audience === value}
+                    className="mt-1"
+                  />
+                  <span>
+                    <b>{title}</b>
+                    {settings.audience === value ? (
+                      <Status tone={value === "members" ? "ok" : "warn"}>Now</Status>
+                    ) : null}
+                    <span className="block text-xs text-muted">{help}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <label className={lab}>
+              Members who may use it before it is live for everyone (one email per line)
+              <textarea
+                name="testers"
+                rows={4}
+                defaultValue={settings.testers.join("\n")}
+                placeholder="name@example.com"
+                className={`${aInput} mt-1 py-2`}
               />
-              <span>
-                <b>On for every CK Member.</b> Off: only owners, admins and coaches see it
-                (for testing). Free accounts see the bar with a lock and an &quot;Ask
-                about member access&quot; button.
-              </span>
             </label>
             <label className={lab}>
               Questions per member per 24 hours
