@@ -28,6 +28,19 @@ const config: CapacitorConfig = {
     appendUserAgent: "CKFitnessApp",
     backgroundColor: "#1b1b36",
     allowMixedContent: false,
+    // Android 15+ draws apps under the status and navigation bars; keep the page between them.
+    adjustMarginsForEdgeToEdge: "auto",
+    // Push needs Firebase (google-services.json) on Android, and Health is iPhone only. Without
+    // Firebase the push plugin would crash the app, so it stays out of Android builds for now.
+    includePlugins: [
+      "@capacitor/app",
+      "@capacitor/haptics",
+      "@capacitor/keyboard",
+      "@capacitor/network",
+      "@capacitor/share",
+      "@capacitor/splash-screen",
+      "@capacitor/status-bar",
+    ],
   },
   plugins: {
     SplashScreen: {

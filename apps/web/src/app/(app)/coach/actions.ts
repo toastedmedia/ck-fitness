@@ -1,0 +1,58 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { coachGate } from "@/lib/coach/access";
+import { track } from "@/lib/events";
+import { createAdminSupabase } from "@/lib/supabase/admin";
+
+async function open() {
+  const gate = await coachGate();
+  if (gate.access !== "open") redirect("/coach");
+  return { gate, db: createAdminSupabase(), uid: gate.user.id };
+}
+
+/** She agrees that her questions and profile details go to the AI service (asked once). */
+export async function agreeToCoach(): Promise<void> {
+  const { db, uid } = await open();
+  await db.from("coach_consents").upsert({ user_id: uid }, { onConflict: "user_id" });
+  await track(uid, "ask_coach_consent");
+  redirect("/coach");
+}
+
+/** Thumbs up or down on one answer, with an optional note. Feeds the learning loop. */
+export async function rateAnswer(
+  messageId: string,
+  value: 1 | -1 | 0,
+  note?: string,
+): Promise<{ ok: boolean }> {
+  const { db, uid } = await open();
+  const { error } = await db
+    .from("coach_messages")
+    .update({
+      feedback: value === 0 ? null : value,
+      feedback_note: note ? note.trim().slice(0, 500) || null : null,
+      feedback_at: value === 0 ? null : new Date().toISOString(),
+    })
+    .eq("id", messageId)
+    .eq("user_id", uid)
+    .eq("role", "assistant");
+  return { ok: !error };
+}
+
+export async function deleteChat(formData: FormData): Promise<void> {
+  const { db, uid } = await open();
+  const id = String(formData.get("id") ?? "");
+  await db.from("coach_conversations").delete().eq("id", id).eq("user_id", uid);
+  revalidatePath("/coach/history");
+  redirect("/coach/history");
+}
+
+export async function forgetMemory(formData: FormData): Promise<void> {
+  const { db, uid } = await open();
+  const id = String(formData.get("id") ?? "");
+  if (id === "all") await db.from("coach_memories").delete().eq("user_id", uid);
+  else await db.from("coach_memories").delete().eq("id", id).eq("user_id", uid);
+  revalidatePath("/coach/memory");
+  redirect("/coach/memory");
+}

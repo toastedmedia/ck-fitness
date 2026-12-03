@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AppNudges } from "@/components/app/AppNudges";
+import { AskCoachBar } from "@/components/coach/AskCoachBar";
 import { HealthSync } from "@/components/app/HealthSync";
 import { NativePush } from "@/components/app/NativePush";
 import { Nav } from "@/components/app/Nav";
@@ -13,6 +14,7 @@ import { getDesign } from "@/lib/design";
 import { track } from "@/lib/events";
 import { visibleNotifications } from "@/lib/notifications-filter";
 import { loadAppStatus } from "@/lib/app-status";
+import { coachGate } from "@/lib/coach/access";
 import { isNativeApp } from "@/lib/native";
 import { loadPushSettings } from "@/lib/push-settings";
 
@@ -41,20 +43,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .is("read_at", null);
   if (visibleNotifications) unreadQuery = unreadQuery.or(visibleNotifications);
   const native = await isNativeApp();
-  const [{ count: unread }, { v2 }, pushSettings, appStatus] = await Promise.all([
+  const [{ count: unread }, { v2 }, pushSettings, appStatus, coach] = await Promise.all([
     unreadQuery,
     getDesign(),
     native ? loadPushSettings() : null,
     native ? loadAppStatus(user.id) : null,
+    coachGate(),
   ]);
+  const showCoach = coach.access !== "hidden";
 
   return (
-    <div data-design={v2 ? "v2" : undefined} className="min-h-dvh pb-24 md:pb-8 md:pl-56">
+    <div
+      data-design={v2 ? "v2" : undefined}
+      className={`min-h-dvh md:pb-8 md:pl-56 ${showCoach ? "pb-40" : "pb-24"}`}
+    >
       {/* New design: floating pill on phones, the usual sidebar on larger screens. */}
       <Nav hideOnPhone={v2} />
       {v2 ? <PillNav /> : null}
       {v2 ? <SwipeNav /> : null}
       <ScrollTop />
+      {showCoach ? <AskCoachBar locked={coach.access === "locked"} /> : null}
       <NativePush />
       <HealthSync />
       {pushSettings ? (

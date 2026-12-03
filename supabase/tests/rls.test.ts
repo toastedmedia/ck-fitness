@@ -2488,3 +2488,84 @@ describe("phone app status (0043)", () => {
     ).toHaveLength(0);
   });
 });
+
+describe("Ask Coach (0044)", () => {
+  const M1 = "00000000-0000-0000-0000-000000003301";
+  const M2 = "00000000-0000-0000-0000-000000003302";
+  const COACH = "00000000-0000-0000-0000-000000003303";
+  const SUPPORT = "00000000-0000-0000-0000-000000003304";
+  let convo = "";
+
+  beforeAll(async () => {
+    for (const u of [M1, M2, COACH, SUPPORT]) await addUser(db, u);
+    await db.query("insert into public.staff_roles (user_id, role) values ($1,'coach')", [
+      COACH,
+    ]);
+    await db.query(
+      "insert into public.staff_roles (user_id, role) values ($1,'support')",
+      [SUPPORT],
+    );
+    convo = (
+      await db.query<{ id: string }>(
+        "insert into public.coach_conversations (user_id, title) values ($1,'Knees') returning id",
+        [M1],
+      )
+    ).rows[0].id;
+    await db.query(
+      "insert into public.coach_messages (conversation_id, user_id, role, content) values ($1,$2,'user','My knee hurts')",
+      [convo, M1],
+    );
+    await db.query(
+      "insert into public.coach_memories (user_id, fact) values ($1,'Left knee pain')",
+      [M1],
+    );
+    await db.query(
+      "insert into public.coach_knowledge (title, body) values ('Studio hours','Mon-Fri')",
+    );
+  });
+
+  const count = (user: string, table: string) =>
+    asUser(
+      db,
+      user,
+      async () => (await db.query(`select 1 from public.${table}`)).rows.length,
+    );
+
+  it("lets a member read only her own chats and memories, never the coaching notes", async () => {
+    expect(await count(M1, "coach_messages")).toBe(1);
+    expect(await count(M1, "coach_memories")).toBe(1);
+    expect(await count(M2, "coach_messages")).toBe(0);
+    expect(await count(M2, "coach_conversations")).toBe(0);
+    expect(await count(M1, "coach_knowledge")).toBe(0);
+  });
+  it("lets coaches read chats and notes, but not support staff", async () => {
+    expect(await count(COACH, "coach_messages")).toBe(1);
+    expect(await count(COACH, "coach_knowledge")).toBe(1);
+    expect(await count(SUPPORT, "coach_messages")).toBe(0);
+  });
+  it("lets nobody write directly, and removes everything with the account", async () => {
+    await expect(
+      asUser(db, M1, () =>
+        db.query(
+          "insert into public.coach_messages (conversation_id, user_id, role, content) values ($1,$2,'assistant','x')",
+          [convo, M1],
+        ),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "insert into public.coach_messages (conversation_id, user_id, role, content) values ($1,$2,'system','x')",
+        [convo, M1],
+      ),
+    ).rejects.toThrow();
+    await db.query("delete from auth.users where id = $1", [M1]);
+    expect(
+      (await db.query("select 1 from public.coach_messages where user_id = $1", [M1]))
+        .rows,
+    ).toHaveLength(0);
+    expect(
+      (await db.query("select 1 from public.coach_memories where user_id = $1", [M1]))
+        .rows,
+    ).toHaveLength(0);
+  });
+});

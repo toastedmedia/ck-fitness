@@ -38,6 +38,12 @@ const NAV = [
   },
   {
     group: "People",
+    href: "/admin/coach",
+    label: "Ask Coach",
+    roles: ["owner", "admin", "coach"],
+  },
+  {
+    group: "People",
     href: "/admin/support",
     label: "Support",
     roles: ["owner", "admin", "support", "coach"],
@@ -108,6 +114,12 @@ const NAV = [
     href: "/admin/settings",
     label: "Settings",
     roles: ["owner", "admin"],
+  },
+  {
+    group: "System",
+    href: "/admin/android",
+    label: "Android test app",
+    roles: ["owner", "admin", "coach", "content_manager", "support"],
   },
   {
     group: "System",

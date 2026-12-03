@@ -40,7 +40,13 @@ with need(mig, kind, tbl, col) as (values
   ('0039','column','crm_campaign_sends','message_id'),('0039','table','native_app_seen',null),
   ('0041','column','meal_items','grams'),
   ('0042','table','nutrition_scan_limits',null),
-  ('0043','table','member_app_status',null)
+  ('0043','table','member_app_status',null),
+  ('0044','table','coach_conversations',null),
+  ('0044','table','coach_messages',null),
+  ('0044','table','coach_memories',null),
+  ('0044','table','coach_consents',null),
+  ('0044','table','coach_knowledge',null),
+  ('0044','table','coach_suggestions',null)
 ), found as (
   select n.*, case n.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=n.tbl)

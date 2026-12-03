@@ -72,7 +72,7 @@ export interface AiUsage {
 }
 
 /** US dollars per million tokens (input, output), list prices on 2026-12-01. */
-const PRICES: Record<string, [number, number]> = {
+export const PRICES: Record<string, [number, number]> = {
   "claude-opus-5-5": [4, 20],
   "claude-sonnet-5-5": [2, 10],
   "claude-opus-5": [5, 25],

@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto max-w-2xl px-4 pt-10">
         <h1 className="font-display text-3xl text-brand">Privacy Policy</h1>
         <p className="mt-2 text-muted">
-          Last updated: December 1, 2026. Who we are: Chardikala Fitness &amp;
+          Last updated: December 3, 2026. Who we are: Chardikala Fitness &amp;
           Performance, operating the Chardikala Fitness app, based in Surrey, British
           Columbia, Canada. Contact: support@chardikalafitness.com.
         </p>
@@ -89,7 +89,9 @@ export default function PrivacyPage() {
           see these records. Other members never see them. Every time staff open your
           record it is logged. Staff can also see your name, email, phone, membership and
           activity to run the service. Your health information is never sent to our email
-          or CRM tools.
+          or CRM tools. Ask Coach chats, and the short notes Coach saves about you, are
+          visible to you and to owners, admins and coaches; you can delete them in Ask
+          Coach at any time.
         </p>
 
         <h2 className={h}>Who we share data with</h2>
@@ -98,11 +100,14 @@ export default function PrivacyPage() {
           and sign-in), Vercel (hosting), Cloudflare (video and file storage), Stripe
           (membership payments, outside the app), Anthropic (AI estimates of meals you
           choose to scan, using only the photo and note you send, never your name or
-          email), Resend (account and news emails), Toasted Media CRM (follow-up messages
-          you have agreed to), and, on our website only, Google Analytics and Meta
-          (Facebook and Instagram) for measuring visits and our advertising (see Cookies
-          below). Some of these may store data outside Canada, including in the United
-          States. We may also share information if the law requires it.
+          email; and, for CK Members who use Ask Coach, the questions you type plus the
+          profile, questionnaire and progress details needed to answer them, never your
+          email or phone; Anthropic does not use them to train its models), Resend
+          (account and news emails), Toasted Media CRM (follow-up messages you have agreed
+          to), and, on our website only, Google Analytics and Meta (Facebook and
+          Instagram) for measuring visits and our advertising (see Cookies below). Some of
+          these may store data outside Canada, including in the United States. We may also
+          share information if the law requires it.
         </p>
 
         <h2 className={h}>Your choices</h2>

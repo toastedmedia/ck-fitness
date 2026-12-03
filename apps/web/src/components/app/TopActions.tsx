@@ -25,6 +25,9 @@ const TITLES: Record<string, string> = {
   "/accountability/diet": "Meal plan",
   "/accountability/help": "Talk to a real person",
   "/community/guidelines": "Community guidelines",
+  "/coach": "Ask Coach",
+  "/coach/history": "Your chats",
+  "/coach/memory": "What Coach remembers",
 };
 
 type Back = { href: string; label: string } | null;
@@ -39,6 +42,8 @@ function backFor(path: string): Back {
   )
     return { href: "/nutrition", label: "Nutrition" };
   if (path === "/profile/delete") return { href: "/profile", label: "Profile" };
+  if (path === "/coach/history" || path === "/coach/memory")
+    return { href: "/coach", label: "Ask Coach" };
   if (path === "/accountability/diet")
     return { href: "/accountability", label: "My Week" };
   if (path === "/progress/photos") return { href: "/progress", label: "Progress" };

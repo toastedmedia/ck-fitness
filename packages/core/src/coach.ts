@@ -1,0 +1,407 @@
+/* Ask Coach: the AI coach inside the app. Pure rules only (no network, no database). */
+import { bmiLabel, bmiTypicalRangeKg, calcBmi } from "./onboarding";
+
+/* ----------------------------------------------------------------- settings */
+export const COACH_DAILY_LIMIT = 30;
+export const COACH_DAILY_MAX = 200;
+/** Messages of one chat sent back to the model with each new question. */
+export const COACH_HISTORY = 20;
+export const COACH_MESSAGE_MAX = 2000;
+export const COACH_MEMORY_MAX = 40;
+
+export interface CoachSettings {
+  /** Off: only owners, admins and coaches see Ask Coach (testing). On: every CK Member. */
+  membersOn: boolean;
+  /** Questions per member per day. */
+  dailyLimit: number;
+}
+
+export function parseCoachSettings(raw: unknown): CoachSettings {
+  const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const n = Math.round(Number(v.dailyLimit));
+  return {
+    membersOn: v.membersOn === true,
+    dailyLimit:
+      Number.isFinite(n) && n >= 1 ? Math.min(COACH_DAILY_MAX, n) : COACH_DAILY_LIMIT,
+  };
+}
+
+/* ------------------------------------------------------------------- access */
+export type CoachAccess = "open" | "locked" | "hidden";
+const COACH_STAFF = ["owner", "admin", "coach"];
+
+/**
+ * open: she can chat. locked: she sees the bar and a "part of CK Membership" card.
+ * hidden: no bar at all (members while the owners are still testing).
+ */
+export function coachAccess(
+  viewer: { entitlement: string; staffRoles: readonly string[] },
+  settings: Pick<CoachSettings, "membersOn">,
+): CoachAccess {
+  if (viewer.staffRoles.some((r) => COACH_STAFF.includes(r))) return "open";
+  if (!settings.membersOn) return "hidden";
+  return viewer.entitlement !== "free" ? "open" : "locked";
+}
+
+export const questionsLeft = (used: number, limit: number) => Math.max(0, limit - used);
+
+/* ------------------------------------------------------------- body numbers */
+export type CoachActivity = "seated" | "light" | "active" | "very";
+const FACTORS: Record<CoachActivity, number> = {
+  seated: 1.2,
+  light: 1.375,
+  active: 1.55,
+  very: 1.725,
+};
+
+export interface BodyInput {
+  weightKg: number | null;
+  heightCm: number | null;
+  age: number | null;
+  /** Assumed female unless she said otherwise (CK coaches women). */
+  sex?: string | null;
+}
+
+export interface BodyNumbers {
+  bmi: number | null;
+  bmiLabel: string | null;
+  typicalWeightKg: { low: number; high: number } | null;
+  bmr: number | null;
+  maintenance: Record<CoachActivity, number> | null;
+  proteinG: { low: number; high: number } | null;
+  waterMl: { low: number; high: number } | null;
+  missing: string[];
+}
+
+/** BMI, a Mifflin-St Jeor energy estimate and everyday ranges. Estimates, never a diagnosis. */
+export function bodyNumbers(i: BodyInput): BodyNumbers {
+  const w = i.weightKg && i.weightKg >= 35 && i.weightKg <= 300 ? i.weightKg : null;
+  const h = i.heightCm && i.heightCm >= 120 && i.heightCm <= 230 ? i.heightCm : null;
+  const a = i.age && i.age >= 18 && i.age <= 100 ? i.age : null;
+  const missing = [!w && "weight", !h && "height", !a && "age"].filter(
+    Boolean,
+  ) as string[];
+  const bmi = w && h ? calcBmi(w, h) : null;
+  const range = h ? bmiTypicalRangeKg(h) : null;
+  let bmr: number | null = null;
+  if (w && h && a) {
+    const base = 10 * w + 6.25 * h - 5 * a;
+    bmr = Math.round(i.sex === "male" ? base + 5 : base - 161);
+  }
+  const maintenance = bmr
+    ? (Object.fromEntries(
+        Object.entries(FACTORS).map(([k, f]) => [k, Math.round((bmr * f) / 10) * 10]),
+      ) as Record<CoachActivity, number>)
+    : null;
+  return {
+    bmi,
+    bmiLabel: bmi ? bmiLabel(bmi) : null,
+    typicalWeightKg: range,
+    bmr,
+    maintenance,
+    proteinG: w
+      ? { low: Math.round((w * 1.2) / 5) * 5, high: Math.round((w * 1.6) / 5) * 5 }
+      : null,
+    waterMl: w
+      ? { low: Math.round((w * 30) / 100) * 100, high: Math.round((w * 35) / 100) * 100 }
+      : null,
+    missing,
+  };
+}
+
+/* ------------------------------------------------------------ training data */
+export interface CoachProgram {
+  id: string;
+  slug: string;
+  title: string;
+  short_description: string | null;
+  long_description: string | null;
+  access_level: string;
+  level: string | null;
+  duration_label: string | null;
+  published: boolean;
+  members_included?: boolean | null;
+}
+export interface CoachSection {
+  id: string;
+  program_id: string;
+  title: string;
+  section_type: string;
+  order_index: number;
+  published: boolean;
+}
+export interface CoachLesson {
+  id: string;
+  section_id: string;
+  title: string;
+  content_type: string;
+  summary: string | null;
+  instructions: string | null;
+  equipment: string | null;
+  safety_notes: string | null;
+  duration_minutes: number | null;
+  order_index: number;
+  published: boolean;
+}
+
+/** How the coach should talk about a training's availability. */
+export function programStatus(p: CoachProgram): string {
+  if (!p.published)
+    return "DRAFT, not released yet (say it is coming soon; never link it)";
+  if (p.access_level === "hidden") return "HIDDEN (do not mention to members)";
+  if (p.members_included === false)
+    return "SEPARATE PROGRAM, only for the people given it (do not offer it; they can ask the team)";
+  if (p.access_level === "free") return "Free for everyone";
+  if (p.access_level === "coach_only") return "Coaching clients only";
+  return "CK Members";
+}
+
+const oneLine = (s: string | null | undefined, max: number) => {
+  const t = (s ?? "").replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+};
+
+/** Every training, week and lesson as compact text, in a fixed order (so the prompt can be cached). */
+export function formatCatalog(
+  programs: CoachProgram[],
+  sections: CoachSection[],
+  lessons: CoachLesson[],
+): string {
+  const bySection = new Map<string, CoachLesson[]>();
+  for (const l of [...lessons].sort(
+    (a, b) => a.order_index - b.order_index || a.id.localeCompare(b.id),
+  )) {
+    const list = bySection.get(l.section_id) ?? [];
+    list.push(l);
+    bySection.set(l.section_id, list);
+  }
+  const out: string[] = [];
+  for (const p of [...programs].sort((a, b) => a.title.localeCompare(b.title))) {
+    out.push(
+      `## ${p.title} (slug: ${p.slug})`,
+      `Status: ${programStatus(p)}. Level: ${p.level ?? "any"}. Length: ${p.duration_label ?? "not set"}.`,
+    );
+    const about = oneLine(p.long_description || p.short_description, 900);
+    if (about) out.push(`About: ${about}`);
+    const secs = sections
+      .filter((s) => s.program_id === p.id)
+      .sort((a, b) => a.order_index - b.order_index || a.id.localeCompare(b.id));
+    for (const s of secs) {
+      const ls = bySection.get(s.id) ?? [];
+      if (!ls.length) {
+        out.push(`- ${s.section_type === "phase" ? "PHASE" : "Section"}: ${s.title}`);
+        continue;
+      }
+      out.push(`- ${s.title}${s.published ? "" : " [draft]"}:`);
+      for (const l of ls) {
+        const mins = l.duration_minutes ? `, ${l.duration_minutes} min` : "";
+        const sum = oneLine(l.summary, 140);
+        out.push(
+          `  - ${l.title} (${l.content_type}${mins}${l.published ? "" : ", draft"}; id ${l.id})${sum ? `: ${sum}` : ""}`,
+        );
+      }
+    }
+    out.push("");
+  }
+  return out.join("\n").trim();
+}
+
+const WORD = /[a-z0-9]+/g;
+const STOP = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "how",
+  "what",
+  "can",
+  "you",
+  "are",
+  "does",
+  "this",
+  "that",
+  "into",
+  "from",
+  "your",
+  "about",
+  "should",
+]);
+const words = (s: string) =>
+  (s.toLowerCase().match(WORD) ?? []).filter((w) => w.length >= 3 && !STOP.has(w));
+
+export interface LessonHit {
+  lesson: CoachLesson;
+  score: number;
+}
+
+/** Simple word search over lessons: title words count most, then summary and equipment, then instructions. */
+export function searchLessons(
+  lessons: CoachLesson[],
+  query: string,
+  limit = 8,
+): LessonHit[] {
+  const q = [...new Set(words(query))];
+  if (!q.length) return [];
+  const hits: LessonHit[] = [];
+  for (const l of lessons) {
+    const title = words(l.title);
+    const mid = words(`${l.summary ?? ""} ${l.equipment ?? ""} ${l.safety_notes ?? ""}`);
+    const body = words(l.instructions ?? "");
+    let score = 0;
+    for (const w of q) {
+      const stem = (x: string) => x === w || x.startsWith(w) || w.startsWith(x);
+      if (title.some(stem)) score += 5;
+      if (mid.some(stem)) score += 2;
+      if (body.some(stem)) score += 1;
+    }
+    if (score > 0) hits.push({ lesson: l, score });
+  }
+  return hits
+    .sort((a, b) => b.score - a.score || a.lesson.title.localeCompare(b.lesson.title))
+    .slice(0, limit);
+}
+
+/* ------------------------------------------------------------- chat helpers */
+export function conversationTitle(firstQuestion: string): string {
+  const t = firstQuestion.replace(/\s+/g, " ").trim();
+  if (!t) return "New chat";
+  return t.length > 60 ? `${t.slice(0, 57).trimEnd()}…` : t;
+}
+
+export function cleanQuestion(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const t = raw.replace(/\u0000/g, "").trim();
+  if (!t) return null;
+  return t.slice(0, COACH_MESSAGE_MAX);
+}
+
+export function cleanFact(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const t = raw.replace(/\s+/g, " ").trim();
+  return t ? t.slice(0, 300) : null;
+}
+
+/** First few questions shown in an empty chat, picked from what she told us at sign-up. */
+export function starterQuestions(p: {
+  goal?: string | null;
+  location?: string | null;
+  pregnancy?: string | null;
+  hasTraining?: boolean;
+}): string[] {
+  const out: string[] = [];
+  if (p.hasTraining) out.push("What should I do today?");
+  else out.push("Which training should I start with?");
+  const goal = (p.goal ?? "").toLowerCase();
+  if (goal.includes("weight") || goal.includes("fat") || goal.includes("lose"))
+    out.push("How much protein should I eat to lose fat?");
+  else if (goal.includes("strength") || goal.includes("muscle") || goal.includes("tone"))
+    out.push("How do I build muscle as a woman?");
+  else out.push("What does my BMI mean for me?");
+  if (p.pregnancy === "yes") out.push("Which exercises are safe after having a baby?");
+  else out.push("How does my period affect my workouts?");
+  out.push(
+    p.location === "home"
+      ? "Can I get results training only at home?"
+      : "I missed a few days. How do I get back on track?",
+  );
+  return out.slice(0, 4);
+}
+
+/* ------------------------------------------- reading the coach's answers */
+export type CoachInline =
+  | { t: "text"; v: string }
+  | { t: "b"; v: string }
+  | { t: "link"; v: string; href: string };
+export type CoachBlock =
+  | { type: "p"; inline: CoachInline[] }
+  | { type: "h"; inline: CoachInline[] }
+  | { type: "ul" | "ol"; items: CoachInline[][] };
+
+/** Only links to pages inside the app are clickable. Billing pages never are (App Store rules). */
+export function safeCoachHref(href: string): string | null {
+  const h = href.trim();
+  if (!h.startsWith("/") || h.startsWith("//") || /[\s<>"']/.test(h)) return null;
+  if (/^\/(membership|admin|api|dev)(\/|\?|$)/.test(h)) return null;
+  return h;
+}
+
+export function parseInline(s: string): CoachInline[] {
+  const out: CoachInline[] = [];
+  const re = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    if (m.index > last) out.push({ t: "text", v: s.slice(last, m.index) });
+    if (m[1] !== undefined) out.push({ t: "b", v: m[1] });
+    else {
+      const href = safeCoachHref(m[3]);
+      out.push(href ? { t: "link", v: m[2], href } : { t: "text", v: m[2] });
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) out.push({ t: "text", v: s.slice(last) });
+  return out;
+}
+
+/** A small, safe subset of Markdown: paragraphs, headings, bullet and numbered lists, bold, in-app links. */
+export function coachBlocks(text: string): CoachBlock[] {
+  const blocks: CoachBlock[] = [];
+  let para: string[] = [];
+  let list: { type: "ul" | "ol"; items: CoachInline[][] } | null = null;
+  const flushPara = () => {
+    if (para.length) blocks.push({ type: "p", inline: parseInline(para.join(" ")) });
+    para = [];
+  };
+  const flushList = () => {
+    if (list) blocks.push(list);
+    list = null;
+  };
+  for (const raw of text.replace(/\r/g, "").split("\n")) {
+    const line = raw.trim();
+    const bullet = /^[-*•]\s+(.*)$/.exec(line);
+    const num = /^\d+[.)]\s+(.*)$/.exec(line);
+    const head = /^#{1,4}\s+(.*)$/.exec(line);
+    if (!line) {
+      flushPara();
+      flushList();
+    } else if (bullet || num) {
+      flushPara();
+      const type = bullet ? "ul" : "ol";
+      if (!list || list.type !== type) {
+        flushList();
+        list = { type, items: [] };
+      }
+      list.items.push(parseInline((bullet ?? num)![1]));
+    } else if (head) {
+      flushPara();
+      flushList();
+      blocks.push({ type: "h", inline: parseInline(head[1].replace(/\*\*/g, "")) });
+    } else {
+      flushList();
+      para.push(line);
+    }
+  }
+  flushPara();
+  flushList();
+  return blocks;
+}
+
+/** What one answer cost in US dollars, including cached prompt reads and writes. */
+export function coachCostUsd(
+  prices: [number, number] | undefined,
+  u: {
+    input_tokens: number;
+    output_tokens: number;
+    cache_read_input_tokens?: number | null;
+    cache_creation_input_tokens?: number | null;
+  },
+): number | null {
+  if (!prices) return null;
+  const [inp, out] = prices;
+  const cost =
+    u.input_tokens * inp +
+    (u.cache_creation_input_tokens ?? 0) * inp * 1.25 +
+    (u.cache_read_input_tokens ?? 0) * inp * 0.05 +
+    u.output_tokens * out;
+  return Math.round(cost) / 1e6;
+}

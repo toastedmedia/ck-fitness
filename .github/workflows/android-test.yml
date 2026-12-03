@@ -1,0 +1,104 @@
+# Android test app: builds a debug APK of the Capacitor shell, opens it on an Android 15 emulator
+# (screenshot + crash check), and puts the APK in R2 so owners can download it on their phone from
+# Admin -> Android test app. Not a Google Play build (that is codemagic.yaml, android-release).
+name: Android test app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/android-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Sync the Capacitor shell
+        run: cd apps/mobile && npx cap sync android
+      - name: Build the debug APK
+        run: cd apps/mobile/android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk out/ck-fitness-android-test.apk
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ck-fitness-android-test
+          path: out/ck-fitness-android-test.apk
+          retention-days: 30
+      - name: Put the APK in R2 for Admin -> Android test app
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          if [ -z "$R2_BUCKET" ]; then echo "No R2 secrets; skipping upload."; exit 0; fi
+          export AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+          export AWS_DEFAULT_REGION=auto
+          export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+          ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          VERSION=$(grep -m1 'versionName' apps/mobile/android/app/build.gradle | sed 's/.*"\(.*\)".*/\1/')
+          SIZE=$(stat -c %s out/ck-fitness-android-test.apk)
+          printf '{"builtAt":"%s","commit":"%s","version":"%s","run":%s,"bytes":%s}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GITHUB_SHA::7}" "$VERSION" "$GITHUB_RUN_NUMBER" "$SIZE" > out/latest.json
+          aws s3 cp out/ck-fitness-android-test.apk "s3://${R2_BUCKET}/android/ck-fitness-android-test.apk" \
+            --endpoint-url "$ENDPOINT" --content-type application/vnd.android.package-archive --only-show-errors
+          aws s3 cp out/latest.json "s3://${R2_BUCKET}/android/latest.json" \
+            --endpoint-url "$ENDPOINT" --content-type application/json --only-show-errors
+          cat out/latest.json
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ck-fitness-android-test
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app on Android 15 and take a screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install -r ck-fitness-android-test.apk
+            adb shell am start -W -n com.chardikalafitness.app/.MainActivity
+            sleep 40
+            adb exec-out screencap -p > launch.png
+            adb logcat -d > logcat.txt || true
+            adb shell pidof com.chardikalafitness.app || (echo "The app is not running: it crashed" && grep -E "FATAL|AndroidRuntime" logcat.txt | head -40 && exit 1)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-emulator-check
+          path: |
+            launch.png
+            logcat.txt
+          retention-days: 14
