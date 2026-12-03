@@ -5,7 +5,6 @@ import {
   attentionItems,
   buildWeek,
   asUnits,
-  calcBmi,
   displayWeight,
   ckScore,
   daysBetween,
@@ -22,7 +21,9 @@ import {
   type MilestoneType,
 } from "@ck/core";
 import { Cap, Card, Flash } from "@/components/app/ui";
-import { BMIWidget } from "@/components/home/BMIWidget";
+import { BmiCard } from "@/components/progress/BmiCard";
+import { WeekStrip } from "@/components/week/WeekStrip";
+import { coachGate } from "@/lib/coach/access";
 import { CKScore } from "@/components/home/CKScore";
 import { DayProvider } from "@/components/home/DayProvider";
 import { HomeHeader } from "@/components/home/HomeHeader";
@@ -184,10 +185,7 @@ export default async function HomePage({
   const weigh = weighInStatus(lastWeigh?.log_date ?? null, today, goals);
   const weighDone = lastWeigh?.log_date === today;
   const units = asUnits(profile?.units);
-  const bmi =
-    ob.data?.height_cm && lastWeigh
-      ? calcBmi(Number(lastWeigh.weight_kg), Number(ob.data.height_cm))
-      : null;
+  const coachOpen = (await coachGate()).access === "open";
   const change =
     w.length >= 2
       ? Math.round((Number(w[w.length - 1].weight_kg) - Number(w[0].weight_kg)) * 10) / 10
@@ -409,14 +407,14 @@ export default async function HomePage({
         {nutrition ? <HomeNutritionCard snap={nutrition} /> : null}
         <ContinueRow items={cont} />
         <HomeBanners banners={banners} native={native} />
-        <WeeklyProgress
+        <WeekStrip
           week={week}
           completed={prog.completed}
           target={target}
           consistency={prog.consistency}
           streak={streak}
+          todayHref={workout.href}
         />
-        <MyCommitment target={target} completed={prog.completed} />
         <WeightProgress
           units={units}
           current={lastWeigh ? displayWeight(Number(lastWeigh.weight_kg), units) : null}
@@ -433,7 +431,14 @@ export default async function HomePage({
           daysSince={weigh.daysSince}
           showForm={sp.log === "weight"}
         />
-        <BMIWidget bmi={bmi} />
+        <BmiCard
+          weightKg={lastWeigh ? Number(lastWeigh.weight_kg) : null}
+          heightCm={ob.data?.height_cm ? Number(ob.data.height_cm) : null}
+          units={units}
+          compact
+          coach={coachOpen}
+          firstName={name}
+        />
         <h2 className="px-0.5 pt-2 text-[17px] text-brand">For you</h2>
         {mealPlan && myDiet ? (
           <MealPlanCard title={mealPlan.title} diet={DIET_LABELS[myDiet]} />
@@ -527,7 +532,14 @@ export default async function HomePage({
         daysSince={weigh.daysSince}
         showForm={sp.log === "weight"}
       />
-      <BMIWidget bmi={bmi} />
+      <BmiCard
+        weightKg={lastWeigh ? Number(lastWeigh.weight_kg) : null}
+        heightCm={ob.data?.height_cm ? Number(ob.data.height_cm) : null}
+        units={units}
+        compact
+        coach={coachOpen}
+        firstName={name}
+      />
 
       <WeeklyProgress
         week={week}

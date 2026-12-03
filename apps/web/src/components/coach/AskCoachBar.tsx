@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CoachSheet } from "./CoachSheet";
 
-/** Open the Ask Coach window from anywhere (for example a button on a lesson). */
-export const openCoach = () => window.dispatchEvent(new Event("ck:open-coach"));
+/** Open the Ask Coach window from anywhere, optionally sending a question straight away. */
+export const openCoach = (ask?: string) =>
+  window.dispatchEvent(new CustomEvent("ck:open-coach", { detail: { ask } }));
 
 /**
  * The small "Ask Coach" bar that floats above the tab bar on every signed-in page. Tapping it opens
@@ -15,10 +16,19 @@ export const openCoach = () => window.dispatchEvent(new Event("ck:open-coach"));
 export function AskCoachBar({ locked }: { locked: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const [autoAsk, setAutoAsk] = useState<string | null>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    setAutoAsk(null);
+  }, []);
+  const asked = useCallback(() => setAutoAsk(null), []);
 
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = (e: Event) => {
+      const ask = (e as CustomEvent<{ ask?: string }>).detail?.ask;
+      setAutoAsk(ask ? ask.slice(0, 500) : null);
+      setOpen(true);
+    };
     window.addEventListener("ck:open-coach", show);
     return () => window.removeEventListener("ck:open-coach", show);
   }, []);
@@ -70,7 +80,13 @@ export function AskCoachBar({ locked }: { locked: boolean }) {
           ) : null}
         </button>
       )}
-      <CoachSheet open={open} page={path} onClose={close} />
+      <CoachSheet
+        open={open}
+        page={path}
+        onClose={close}
+        autoAsk={autoAsk}
+        onAutoAsked={asked}
+      />
     </>
   );
 }

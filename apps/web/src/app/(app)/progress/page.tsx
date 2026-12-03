@@ -2,18 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   addDays,
-  calcBmi,
-  weekStart,
   asUnits,
-  displayLength,
   displayWeight,
   lengthUnit,
+  weekStart,
   weightUnit,
 } from "@ck/core";
-import { BarChart, LineChart } from "@/components/app/charts";
-import { Button, Cap, Card, Flash } from "@/components/app/ui";
+import { BarChart } from "@/components/app/charts";
+import { Button, Flash } from "@/components/app/ui";
 import { MealPlanCard } from "@/components/home/MealPlanCard";
+import { BmiCard } from "@/components/progress/BmiCard";
+import { CheckinTrends } from "@/components/progress/CheckinTrends";
+import { MeasurementTrends } from "@/components/progress/MeasurementTrends";
+import { WaterWeek } from "@/components/progress/WaterWeek";
+import { WeightTrend } from "@/components/progress/WeightTrend";
 import { getContext } from "@/lib/app";
+import { coachGate } from "@/lib/coach/access";
 import { flags } from "@/lib/flags";
 import { logMeasurements } from "../actions";
 
@@ -43,24 +47,24 @@ export default async function ProgressPage({
   const { supabase, user, today, goals, profile } = await getContext();
   const units = asUnits(profile?.units);
   const since = addDays(weekStart(today), -28);
-  const { data: ob } = await supabase
-    .from("onboarding_profiles")
-    .select("height_cm")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  const [weighs, meas, acts, water, checkins] = await Promise.all([
+  const [ob, weighs, meas, acts, water, checkins, coach] = await Promise.all([
+    supabase
+      .from("onboarding_profiles")
+      .select("height_cm,starting_weight_kg")
+      .eq("user_id", user.id)
+      .maybeSingle(),
     supabase
       .from("weigh_ins")
       .select("log_date,weight_kg")
       .eq("user_id", user.id)
       .order("log_date")
-      .limit(90),
+      .limit(400),
     supabase
       .from("body_measurements")
       .select("*")
       .eq("user_id", user.id)
       .order("log_date", { ascending: false })
-      .limit(2),
+      .limit(12),
     supabase
       .from("scheduled_actions")
       .select("scheduled_for")
@@ -81,10 +85,20 @@ export default async function ProgressPage({
       )
       .eq("user_id", user.id)
       .order("week_start", { ascending: false })
-      .limit(6),
+      .limit(8),
+    coachGate(),
   ]);
 
-  const w = (weighs.data ?? []) as { log_date: string; weight_kg: number }[];
+  const w = ((weighs.data ?? []) as { log_date: string; weight_kg: number }[]).map(
+    (p) => ({
+      date: p.log_date,
+      kg: Number(p.weight_kg),
+    }),
+  );
+  const heightCm = Number(ob.data?.height_cm ?? 0) || null;
+  const startKg = Number(ob.data?.starting_weight_kg ?? 0) || (w[0]?.kg ?? null);
+  const latestKg = w.length ? w[w.length - 1].kg : null;
+
   const counts = new Map<string, number>();
   for (const a of (acts.data ?? []) as { scheduled_for: string }[]) {
     const k = weekStart(a.scheduled_for);
@@ -95,25 +109,19 @@ export default async function ProgressPage({
     const k = addDays(thisWeek, (i - 4) * 7);
     return { x: k.slice(5), y: counts.get(k) ?? 0, highlight: k === thisWeek };
   });
+  const totalWorkouts = bars.reduce((a, b) => a + b.y, 0);
+  const best = Math.max(...bars.map((b) => b.y));
+
   const perDay = new Map<string, number>();
   for (const r of (water.data ?? []) as { log_date: string; value: number }[])
     perDay.set(r.log_date, (perDay.get(r.log_date) ?? 0) + Number(r.value));
-  const waterDays = [...perDay.values()].filter((v) => v >= goals.waterTargetMl).length;
-  const [latest, previous] = (meas.data ?? []) as Record<
-    string,
-    number | string | null
-  >[];
-  const rows: [string, string][] = [
-    ["Waist", "waist_cm"],
-    ["Hips", "hips_cm"],
-    ["Bust", "bust_cm"],
-    ["Thigh", "thigh_cm"],
-    ["Arm", "arm_cm"],
-  ];
+  const waterDays = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(today, i - 6);
+    return { date: d, ml: perDay.get(d) ?? 0 };
+  });
 
-  const height = Number(ob?.height_cm ?? 0) || null;
-  const lastW = w.length ? Number(w[w.length - 1].weight_kg) : null;
-  const bmi = height && lastW ? calcBmi(lastW, height) : null;
+  const change = latestKg != null && startKg != null ? latestKg - startKg : null;
+  const name = profile?.first_name ?? "";
 
   return (
     <>
@@ -121,86 +129,75 @@ export default async function ProgressPage({
       {sp.saved ? <Flash>Saved. Nice work.</Flash> : null}
       {sp.error ? <Flash tone="error">Enter at least one measurement.</Flash> : null}
 
-      <Card>
-        <Cap>Weight</Cap>
-        <div className="mt-1">
-          <LineChart
-            label="Your weight over time"
-            unit={` ${weightUnit(units)}`}
-            points={w.slice(-12).map((p) => ({
-              x: p.log_date.slice(5),
-              y: displayWeight(Number(p.weight_kg), units),
-            }))}
-          />
-        </div>
-        <p className="mt-1 text-[10.5px] text-muted">
-          Weigh in about once a week. Day-to-day changes are normal.
+      <section className="rounded-card bg-brand p-4 text-white">
+        <p className="text-[12px] opacity-80">
+          {name ? `${name}, your` : "Your"} progress
         </p>
-      </Card>
-
-      <Card>
-        <Cap>BMI</Cap>
-        {bmi === null ? (
-          <p className="mt-1 text-xs text-muted">Log a weight to see your BMI.</p>
-        ) : (
-          <p className="mt-1 text-3xl font-extrabold text-brand tabular-nums">{bmi}</p>
-        )}
-      </Card>
-
-      <Card>
-        <Cap>Workouts per week</Cap>
-        <div className="mt-1">
-          <BarChart label="Workouts completed in the last five weeks" bars={bars} />
+        <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-2xl bg-white/10 p-2.5">
+            <b className="block text-xl tabular-nums">
+              {change != null
+                ? `${change > 0 ? "+" : change < 0 ? "−" : ""}${displayWeight(Math.abs(change), units)}`
+                : "–"}
+            </b>
+            <span className="text-[10px] opacity-80">
+              {weightUnit(units)} since start
+            </span>
+          </div>
+          <div className="rounded-2xl bg-white/10 p-2.5">
+            <b className="block text-xl tabular-nums">{totalWorkouts}</b>
+            <span className="text-[10px] opacity-80">workouts in 5 weeks</span>
+          </div>
+          <div className="rounded-2xl bg-white/10 p-2.5">
+            <b className="block text-xl tabular-nums">
+              {waterDays.filter((d) => d.ml >= goals.waterTargetMl).length}/7
+            </b>
+            <span className="text-[10px] opacity-80">water days</span>
+          </div>
         </div>
-      </Card>
+      </section>
 
-      <Card>
-        <Cap>Water</Cap>
-        <p className="mt-1 text-xl font-extrabold text-brand">{waterDays} of 7 days</p>
-        <p className="text-[10.5px] text-muted">
-          You reached your water target on {waterDays} of the last 7 days.
-        </p>
-      </Card>
+      <WeightTrend
+        points={w}
+        startKg={startKg}
+        heightCm={heightCm}
+        units={units}
+        today={today}
+      />
 
-      <Card>
+      <BmiCard
+        weightKg={latestKg ?? startKg}
+        heightCm={heightCm}
+        units={units}
+        coach={coach.access === "open"}
+        firstName={name || undefined}
+      />
+
+      <section
+        aria-label="Workouts per week"
+        className="rounded-card border border-line bg-surface p-4"
+      >
         <div className="flex items-center justify-between">
-          <Cap>Measurements</Cap>
-          <span className="text-[10.5px] text-muted">
-            {latest ? `Last logged ${String(latest.log_date).slice(5)}` : "None yet"}
+          <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-accent-strong">
+            Workouts per week
+          </p>
+          <span className="text-[11.5px] font-bold text-brand">
+            {best > 0 ? `Best week: ${best}` : "Your first week starts now"}
           </span>
         </div>
-        {latest ? (
-          <dl className="mt-2 grid grid-cols-5 gap-1 text-center">
-            {rows.map(([label, key]) => {
-              const diff =
-                latest[key] != null && previous?.[key] != null
-                  ? Math.round(
-                      (displayLength(Number(latest[key]), units) -
-                        displayLength(Number(previous[key]), units)) *
-                        10,
-                    ) / 10
-                  : null;
-              return (
-                <div key={key}>
-                  <dt className="text-[10px] text-muted">{label}</dt>
-                  <dd className="text-sm font-extrabold text-brand tabular-nums">
-                    {latest[key] != null
-                      ? displayLength(Number(latest[key]), units)
-                      : "-"}
-                  </dd>
-                  {diff !== null && diff !== 0 ? (
-                    <dd className="text-[10px] text-muted">
-                      {diff > 0 ? "+" : ""}
-                      {diff}
-                    </dd>
-                  ) : null}
-                </div>
-              );
-            })}
-          </dl>
-        ) : null}
-        <details className="mt-2">
-          <summary className="flex min-h-10 cursor-pointer items-center text-[11px] font-bold text-brand underline underline-offset-4">
+        <div className="mt-2">
+          <BarChart label="Workouts completed in the last five weeks" bars={bars} />
+        </div>
+      </section>
+
+      <WaterWeek days={waterDays} target={goals.waterTargetMl} />
+
+      <MeasurementTrends
+        rows={(meas.data ?? []) as Record<string, number | string | null>[]}
+        units={units}
+      >
+        <details className="mt-3">
+          <summary className="flex min-h-10 cursor-pointer items-center text-[12px] font-bold text-brand underline underline-offset-4">
             Log measurements ({lengthUnit(units)})
           </summary>
           <form action={logMeasurements} className="mt-2 grid grid-cols-2 gap-2">
@@ -216,50 +213,37 @@ export default async function ProgressPage({
             </div>
           </form>
         </details>
-      </Card>
+      </MeasurementTrends>
 
-      <MealPlanCard title={null} />
+      <CheckinTrends
+        rows={(checkins.data ?? []) as Parameters<typeof CheckinTrends>[0]["rows"]}
+      />
 
       {flags.progressPhotos ? (
-        <Card>
-          <Cap>Progress photos</Cap>
-          <p className="mt-1 text-xs text-muted">
-            Weekly photos so you and your coach can see your progress.
-          </p>
-          <Link
-            href="/progress/photos"
-            className="mt-2 inline-flex min-h-11 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+        <Link
+          href="/progress/photos"
+          className="flex items-center gap-3 rounded-card border border-line bg-surface p-4"
+        >
+          <span
+            aria-hidden="true"
+            className="grid size-11 place-items-center rounded-full bg-page text-xl"
           >
-            Open photos
-          </Link>
-        </Card>
+            📸
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[14px] text-brand">Progress photos</b>
+            <span className="text-[12px] text-muted">
+              Same pose, same light, every 4 weeks. The camera sees what the scale
+              can&apos;t.
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-muted">
+            ›
+          </span>
+        </Link>
       ) : null}
 
-      <Card>
-        <Cap>Weekly check-ins</Cap>
-        {(checkins.data ?? []).length === 0 ? (
-          <p className="mt-1 text-xs text-muted">
-            Your check-ins will show here after your first one.
-          </p>
-        ) : (
-          <ul className="mt-2 flex flex-col divide-y divide-line">
-            {((checkins.data ?? []) as Record<string, number | string>[]).map((c) => (
-              <li
-                key={String(c.week_start)}
-                className="flex items-center justify-between py-2 text-xs"
-              >
-                <span className="font-semibold">
-                  Week of {String(c.week_start).slice(5)}
-                </span>
-                <span className="text-muted">
-                  {c.completed_workouts} of {c.planned_workouts} workouts · energy{" "}
-                  {c.energy}/5
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <MealPlanCard title={null} />
     </>
   );
 }

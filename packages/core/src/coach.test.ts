@@ -11,6 +11,8 @@ import {
   safeCoachHref,
   searchLessons,
   splitFollowUps,
+  bmiInsight,
+  bmiGaugePosition,
   nextCheckIn,
   starterQuestions,
   type CoachLesson,
@@ -255,5 +257,31 @@ describe("coach check-ins", () => {
       nextCheckIn({ repeat: "once", time: "08:00", tz, after, startDay: "2026-10-06" }),
     ).toBeNull();
     expect(nextCheckIn({ repeat: "daily", time: "8am", tz, after })).toBeNull();
+  });
+});
+
+describe("BMI guidance", () => {
+  it("explains a BMI of 31.4 and gives a realistic first goal", () => {
+    const b = bmiInsight(85, 164.5)!;
+    expect(b.bmi).toBe(31.4);
+    expect(b.label).toBe("Obesity class 1");
+    expect(b.healthyKg).toEqual({ low: 50.1, high: 67.4 });
+    expect(b.toHealthyKg).toBe(17.6);
+    expect(b.firstGoalKg).toBe(4.5);
+    expect(b.firstGoalWeeks).toBe(9);
+    expect(b.steps).toHaveLength(3);
+    expect(b.southAsianNote).toBe(false);
+  });
+  it("handles the healthy and underweight ranges and the South Asian note", () => {
+    const ok = bmiInsight(65, 165)!;
+    expect(ok.band).toBe("healthy");
+    expect(ok.toHealthyKg).toBe(0);
+    expect(ok.firstGoalKg).toBeNull();
+    expect(ok.southAsianNote).toBe(true);
+    const low = bmiInsight(45, 165)!;
+    expect(low.band).toBe("under");
+    expect(low.toHealthyKg).toBeLessThan(0);
+    expect(bmiInsight(20, 165)).toBeNull();
+    expect(bmiGaugePosition(30)).toBe(0.5);
   });
 });

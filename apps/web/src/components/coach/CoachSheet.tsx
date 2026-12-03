@@ -173,10 +173,15 @@ export function CoachSheet({
   open,
   page,
   onClose,
+  autoAsk = null,
+  onAutoAsked,
 }: {
   open: boolean;
   page: string | null;
   onClose: () => void;
+  /** A question to send as soon as the window is ready (from an "Ask Coach about this" button). */
+  autoAsk?: string | null;
+  onAutoAsked?: () => void;
 }) {
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<"chat" | "chats">("chat");
@@ -211,7 +216,12 @@ export function CoachSheet({
   // Open: load her state and the last chat; lock the page behind; Escape closes.
   useEffect(() => {
     if (!open) return;
-    void load(recall());
+    // A question from a button starts a fresh chat; otherwise the last chat comes back.
+    if (autoAsk) {
+      setState(null);
+      setMessages([]);
+    }
+    void load(autoAsk ? null : recall());
     setView("chat");
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -221,6 +231,7 @@ export function CoachSheet({
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, load, onClose]);
 
   useEffect(() => {
@@ -331,6 +342,17 @@ export function CoachSheet({
       setStatus("");
     }
   }
+
+  // Send the button's question once she can chat (after the one-time notice if needed).
+  useEffect(() => {
+    if (!open || !autoAsk || busy || !state || state.access !== "open" || !state.consent)
+      return;
+    onAutoAsked?.();
+    remember(null);
+    setConvo(null);
+    void ask(autoAsk);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, autoAsk, state]);
 
   function newChat() {
     setConvo(null);

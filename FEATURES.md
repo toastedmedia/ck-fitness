@@ -144,6 +144,13 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ⏳ 20+ weighed meals tested with real photos, then the model chosen
 - ⏳ Real-iPhone test, lawyer review, decide who gets it, switch it on for members
 
+## Interactive My Week, Progress and BMI (2026-12-02)
+
+- ✅ **BMI guide** on Home (compact) and Progress: colour band (Underweight to Obesity class 3), tap the colour scale to read each range, healthy weight range for her height, first goal (5% of her weight, weeks to get there), gap to the healthy range, 3 next steps, South Asian note, "Ask Coach about my BMI"
+- ✅ **This week** card (Home and My Week): progress ring, streak, tap a day to see it, Start today's workout or move a missed one
+- ✅ **My Week:** weekly check-in card, plan editor (tap days, - / + workouts a week, reminder time), milestone badges
+- ✅ **Progress:** summary banner, weight with 1M / 3M / All tabs and a tappable chart, water by day, measurement trends per body part, how your weeks feel (energy, sleep, confidence, soreness), photos
+
 ## Ask Coach (AI coach, built 2026-12-02; owners, admins and coaches only until switched on)
 
 - ✅ Small **Ask Coach** bar floating above the tab bar on every signed-in page (bottom right on computers); tapping it opens a **chat window over the page** (no new page): past chats, new chat, photo button; the page she was on goes with her question, so "this exercise" means the lesson she was watching

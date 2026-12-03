@@ -495,3 +495,112 @@ export function nextCheckIn(input: {
   }
   return null;
 }
+
+/* ------------------------------------------------------------ BMI guidance */
+export type BmiBand = "under" | "healthy" | "over" | "obese1" | "obese2" | "obese3";
+export const BMI_BANDS: { key: BmiBand; label: string; from: number; to: number }[] = [
+  { key: "under", label: "Underweight", from: 0, to: 18.5 },
+  { key: "healthy", label: "Healthy", from: 18.5, to: 25 },
+  { key: "over", label: "Overweight", from: 25, to: 30 },
+  { key: "obese1", label: "Obesity class 1", from: 30, to: 35 },
+  { key: "obese2", label: "Obesity class 2", from: 35, to: 40 },
+  { key: "obese3", label: "Obesity class 3", from: 40, to: 99 },
+];
+
+export interface BmiInsight {
+  bmi: number;
+  band: BmiBand;
+  label: string;
+  /** One plain sentence about where she is. */
+  summary: string;
+  /** Weight range for a healthy BMI (18.5 to 24.9) at her height, kg. */
+  healthyKg: { low: number; high: number };
+  /** Kg to lose (positive) or gain (negative) to reach the healthy range; 0 inside it. */
+  toHealthyKg: number;
+  /** A realistic first goal in kg (5% of her weight), or null when she is in the healthy range. */
+  firstGoalKg: number | null;
+  /** Weeks for the first goal at a steady 0.5 kg a week. */
+  firstGoalWeeks: number | null;
+  /** What to do next, 3 short steps. */
+  steps: string[];
+  /** South Asian women carry more health risk at a lower BMI (about 23 and up). */
+  southAsianNote: boolean;
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const half = (n: number) => Math.round(n * 2) / 2;
+
+/** What her BMI means and what to do about it. Weight in kg, height in cm. Coaching guidance, not a diagnosis. */
+export function bmiInsight(weightKg: number, heightCm: number): BmiInsight | null {
+  if (!(weightKg >= 35 && weightKg <= 300 && heightCm >= 120 && heightCm <= 230))
+    return null;
+  const bmi = calcBmi(weightKg, heightCm);
+  const band = BMI_BANDS.find((b) => bmi >= b.from && bmi < b.to)!.key;
+  const label = BMI_BANDS.find((b) => b.key === band)!.label;
+  const m2 = (heightCm / 100) ** 2;
+  const healthyKg = { low: r1(18.5 * m2), high: r1(24.9 * m2) };
+  const toHealthyKg =
+    weightKg > healthyKg.high
+      ? r1(weightKg - healthyKg.high)
+      : weightKg < healthyKg.low
+        ? -r1(healthyKg.low - weightKg)
+        : 0;
+  const firstGoalKg = band === "healthy" ? null : Math.max(1, half(weightKg * 0.05));
+  const firstGoalWeeks = firstGoalKg ? Math.ceil(firstGoalKg / 0.5) : null;
+  const STEPS: Record<BmiBand, string[]> = {
+    under: [
+      "Eat 3 meals and 2 snacks a day, with protein at each (paneer, dal, eggs, dahi).",
+      "Strength train 3 times a week to build muscle, not just weight.",
+      "If you are losing weight without trying, or your periods stopped, see your doctor.",
+    ],
+    healthy: [
+      "Keep strength training 3 times a week to protect muscle and bones.",
+      "Watch your waist more than the scale: under 80 cm (31.5 in) is a good sign for women.",
+      "Keep protein at every meal and 7,000+ steps a day to stay here.",
+    ],
+    over: [
+      "Aim to lose about 0.5 kg a week: a small daily calorie gap, not a crash diet.",
+      "Strength train 3 times a week and walk 7,000 to 8,000 steps a day.",
+      "Add protein to every meal and cut back on sweet chai, fried snacks and mithai.",
+    ],
+    obese1: [
+      "Your first goal is 5% of your weight: that alone lowers blood pressure and blood sugar.",
+      "Strength train 3 times a week; walk daily, building up to 8,000 steps.",
+      "Fill half your plate with sabzi or salad, a quarter with protein, a quarter with roti or rice.",
+    ],
+    obese2: [
+      "Start with 5% of your weight, at about 0.5 kg a week. Slow and steady lasts.",
+      "Low-impact training (strength, walking, cycling) protects your knees while you get stronger.",
+      "A check-up with your doctor (blood pressure, blood sugar, thyroid) is a smart first step.",
+    ],
+    obese3: [
+      "Start with 5% of your weight; every kilo you lose makes a real difference to your health.",
+      "Begin with gentle strength work and short daily walks, and build up week by week.",
+      "Please see your doctor for a check-up and support alongside your training.",
+    ],
+  };
+  const summary =
+    band === "healthy"
+      ? "You are in the healthy range for your height. The goal now is strength, energy and keeping it."
+      : band === "under"
+        ? "You are below the healthy range for your height. Building strength and eating enough will help."
+        : band === "over"
+          ? "You are a little above the healthy range for your height. Small steady changes will bring it down."
+          : "You are above the healthy range for your height. Losing even 5% will make a real difference to your health.";
+  return {
+    bmi,
+    band,
+    label,
+    summary,
+    healthyKg,
+    toHealthyKg,
+    firstGoalKg,
+    firstGoalWeeks,
+    steps: STEPS[band],
+    southAsianNote: bmi >= 23 && bmi < 27.5,
+  };
+}
+
+/** Where a BMI sits on a 15-to-45 scale, as a fraction for the gauge marker. */
+export const bmiGaugePosition = (bmi: number) =>
+  Math.min(1, Math.max(0, (bmi - 15) / 30));
