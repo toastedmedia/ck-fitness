@@ -104,7 +104,10 @@ export const ANDROID_PACKAGE = "com.chardikalafitness.app";
  * debug key in its cache; the "Android test app" run prints its SHA-256). Add the Google Play
  * app-signing key here when the app is on Play.
  */
-export const ANDROID_CERT_SHA256: string[] = [];
+export const ANDROID_CERT_SHA256: string[] = [
+  // Android test builds (GitHub Actions cache key ck-android-test-keystore-v2), 2026-12-03.
+  "F8:5D:9E:30:1B:D4:72:8D:0A:4A:34:48:BC:B9:FC:AC:B2:87:4B:7F:1D:86:0E:A3:E0:6A:18:0C:B9:C8:98:F7",
+];
 /** Paths that open the Android app (Android cannot exclude paths, so it lists the app pages instead). */
 export const ANDROID_LINK_PREFIXES = [
   "/auth",

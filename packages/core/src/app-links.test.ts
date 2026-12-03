@@ -78,6 +78,7 @@ describe("Android app links", () => {
   it("names the package, the signing key and never the billing pages", () => {
     const [entry] = androidAssetLinks();
     expect(entry.target.package_name).toBe("com.chardikalafitness.app");
+    expect(entry.target.sha256_cert_fingerprints.length).toBeGreaterThan(0);
     for (const fp of entry.target.sha256_cert_fingerprints)
       expect(fp).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
     expect(ANDROID_LINK_PREFIXES).toContain("/auth");
