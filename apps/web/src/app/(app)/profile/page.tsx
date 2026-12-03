@@ -271,6 +271,14 @@ export default async function ProfilePage({
         <ul className="mt-1 flex flex-col text-xs font-bold text-brand">
           <li>
             <Link
+              href="/help"
+              className="flex min-h-11 items-center underline underline-offset-4"
+            >
+              How-to guides
+            </Link>
+          </li>
+          <li>
+            <Link
               href="/accountability/help"
               className="flex min-h-11 items-center underline underline-offset-4"
             >

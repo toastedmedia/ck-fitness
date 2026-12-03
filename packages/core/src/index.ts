@@ -38,3 +38,4 @@ export * from "./swipe";
 export * from "./push-plan";
 export * from "./app-links";
 export * from "./coach";
+export * from "./help";

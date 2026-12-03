@@ -1,6 +1,7 @@
 import "server-only";
 import {
   formatCatalog,
+  helpGuideText,
   type CoachLesson,
   type CoachProgram,
   type CoachSection,
@@ -82,7 +83,7 @@ export function knowledgePrompt(data: TrainingData, notes: CoachKnowledge["notes
   const notesText = notes.length
     ? notes.map((n) => `### ${n.title} (${n.category})\n${n.body.trim()}`).join("\n\n")
     : "(No coaching notes yet.)";
-  return `# CK COACHING NOTES (from the owners and coaches; follow these)\n${notesText}\n\n# CK TRAININGS (every training, published or draft; use the tools for full lesson text and for what this member can open)\n${formatCatalog(data.programs, data.sections, data.lessons)}`;
+  return `# CK COACHING NOTES (from the owners and coaches; follow these)\n${notesText}\n\n# HOW THE APP WORKS (use for "how do I..." questions about the app)\n${helpGuideText()}\n\n# CK TRAININGS (every training, published or draft; use the tools for full lesson text and for what this member can open)\n${formatCatalog(data.programs, data.sections, data.lessons)}`;
 }
 
 let cached: CoachKnowledge | null = null;

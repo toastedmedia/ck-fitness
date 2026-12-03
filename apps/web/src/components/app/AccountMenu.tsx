@@ -67,11 +67,11 @@ export function AccountMenu({
           </Link>
           <Link
             role="menuitem"
-            href="/accountability/help"
+            href="/help"
             onClick={() => setOpen(false)}
             className={item}
           >
-            Help and support
+            Help and how-to
           </Link>
           <form action="/auth/signout" method="post" className="border-t border-line">
             <button role="menuitem" className={`${item} text-danger`}>
