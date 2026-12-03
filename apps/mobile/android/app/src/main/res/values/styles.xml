@@ -13,6 +13,13 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Navy behind the status and navigation bars (Android 15 draws the app under them),
+             with light icons, so the clock and battery stay readable. -->
+        <item name="android:windowBackground">#1b1b36</item>
+        <item name="android:statusBarColor">#1b1b36</item>
+        <item name="android:navigationBarColor">#1b1b36</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
 
