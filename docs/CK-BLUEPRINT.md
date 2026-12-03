@@ -106,8 +106,8 @@ Columns: New lead, Contacted, Consult booked, Consult done, Client, Lost.
 - **Admin -> Ask Coach** shows questions, members using it, how many answers were helpful, and cost.
 - **Coaching notes** teach it CK's way (studio address and hours, how to book, what to say about membership, how Chanveer starts postpartum clients). Keep each note short and factual; it follows them over general advice.
 - **What Coach has learned:** every Monday it suggests notes from the week's chats. Read, edit if needed, then Approve or Dismiss. Nothing changes for members until you approve.
-- **Answers marked not helpful** and **Recent chats**: open a chat to see what it said (opening is logged). If a member needs a person, Coach creates a Support request: reply there.
-- It never sells, never quotes prices and sends members to Talk to a real person for membership questions.
+- **Answers marked not helpful** and **Recent chats**: open a chat to see what it said (opening is logged).
+- It never sells or quotes prices, but it does suggest the free 15-minute consultation with Chanveer when that would help (bookings arrive in Admin -> Calendar as usual). Members can send it progress photos; photos are not stored.
 
 ### Calendar settings
 

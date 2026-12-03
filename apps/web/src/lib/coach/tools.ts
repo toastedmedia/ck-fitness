@@ -12,9 +12,7 @@ import {
   searchLessons,
   type Viewer,
 } from "@ck/core";
-import { queueCrm } from "@/lib/events";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { alertTeam } from "@/lib/support-alert";
 import type { CoachKnowledge } from "./knowledge";
 import { canOpenProgram, type MemberFacts } from "./member";
 
@@ -22,8 +20,6 @@ export interface ToolContext {
   knowledge: CoachKnowledge;
   member: MemberFacts;
   viewer: Viewer;
-  /** Set once she has been handed to a person in this answer, so it happens only once. */
-  handedOver?: boolean;
 }
 
 /** Short status lines shown in the chat while a tool runs. */
@@ -35,7 +31,6 @@ export const TOOL_STATUS: Record<string, string> = {
   body_numbers: "Working out your numbers",
   get_meal_plan: "Opening your meal plan",
   remember_about_member: "Saving that for next time",
-  request_human_coach: "Letting your CK coach know",
 };
 
 const schemas = {
@@ -49,10 +44,6 @@ const schemas = {
   }),
   get_meal_plan: z.object({}),
   remember_about_member: z.object({ fact: z.string().min(1).max(300) }),
-  request_human_coach: z.object({
-    summary: z.string().min(1).max(1500),
-    topic: z.enum(["coaching", "help", "other"]).optional(),
-  }),
 };
 export type ToolName = keyof typeof schemas;
 
@@ -136,22 +127,6 @@ export const COACH_TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: { fact: { type: "string" } },
       required: ["fact"],
-    },
-  },
-  {
-    name: "request_human_coach",
-    description:
-      "Send this member's question to the real CK coaching team as a support request (they reply in the app). Use when she asks for a person, needs her plan changed by her coach, has pain or an injury, a complaint, or something worrying. Write a clear summary for the coach.",
-    input_schema: {
-      type: "object",
-      properties: {
-        summary: {
-          type: "string",
-          description: "What she needs, in a few sentences, for the coach",
-        },
-        topic: { type: "string", enum: ["coaching", "help", "other"] },
-      },
-      required: ["summary"],
     },
   },
 ];
@@ -413,30 +388,6 @@ export async function runCoachTool(
         ctx.member.memories.push({ id: data.id, fact });
         return {
           text: "Saved. She can see and delete it under Ask Coach > What Coach remembers.",
-        };
-      }
-      case "request_human_coach": {
-        if (ctx.handedOver) return { text: "Already sent to the team in this answer." };
-        const topic = (input.topic as string) ?? "coaching";
-        const message = `From Ask Coach: ${String(input.summary).slice(0, 1800)}`;
-        const { error } = await db
-          .from("support_requests")
-          .insert({ user_id: uid, category: topic, message });
-        if (error)
-          return {
-            text: "Could not reach the team. Suggest [Message the CK team](/accountability/help).",
-            isError: true,
-          };
-        ctx.handedOver = true;
-        await Promise.all([
-          alertTeam(uid, topic),
-          queueCrm(uid, topic === "coaching" ? "coaching_interest" : "help_requested", {
-            category: topic,
-            source: "ask_coach",
-          }),
-        ]);
-        return {
-          text: "Sent. The CK team replies inside the app (Support), usually within a day.",
         };
       }
     }

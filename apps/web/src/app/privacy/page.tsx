@@ -101,13 +101,14 @@ export default function PrivacyPage() {
           (membership payments, outside the app), Anthropic (AI estimates of meals you
           choose to scan, using only the photo and note you send, never your name or
           email; and, for CK Members who use Ask Coach, the questions you type plus the
-          profile, questionnaire and progress details needed to answer them, never your
-          email or phone; Anthropic does not use them to train its models), Resend
-          (account and news emails), Toasted Media CRM (follow-up messages you have agreed
-          to), and, on our website only, Google Analytics and Meta (Facebook and
-          Instagram) for measuring visits and our advertising (see Cookies below). Some of
-          these may store data outside Canada, including in the United States. We may also
-          share information if the law requires it.
+          any photos you choose to share (not saved by us), and the profile, questionnaire
+          and progress details needed to answer them, never your email or phone; Anthropic
+          does not use them to train its models), Resend (account and news emails),
+          Toasted Media CRM (follow-up messages you have agreed to), and, on our website
+          only, Google Analytics and Meta (Facebook and Instagram) for measuring visits
+          and our advertising (see Cookies below). Some of these may store data outside
+          Canada, including in the United States. We may also share information if the law
+          requires it.
         </p>
 
         <h2 className={h}>Your choices</h2>

@@ -10,6 +10,7 @@ import {
   programStatus,
   safeCoachHref,
   searchLessons,
+  splitFollowUps,
   starterQuestions,
   type CoachLesson,
   type CoachProgram,
@@ -191,5 +192,20 @@ describe("chat helpers", () => {
       }),
     ).toBeCloseTo(0.009);
     expect(coachCostUsd(undefined, { input_tokens: 1, output_tokens: 1 })).toBeNull();
+  });
+});
+
+describe("quick replies", () => {
+  it("turns >> lines into buttons and hides a half-written one", () => {
+    expect(
+      splitFollowUps(
+        'Great work, Chanveer.\n\n>> Give me a meal plan\n>> "Why protein?"',
+      ),
+    ).toEqual({
+      body: "Great work, Chanveer.",
+      replies: ["Give me a meal plan", "Why protein?"],
+    });
+    expect(splitFollowUps("Answer\n>").body).toBe("Answer");
+    expect(splitFollowUps(">> a\n>> b\n>> c\n>> d").replies).toHaveLength(3);
   });
 });

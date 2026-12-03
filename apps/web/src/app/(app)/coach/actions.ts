@@ -12,12 +12,15 @@ async function open() {
   return { gate, db: createAdminSupabase(), uid: gate.user.id };
 }
 
-/** She agrees that her questions and profile details go to the AI service (asked once). */
-export async function agreeToCoach(): Promise<void> {
-  const { db, uid } = await open();
-  await db.from("coach_consents").upsert({ user_id: uid }, { onConflict: "user_id" });
-  await track(uid, "ask_coach_consent");
-  redirect("/coach");
+/** She agrees that her questions, photos and profile details go to the AI service (asked once). */
+export async function acceptCoachNotice(): Promise<{ ok: boolean }> {
+  const gate = await coachGate();
+  if (gate.access !== "open") return { ok: false };
+  const { error } = await createAdminSupabase()
+    .from("coach_consents")
+    .upsert({ user_id: gate.user.id }, { onConflict: "user_id" });
+  if (!error) await track(gate.user.id, "ask_coach_consent");
+  return { ok: !error };
 }
 
 /** Thumbs up or down on one answer, with an optional note. Feeds the learning loop. */

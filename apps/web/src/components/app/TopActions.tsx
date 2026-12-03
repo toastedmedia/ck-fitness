@@ -43,7 +43,7 @@ function backFor(path: string): Back {
     return { href: "/nutrition", label: "Nutrition" };
   if (path === "/profile/delete") return { href: "/profile", label: "Profile" };
   if (path === "/coach/history" || path === "/coach/memory")
-    return { href: "/coach", label: "Ask Coach" };
+    return { href: "/home?coach=1", label: "Ask Coach" };
   if (path === "/accountability/diet")
     return { href: "/accountability", label: "My Week" };
   if (path === "/progress/photos") return { href: "/progress", label: "Progress" };

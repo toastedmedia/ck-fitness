@@ -45,6 +45,8 @@ export async function* runCoach(input: {
   page: string | null;
   history: { role: "user" | "assistant"; content: string }[];
   question: string;
+  /** Photos she attached to this question (JPEG, base64). Sent to the model, never stored. */
+  images?: string[];
 }): AsyncGenerator<CoachEvent> {
   if (!coachConfigured()) {
     yield { t: "error", text: "Ask Coach is not set up yet. Please try again later." };
@@ -74,7 +76,17 @@ export async function* runCoach(input: {
     {
       role: "user",
       content: [
-        { type: "text", text: input.question, cache_control: { type: "ephemeral" } },
+        ...(input.images ?? []).map((data): Anthropic.ImageBlockParam => ({
+          type: "image",
+          source: { type: "base64", media_type: "image/jpeg", data },
+        })),
+        {
+          type: "text",
+          text: input.images?.length
+            ? `${input.question}\n\n(She attached ${input.images.length} photo${input.images.length > 1 ? "s" : ""}.)`
+            : input.question,
+          cache_control: { type: "ephemeral" },
+        },
       ],
     },
   ];

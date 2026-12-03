@@ -438,3 +438,25 @@ export function coachCostUsd(
     u.output_tokens * out;
   return Math.round(cost) / 1e6;
 }
+
+/* ------------------------------------------------------------ quick replies */
+export const COACH_PHOTO_MAX = 3;
+
+/**
+ * The coach ends an answer with up to three replies she can tap, each on its own line starting
+ * with ">>". They are shown as buttons, not as text. A half-written ">" line at the end of a
+ * streaming answer is hidden too.
+ */
+export function splitFollowUps(text: string): { body: string; replies: string[] } {
+  const lines = text.replace(/\r/g, "").split("\n");
+  const replies: string[] = [];
+  const keep: string[] = [];
+  for (const line of lines) {
+    const m = /^\s*>>\s*(.+?)\s*$/.exec(line);
+    if (m) {
+      if (replies.length < 3) replies.push(m[1].replace(/^["“]|["”]$/g, "").slice(0, 80));
+    } else keep.push(line);
+  }
+  while (keep.length && /^\s*>?\s*$/.test(keep[keep.length - 1])) keep.pop();
+  return { body: keep.join("\n").trim(), replies };
+}

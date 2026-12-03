@@ -141,7 +141,7 @@ export default async function AdminCoachPage({
     <>
       <H1
         right={
-          <Link href="/coach" className="text-sm font-bold text-brand underline">
+          <Link href="/home?coach=1" className="text-sm font-bold text-brand underline">
             Try Ask Coach
           </Link>
         }

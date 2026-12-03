@@ -1,5 +1,12 @@
 import "server-only";
-import { ageFromBirthDate, canAccess, type AccessLevel, type Viewer } from "@ck/core";
+import {
+  ageFromBirthDate,
+  bmiLabel,
+  calcBmi,
+  canAccess,
+  type AccessLevel,
+  type Viewer,
+} from "@ck/core";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { TrainingData } from "./knowledge";
 
@@ -71,7 +78,7 @@ export async function loadMemberFacts(input: {
     db.from("coach_memories").select("id,fact").eq("user_id", uid).order("created_at"),
     db
       .from("lesson_progress")
-      .select("lesson_id")
+      .select("lesson_id,completed_at")
       .eq("user_id", uid)
       .not("completed_at", "is", null),
   ]);
@@ -135,6 +142,20 @@ export async function loadMemberFacts(input: {
       pageLine = `She opened this chat from ${ls ? `the lesson "${ls.title}" (id ${ls.id}) in ` : ""}the training "${pr.title}" (slug ${pr.slug}). Questions like "this exercise" or "this workout" probably mean that page.`;
   }
 
+  const nowKg = latestWeightKg ?? startWeightKg;
+  const bmi = nowKg && heightCm ? calcBmi(nowKg, heightCm) : null;
+  const diffKg =
+    latestWeightKg != null && startWeightKg != null
+      ? Math.round((latestWeightKg - startWeightKg) * 10) / 10
+      : null;
+  const change =
+    diffKg == null
+      ? "unknown"
+      : `${diffKg > 0 ? "+" : ""}${units === "imperial" ? `${Math.round(diffKg * 2.20462 * 10) / 10} lb` : `${diffKg} kg`}`;
+  const weekAgo = Date.now() - 7 * 86400_000;
+  const weekDone = ((done.data ?? []) as { completed_at: string | null }[]).filter(
+    (r) => r.completed_at && Date.parse(r.completed_at) >= weekAgo,
+  ).length;
   const list = (v: unknown) =>
     Array.isArray(v) && v.length ? (v as unknown[]).map(String).join(", ") : "not given";
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -146,7 +167,8 @@ export async function loadMemberFacts(input: {
   const snapshot = [
     "# THIS MEMBER (private; use it to personalise, never read it back as a list)",
     `Name: ${firstName}. Plan: ${plan}. Today: ${input.today} (${input.tz}). Units: ${units === "imperial" ? "lb and inches" : "kg and cm"}.`,
-    `Age: ${age ?? "unknown"}. Height: ${height}. Starting weight: ${weight(startWeightKg)}. Latest weigh-in: ${weight(latestWeightKg)}${w ? ` on ${w.log_date}` : ""}.`,
+    `Age: ${age ?? "unknown"}. Height: ${height}. Starting weight: ${weight(startWeightKg)}. Latest weigh-in: ${weight(latestWeightKg)}${w ? ` on ${w.log_date}` : " (none logged yet)"}.`,
+    `BMI (from her latest weight, or her starting weight if none): ${bmi ? `${bmi} (${bmiLabel(bmi)})` : "unknown"}. Change since she started: ${change}. Workouts and lessons completed in the last 7 days: ${weekDone}.`,
     `Main goal: ${o.primary_goal ?? "not given"}. Other goals: ${list(o.secondary_goals)}. Level: ${o.level ?? "not given"}. Trains at: ${o.training_location ?? "not given"}. Equipment: ${list(o.equipment)}.`,
     `Preferred days: ${days}. Workouts a week she committed to: ${o.weekly_commitment ?? "not given"}. Food: ${o.nutrition_preference ?? "not given"}. Daily activity: ${o.activity_range ?? "not given"}. Sleep: ${o.sleep_range ?? "not given"}.`,
     `Schedule notes: ${o.schedule_constraints || "none"}. Injuries or limitations: ${flags.limitations || "none mentioned"}. Pregnant or postpartum: ${pregnancy ?? "not answered"}. Why she started: ${o.starting_reason || "not given"}.`,

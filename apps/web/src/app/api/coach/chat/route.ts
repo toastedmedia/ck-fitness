@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { cleanQuestion, conversationTitle, COACH_HISTORY } from "@ck/core";
+import {
+  cleanQuestion,
+  conversationTitle,
+  COACH_HISTORY,
+  COACH_PHOTO_MAX,
+} from "@ck/core";
 import { runCoach } from "@/lib/coach/agent";
 import { coachGate } from "@/lib/coach/access";
 import { track } from "@/lib/events";
@@ -18,7 +23,17 @@ export async function POST(request: NextRequest) {
   const gate = await coachGate();
   if (gate.access !== "open") return json(403, "Ask Coach is part of CK Membership.");
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-  const question = cleanQuestion(body.question);
+  // Photos: JPEG data shrunk in the browser; at most 3, about 1.5 MB each. Never stored.
+  const images = (Array.isArray(body.images) ? body.images : [])
+    .filter((x): x is string => typeof x === "string" && /^[A-Za-z0-9+/=]+$/.test(x))
+    .slice(0, COACH_PHOTO_MAX);
+  if (images.some((x) => x.length > 2_000_000))
+    return json(413, "That photo is too big. Please try another one.");
+  const question =
+    cleanQuestion(body.question) ??
+    (images.length
+      ? "Here are my photos. What do you see, and what should I work on?"
+      : null);
   if (!question) return json(400, "Please type a question.");
   const page =
     typeof body.page === "string" && isInternalPath(body.page)
@@ -83,10 +98,12 @@ export async function POST(request: NextRequest) {
     conversation_id: conversationId,
     user_id: uid,
     role: "user",
-    content: question,
+    content: images.length
+      ? `${question}\n[Shared ${images.length} photo${images.length > 1 ? "s" : ""}]`
+      : question,
     page,
   });
-  await track(uid, "ask_coach_question", { page });
+  await track(uid, "ask_coach_question", { page, photos: images.length });
 
   const encoder = new TextEncoder();
   const convoId = conversationId;
@@ -104,6 +121,7 @@ export async function POST(request: NextRequest) {
           page,
           history,
           question,
+          images,
         })) {
           if (ev.t === "final") {
             const { data: saved } = await db

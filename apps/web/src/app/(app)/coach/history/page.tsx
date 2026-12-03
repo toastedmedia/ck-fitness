@@ -26,7 +26,7 @@ export default async function CoachHistoryPage() {
     <>
       <h1 className="sr-only">Your chats</h1>
       <Link
-        href="/coach"
+        href="/home?coach=1"
         className="inline-flex min-h-11 items-center justify-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
       >
         New chat
@@ -36,7 +36,7 @@ export default async function CoachHistoryPage() {
           {chats.map((c) => (
             <li key={c.id}>
               <Card className="flex items-center gap-3">
-                <Link href={`/coach?c=${c.id}`} className="min-w-0 flex-1">
+                <Link href="/home?coach=1" className="min-w-0 flex-1">
                   <b className="block truncate text-sm text-brand">{c.title}</b>
                   <span className="text-xs text-muted">
                     {fmt.format(new Date(c.updated_at))}
