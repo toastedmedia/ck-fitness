@@ -1,6 +1,7 @@
 import "server-only";
 import {
   DEFAULT_NUDGE_SMS,
+  DECLINED_SMS,
   countryAllowed,
   maskPhone,
   nudgeTextDue,
@@ -202,6 +203,51 @@ export async function sendWelcomeText(userId: string): Promise<void> {
       .eq("id", (claim as { id: string }).id);
   } catch (e) {
     console.error("welcome text failed", e);
+  }
+}
+
+/**
+ * One text when a membership payment is declined, next to the "Your card was declined" email.
+ * An account message (like the welcome text), so it does not follow the Profile text switch.
+ * Skipped quietly when texts are off or the number cannot be used. Never throws.
+ */
+export async function sendDeclinedText(userId: string): Promise<void> {
+  try {
+    const db = createAdminSupabase();
+    const { row } = await loadSmsSettings(db);
+    if (!row?.enabled) return;
+    const cfg = readyToSend(row);
+    if ("problem" in cfg) return;
+    const { data: p } = await db
+      .from("profiles")
+      .select("first_name,phone")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const to = toE164((p as { phone?: string | null } | null)?.phone);
+    if (!to || !countryAllowed(to, row.allowed_country_codes)) return;
+    if ((await sentLastDay(db)) >= row.daily_limit) return;
+    // At most one billing text a day per member, even if Stripe repeats the event.
+    const { count } = await db
+      .from("sms_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("kind", "billing")
+      .gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
+    if ((count ?? 0) > 0) return;
+    const body = renderSms(DECLINED_SMS, {
+      firstName: (p as { first_name?: string | null } | null)?.first_name,
+    });
+    const r = await twilioSend(cfg, to, body);
+    await db.from("sms_messages").insert({
+      user_id: userId,
+      kind: "billing",
+      to_masked: maskPhone(to),
+      status: r.ok ? "sent" : "failed",
+      provider_sid: r.ok ? r.sid : null,
+      error: r.ok ? null : r.error,
+    });
+  } catch (e) {
+    console.error("declined text failed", e);
   }
 }
 

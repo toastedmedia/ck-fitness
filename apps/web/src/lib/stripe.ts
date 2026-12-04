@@ -8,10 +8,12 @@ import {
   staffManaged,
   unpaidTooLong,
   type MembershipRow,
+  samePhone,
 } from "@ck/core";
 import { sendMemberEmail } from "@/lib/email/send";
 import { notifyUser, queueCrm, track } from "@/lib/events";
 import { checkRejoinFee } from "@/lib/rejoin";
+import { sendDeclinedText } from "@/lib/sms";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export function stripeClient(): Stripe {
@@ -30,8 +32,9 @@ export const isMembership = (sub: Stripe.Subscription) =>
   });
 
 /**
- * Someone who paid through a payment link: find the app account with the same email, and remember it
- * on the subscription. Nothing found = they have not signed up yet; the 5-minute job tries again.
+ * Someone who paid through a payment link: find the app account with the same email or, if the
+ * email does not match (typed wrong), the same phone number. Only one account may match a phone.
+ * Remember the match on the subscription. Nothing found = not signed up yet; the 5-minute job retries.
  */
 async function matchByEmail(
   stripe: Stripe,
@@ -40,14 +43,28 @@ async function matchByEmail(
   customerId: string,
 ): Promise<string | undefined> {
   const customer = await stripe.customers.retrieve(customerId);
-  const email = customer.deleted ? null : customer.email?.trim();
-  if (!email) return undefined;
-  const { data } = await db
-    .from("profiles")
-    .select("user_id")
-    .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
-    .limit(1);
-  const userId = data?.[0]?.user_id as string | undefined;
+  if (customer.deleted) return undefined;
+  const email = customer.email?.trim();
+  let userId: string | undefined;
+  if (email) {
+    const { data } = await db
+      .from("profiles")
+      .select("user_id")
+      .ilike("email", email.replace(/[\\%_]/g, "\\$&"))
+      .limit(1);
+    userId = data?.[0]?.user_id as string | undefined;
+  }
+  const phone = customer.phone?.trim();
+  const digits = phone?.replace(/\D/g, "") ?? "";
+  if (!userId && digits.length >= 10) {
+    const { data } = await db
+      .from("profiles")
+      .select("user_id,phone")
+      .ilike("phone", `%${digits.slice(-4)}%`)
+      .limit(50);
+    const hits = (data ?? []).filter((p) => samePhone(p.phone as string, phone));
+    if (hits.length === 1) userId = hits[0].user_id as string;
+  }
   if (userId)
     await stripe.subscriptions.update(sub.id, {
       metadata: { ...sub.metadata, user_id: userId },
@@ -154,7 +171,10 @@ export async function syncSubscription(
         body: "Please update your card to keep your access.",
         link: "/membership",
       });
-    if (event === "billing_problem") await sendMemberEmail(userId, "payment_problem");
+    if (event === "billing_problem") {
+      await sendMemberEmail(userId, "payment_problem");
+      await sendDeclinedText(userId);
+    }
     if (event === "membership_expired")
       await notifyUser(userId, {
         kind: "billing",

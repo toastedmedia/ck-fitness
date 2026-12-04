@@ -13,7 +13,7 @@
 | 4a   | Account with that email exists: access on at once                        | app                  | In-app welcome note                                                                   |
 | 4b   | No account yet: access on within ~5 minutes of signing up and confirming | 5-minute job         | "Welcome to membership" email                                                         |
 | 5    | Every month Stripe charges the saved card                                | Stripe               | Receipt email (no reminder before the charge)                                         |
-| 6    | Card declined                                                            | Stripe tells the app | One "Your card was declined" email + in-app note; access stays 3 days                 |
+| 6    | Card declined                                                            | Stripe tells the app | One "Your card was declined" email + one text message + in-app note; access stays 3 days |
 | 7a   | Paid within the 3 days                                                   | automatic            | Receipt; access carries on                                                            |
 | 7b   | Still unpaid after 3 days: subscription cancelled, free plan             | 5-minute job         | "Your membership has ended" with the rejoin price                                     |
 | 8    | Member cancels (website Membership -> Manage billing)                    | Stripe portal        | Access to the end of the paid month, then the "ended" email                           |
@@ -27,6 +27,9 @@ failed" = cancel the subscription.
 
 **A paying member who had access given by hand** is managed by the payment from then on (CK Premium stays by hand).
 
+**Declined text** (`sendDeclinedText`, `DECLINED_SMS` in core): sent through Twilio with the email, at most one a day, only when
+Admin -> Text messages is switched on (Twilio keys not added yet, so today only the email goes). Needs SQL 0047.
+
 ## Selling with payment links
 
 | Who           | Link                                           | Charged (before tax)                                    |
@@ -35,7 +38,8 @@ failed" = cancel the subscription.
 | Former member | https://buy.stripe.com/fZufZh3rc3Nb1CD0foawo0z | $100 rejoin fee + $30 a month                           |
 
 - **Access:** the webhook (and `/api/cron/memberships`, every 5 minutes) matches the payment to the app account with the
-  **same email**, stores `user_id` on the Stripe subscription and unlocks CK Membership. Paid before signing up: it unlocks
+  **same email**, or, if the email matches nobody (typed wrong), the **same phone number** (both payment links require a
+  phone number since 2026-12-04; any format; skipped if two accounts share the number), stores `user_id` on the Stripe subscription and unlocks CK Membership. Paid before signing up: it unlocks
   within about 5 minutes of the account being created. Only subscriptions of the product "CK Membership" count
   (`MEMBERSHIP_OFFER.productId`), so studio session payments never unlock anything.
 - **Failed renewal:** 3 days of access. Then the job **cancels the subscription in Stripe**, the account is on the free plan,

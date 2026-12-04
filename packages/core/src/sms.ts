@@ -210,3 +210,16 @@ export function validateSmsSettings(
     },
   };
 }
+
+/** The text sent once when a membership payment is declined (account message, not marketing). */
+export const DECLINED_SMS =
+  "Hi {{first_name}}, your Chardikala Fitness membership payment didn't go through. Please update your card within 3 days to keep your member trainings: https://app.chardikalafitness.com/membership?web=1 Questions? WhatsApp us at 672-962-2219.";
+
+/** True when two typed phone numbers are the same number (any format). */
+export function samePhone(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  const x = toE164(a);
+  return Boolean(x && x === toE164(b));
+}

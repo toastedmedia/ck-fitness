@@ -174,3 +174,22 @@ describe("Admin settings form", () => {
     expect(err({ dailyLimit: "0" })).toMatch(/between 1 and 5000/);
   });
 });
+
+import {
+  samePhone as _samePhone,
+  DECLINED_SMS as _DECLINED,
+  renderSms as _render,
+} from "./sms";
+describe("payment phone matching and declined text", () => {
+  it("matches the same number in any format", () => {
+    expect(_samePhone("(604) 555-0123", "+1 604 555 0123")).toBe(true);
+    expect(_samePhone("604-555-0123", "604-555-0124")).toBe(false);
+    expect(_samePhone(null, "604-555-0123")).toBe(false);
+  });
+  it("names her and stays one readable text with STOP", () => {
+    const b = _render(_DECLINED, { firstName: "Gurpreet Kaur" });
+    expect(b).toMatch(/^Hi Gurpreet,/);
+    expect(b).toMatch(/STOP/);
+    expect(b).not.toMatch(/\$|price/i);
+  });
+});
