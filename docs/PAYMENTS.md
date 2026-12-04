@@ -5,18 +5,18 @@
 
 ## The complete flow (automatic; nothing to do by hand)
 
-| Step | What happens                                                             | Who does it          | Message to the person                                                                 |
-| ---- | ------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------- |
-| 1    | They open the payment link and pay                                       | Stripe               | Stripe's confirmation page: use the same email in the app                             |
-| 2    | Stripe tells the app (`/api/stripe/webhook`)                             | automatic            |                                                                                       |
-| 3    | Receipt email                                                            | app (Resend)         | Amount, tax, receipt link; on joining: sign in or create the account, iPhone app link |
-| 4a   | Account with that email exists: access on at once                        | app                  | In-app welcome note                                                                   |
-| 4b   | No account yet: access on within ~5 minutes of signing up and confirming | 5-minute job         | "Welcome to membership" email                                                         |
-| 5    | Every month Stripe charges the saved card                                | Stripe               | Receipt email (no reminder before the charge)                                         |
+| Step | What happens                                                             | Who does it          | Message to the person                                                                    |
+| ---- | ------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------- |
+| 1    | They open the payment link and pay                                       | Stripe               | Stripe's confirmation page: use the same email in the app                                |
+| 2    | Stripe tells the app (`/api/stripe/webhook`)                             | automatic            |                                                                                          |
+| 3    | Receipt email                                                            | app (Resend)         | Amount, tax, receipt link; on joining: sign in or create the account, iPhone app link    |
+| 4a   | Account with that email exists: access on at once                        | app                  | In-app welcome note                                                                      |
+| 4b   | No account yet: access on within ~5 minutes of signing up and confirming | 5-minute job         | "Welcome to membership" email                                                            |
+| 5    | Every month Stripe charges the saved card                                | Stripe               | Receipt email (no reminder before the charge)                                            |
 | 6    | Card declined                                                            | Stripe tells the app | One "Your card was declined" email + one text message + in-app note; access stays 3 days |
-| 7a   | Paid within the 3 days                                                   | automatic            | Receipt; access carries on                                                            |
-| 7b   | Still unpaid after 3 days: subscription cancelled, free plan             | 5-minute job         | "Your membership has ended" with the rejoin price                                     |
-| 8    | Member cancels (website Membership -> Manage billing)                    | Stripe portal        | Access to the end of the paid month, then the "ended" email                           |
+| 7a   | Paid within the 3 days                                                   | automatic            | Receipt; access carries on                                                               |
+| 7b   | Still unpaid after 3 days: subscription cancelled, free plan             | 5-minute job         | "Your membership has ended" with the rejoin price                                        |
+| 8    | Member cancels (website Membership -> Manage billing)                    | Stripe portal        | Access to the end of the paid month, then the "ended" email                              |
 
 Every email has a **WhatsApp** button (+1 672-962-2219). In the app: Profile -> Send us a message / WhatsApp us; a new
 message emails the support address and is answered in Admin -> Support.
