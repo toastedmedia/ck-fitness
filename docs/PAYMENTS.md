@@ -28,7 +28,7 @@ failed" = cancel the subscription.
 **A paying member who had access given by hand** is managed by the payment from then on (CK Premium stays by hand).
 
 **Declined text** (`sendDeclinedText`, `DECLINED_SMS` in core): sent through Twilio with the email, at most one a day, only when
-Admin -> Text messages is switched on (Twilio keys not added yet, so today only the email goes). Needs SQL 0047.
+Admin -> Text messages is switched on (Twilio keys not added yet, so today only the email goes). SQL 0047 applied 2026-12-04.
 
 ## Selling with payment links
 
