@@ -3,7 +3,7 @@
 > **Rule from the owners (12 Oct 2026):** the CK Fitness folder has exactly TWO living files for project state: this file (`CLAUDE.md` = memory) and `FEATURES.md` (= features). When asked to "update memory and features", edit these two. Do not create extra status, changelog or notes files. (`docs/` holds how-to guides such as setup and deploy; do not add status notes there.) **Added 29 Nov 2026 at the owners' request:** `docs/CK-OVERVIEW.md` (what the business and product are, for anyone new) and `docs/CK-BLUEPRINT.md` (how to use everything, for training staff and helping clients). Keep both current when a feature changes.
 
 **Owners:** Kv & Chanveer. **Business:** CK Fitness / Chardikala Fitness & Performance. **CRM name:** Toasted Media CRM (never use another CRM vendor name in user-facing copy or docs).
-**Specs (PDFs in repo root):** Build-Out Guide v1.0 and Master Planning Plan v1.1. **Today:** 2026-12-02.
+**Specs (PDFs in repo root):** Build-Out Guide v1.0 and Master Planning Plan v1.1. **Today:** 2026-12-03.
 
 ## Where everything lives (nothing runs on the laptop; the laptop is being sold)
 
@@ -117,15 +117,80 @@ Added 2026-12-02 at the owner's request, after push notifications turned out to 
 **Claude API credits (Console billing page, 2026-12-01):** "API credit (Max)", $96.43 of $100 left, granted 2026-11-12, **expires 2026-12-05 5:00 PM PDT**, new credit each billing cycle, no rollover; covers the API, not Claude Code. No purchased credit and no payment method, so when it runs out requests stop (the app then offers manual logging). Every key in that Console organisation shares the balance. Anthropic's credit terms say credits may be used only by the account holder and not transferred or sold: confirm that suits CK's app, or give CK its own Console organisation.
 **Estimated cost per photo** (not yet measured; a 1280x960 photo is about 1,600 input tokens; list prices 2026-12-01): Opus 5.5 about US$0.03 (about 3,300 scans per $100), Sonnet 5.5 about US$0.014 (about 7,000), Haiku 5.5 under US$0.001 (over 100,000). A member scanning 3 meals a day is about 90 scans a month.
 
-## Pending / next
+## Pending / next (EVERYTHING still open; when the owners ask "what's pending", answer from this list, all of it)
 
-**Open from 2026-12-02 (Ask Coach + Android + how-to help):** (a) owners: add the first coaching notes in Admin -> Ask Coach (studio address and hours, how to book, what to say about membership, how Chanveer starts postpartum clients, WhatsApp), then choose who it is live for (Staff and the people listed, then Every CK Member; 1.0.2 is approved, so this is safe; mention the AI coach in the next App Review notes); (b) the Claude Console credit expires 2026-12-05 with no payment method: Ask Coach and the calorie tracker stop when it runs out, so add a card with auto-reload; (c) lawyer review of the Ask Coach notice, photo analysis and Privacy wording; (d) ElevenLabs: for a spoken "Listen" button the owners need a bigger plan and `ELEVENLABS_API_KEY` in Vercel (voice "Chan", style in the memory note `chan-voice-style`); (e) Android push needs a Firebase project + `google-services.json` (then remove the `includePlugins` list in `capacitor.config.ts`); (f) how-to help built 2026-12-03 (Help page, Coach app guide, 4 videos); more videos (get started, trainings, notifications) need real signed-in screens or more dev previews, and ElevenLabs credits.
-**Open from 2026-12-02 (calorie tracker):** (a) Codemagic build #17 still queued (see the 2026-12-01 change log entry); (b) add a payment method with auto-reload in the Claude Console before members get the tracker (credits expire 2026-12-05 and requests stop when they run out); (c) 20+ weighed meals in Admin -> Calorie test; (d) lawyer review of the AI notice (it is kept, short, no vendor name, per Apple 5.1.2(i)); (e) delete `OPENAI_API_KEY` in Vercel when happy; (f) then switch the flag on.
-**Owners, now:** (0) check Stripe's "additional information needed" notice, and decide whether to connect the Resend webhook (delivered/bounced); (1) **upgrade the Supabase organisation "CK Fitness" to Pro** (daily backups; the live project has none); (2) **pay the failed Vercel invoice** (Vercel warns the account will be shut down: website and app would go offline); (3) save `~/Downloads/AuthKey_WSX45AQZQM.p8` in the password manager and delete it from Downloads.
-**Standing care:** keep the review login `appreview@chardikalafitness.com`, its password and Member access and the three published trainings; no in-app announcements about Apple; nothing sold or linked for purchase inside the iPhone app.
-**Owners, soon:** Chanveer: Connect Google Calendar (Admin -> Calendar -> Hours and settings) and edit the duck-walk reel caption in the Instagram app (details under Ads); import the Go High Level leads (Admin -> Leads -> Import CSV); publish the consultation ad after "Account info needed" and a card (spends $10/day); give Member access to studio clients who still show Free; check a 12-week video on cellular and on a TV; Stripe Payment Link redirect and GA4 key events (see Ads); delete the "Test Booking" lead if unwanted; **5 Days Core & Pelvic Foundation launch** (next week): publish the Day 3-5 workout lessons, decide the Days 1-2 overlap rebuild, Free or Member, 1600 x 900 cover, then publish (see change log 2026-12-02).
-**Me, next:** Android push (Firebase, on the owner's OK); more how-to videos; Android push (Firebase) and Google Play; Ask Coach follow-ups (spoken answers in Chan's voice, voice questions, proactive weekly coach message); new design follow-ups from owner feedback; the membership checkout page (on the owner's go-ahead), (universal links built 2026-12-02; Android App Links `assetlinks.json` when Android starts), text-consent tick box and phone format check at sign-up, Nutrition (real test meals, then switch on), Android once Google Play is set up, logged-in Playwright tests, week description and image in the builder. Label every change WEBSITE ONLY or NEEDS A NEW APP BUILD.
-**App promo video (separate "Promo video" session; source in `marketing/promo/`, committed without video files):** "CK Fitness - App Promo v3.2" in `~/Downloads/Edited Videos`; it waited for a real food photo and the WhatsApp number from the owners.
+Checked 2026-12-03. Tick items off here (delete them) as they are done; add every new open item here.
+
+**A. Owners: money, safety, accounts (urgent first)**
+
+1. **Claude Console credit expires 2026-12-05** and there is no payment method: add a card with auto-reload, or Ask Coach and the calorie AI stop.
+2. **Pay the failed Vercel invoice** (Vercel warns it will shut the account down: website and app offline).
+3. **Upgrade the Supabase organisation "CK Fitness" to Pro** (the live project has no backups).
+4. Save `~/Downloads/AuthKey_WSX45AQZQM.p8` (Apple push key) in the password manager and delete it from Downloads.
+5. Stripe: answer the "additional information needed" notice; a real test payment on the membership link; GST number on invoices; Winter Challenge payment link redirect to `https://chardikalafitness.com/?paid=1`.
+6. Resend webhook (delivered/bounced/spam) + `RESEND_WEBHOOK_SECRET`: connect or decide not to.
+
+**B. Android**
+
+1. **Google Play:** create the organisation developer account (needs a D-U-N-S number), then a Play build (Codemagic android-release keystore + service account) and the Play signing fingerprint added to `ANDROID_CERT_SHA256` in `packages/core/src/app-links.ts`.
+2. **Android phone notifications:** a Firebase project + `google-services.json` + the Firebase server key pasted by the owners in Vercel; then remove the `includePlugins` list in `apps/mobile/capacitor.config.ts` and send pushes to Android tokens. Kept pending by the owner (2026-12-03).
+3. Owners test the Android test app (Admin -> Android test app, 1.0.2 (103)) on a real Android phone.
+
+**C. Ask Coach**
+
+1. Owners write the first coaching notes (studio address and hours, how to book, what to say about membership, how Chanveer starts postpartum clients, WhatsApp).
+2. Choose who it is live for (now **Staff only**): Staff and listed people, then Every CK Member.
+3. Mention the AI coach in the next App Review notes.
+4. Lawyer review of the Ask Coach notice, photo analysis and Privacy wording.
+5. Spoken "Listen" answers in Chan's voice: a bigger ElevenLabs plan (about 1,300 characters left this month) + `ELEVENLABS_API_KEY` in Vercel; later voice questions and a proactive weekly coach message.
+
+**D. How-to help and content**
+
+1. More how-to videos (get started, trainings, notifications, weekly check-in, photos) in Chan's voice (needs ElevenLabs credit).
+2. **Content and scripts** for the app and the trainings (started 2026-12-03 with the owners; draft 1 in `marketing/content/CK-CONTENT-PLAN.md`: pillars, series, weekly rhythm, script template, 3 sample scripts, 5 questions for the owners).
+3. App promo video waits for a real food photo and the WhatsApp number (separate "Promo video" session).
+4. App Store button on the website and `/links` (the /links card exists); replace the two App Store screenshots with the old tab bar.
+5. Email/WhatsApp campaign telling members to download the app and allow notifications; the "Free app to CK Membership" email series is built but OFF (owners read it, then switch on); "Test group" of 30 for the launch email; Go High Level do-not-disturb list.
+
+**E. Trainings**
+
+1. **5 Days Core & Pelvic Foundation** (published to selected members, Member level): decide the Days 1-2 rest-card overlap rebuild, a 1600 x 900 cover (now 1600 x 800), and whether it opens to all members or stays free/selected.
+2. Foundation Strength & Sculpt is a draft with 1 lesson: build or delete.
+3. Give Member access to studio clients who still show Free.
+4. Check a 12-week video on cellular and on a TV.
+
+**F. Switched-off features**
+
+1. **Community** back on (fill it with real posts first; next App Review notes need the user-generated-content paragraph).
+2. **Calorie tracker / CK Food Scan:** 20+ weighed meals in Admin -> Calorie test, lawyer review, App Privacy label, real-iPhone camera and barcode test, then the flag on; delete `OPENAI_API_KEY` in Vercel; Codemagic #17 (camera wording) still queued.
+3. Membership checkout page (on the owners' go-ahead; `selfServeMembership` stays false until Apple answers are rewritten).
+4. Text messages: Twilio keys, a registered sender, a Privacy Policy line, then welcome/missed-workout texts on; text-consent tick box and phone format check at sign-up.
+
+**G. Marketing and ads**
+
+1. Chanveer: Connect Google Calendar (Admin -> Calendar -> Hours and settings).
+2. Chanveer: edit the duck-walk reel caption in the Instagram app.
+3. Consultation ad: "Account info needed" in Ads Manager, review the 3 ads, Publish ($10/day).
+4. GA4 key events (`sign_up`, `onboarding_complete`, `purchase`, `book_consultation`, `generate_lead`).
+5. Delete the "Test Booking" lead if unwanted; optional Meta traffic allow list and cookie banner.
+
+**H. Checks on a real iPhone**
+
+1. The notifications/Health re-ask popup and its Open Settings button.
+2. Tapping a real confirmation email opens the app (universal links); the saved-password offer.
+3. Owner presses Admin -> Messages -> Push notifications -> "Send a test to my phone only" once.
+
+**I. Legal and policy**
+
+1. Lawyer review: Privacy, Terms, staff-see-everything consent, tracking paragraphs, cancellation/refund/rejoin terms, a free app sign-up as CASL implied consent.
+2. A refund policy page (website footer opens WhatsApp for now).
+3. App Store age rating questions (Location Sharing, Dating: both No) before 2027-01-15.
+4. Accountant: tax category for membership.
+
+**J. Development backlog (me)**
+Logged-in Playwright tests; week description and image in the training builder; Sentry; production Supabase project (optional now that the live one is in use); final vector logo for the store icon; 20-50 person beta and live QA. Label every change WEBSITE ONLY or NEEDS A NEW APP BUILD.
+
+**Standing care:** keep the review login `appreview@chardikalafitness.com`, its password, Member access and the three published trainings; no in-app announcements about Apple; nothing sold or linked for purchase inside the iPhone app.
 
 ## Change log (newest first)
 
