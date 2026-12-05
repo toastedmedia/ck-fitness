@@ -127,6 +127,8 @@ in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) 
 ### Daily routine (10 minutes)
 
 1. **Today:** pick Today / 7 days / 30 days / Quarter; work through **Needs you** (each line opens the right page).
+   **People -> Members:** tap a group tile (for example **Quiet 7+ days** or **Setup not finished**), then tap a person
+   for the side panel: rings for this week, a quick message box, Call / WhatsApp / Email, and **Open full profile**.
 2. **Accountability:** who asked for help; **Call today** (call, then **Save call**: Talked / Left voicemail / No answer /
    Wrong number + note; people reached rest 7 days); missed workouts and the reason -> **Send message** (a friendly
    suggestion is prefilled; edit before sending).

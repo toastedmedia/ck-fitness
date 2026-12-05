@@ -92,6 +92,8 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 
 ## Admin portal (`/admin`, 7 places since 2026-12-05: Today, People, Ask Coach, Content, Messages, Money, Settings)
 
+- **Members (People -> Members):** group tiles with counts (Everyone, CK Members, Free, New this week, Quiet 7+ days, Setup not finished), search and sort, training progress and last-7-days activity per person; tap a person for a side panel with rings, a quick message, their Ask Coach questions and recent activity, plus Open full profile.
+
 - ✅ **New look (2026-12-05):** navy menu with gold highlight, white pages, **search everything with ⌘K** (members, leads, trainings, pages)
 - ✅ **Today:** switch Today / 7 days / 30 days / Quarter; colour tiles (new sign-ups, workouts done, Ask Coach questions, emails opened) with change and mini trend; trend chart (switch lines, hover to read); member health rings; Needs you list; lead-to-member funnel; what members ask Coach
 - ✅ **Ask Coach -> Questions:** every question sorted into a topic with a short theme (same question in different words counted together), safety and "Coach wasn't sure" flags; topic ring to filter; unhelpful / unsure / safety tabs; Teach Coach the answer (prefilled coaching note)
