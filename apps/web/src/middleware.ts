@@ -17,12 +17,22 @@ const SHORT_LINKS: Record<string, string> = {
   "/bio": `${LINKS_PAGE}?utm_source=instagram&utm_medium=bio&utm_campaign=ig_bio`,
   "/story": `${LINKS_PAGE}?utm_source=instagram&utm_medium=story&utm_campaign=ig_story`,
 };
+const WINTER_PAGE = "/site/index.html";
 const SITE_PAGES: Record<string, string> = {
-  "/": "/site/index.html",
+  // The home address opens the links page (book a consultation, Winter Challenge, app, WhatsApp).
+  "/": "/site/links.html",
   "/links": "/site/links.html",
   "/consult": "/site/consult.html",
   "/book": "/site/consult.html",
-  "/index.html": "/site/index.html",
+  // The old Hostinger address for the online consultation, and easy spellings of it.
+  "/onlineconsultation": "/site/consult.html",
+  "/online-consultation": "/site/consult.html",
+  "/consultation": "/site/consult.html",
+  // The 30-Day Winter Fitness Challenge has its own page.
+  "/winter-challenge": WINTER_PAGE,
+  "/winter": WINTER_PAGE,
+  "/winterchallenge": WINTER_PAGE,
+  "/index.html": WINTER_PAGE,
   // The older website pages (in-person and online programs).
   "/programs": "/site/programs/index.html",
   "/programs/index.html": "/site/programs/index.html",
@@ -39,7 +49,12 @@ export function middleware(request: NextRequest) {
     const path = request.nextUrl.pathname;
     const short = SHORT_LINKS[path.replace(/\/$/, "").toLowerCase()];
     if (short) return NextResponse.redirect(short, 302);
-    const page = SITE_PAGES[path.replace(/\/$/, "") || "/"];
+    const key = path.replace(/\/$/, "").toLowerCase() || "/";
+    // Stripe sends Winter Challenge buyers back to "/?paid=1": show them the challenge's thank-you.
+    const page =
+      key === "/" && request.nextUrl.searchParams.get("paid") === "1"
+        ? WINTER_PAGE
+        : SITE_PAGES[key];
     if (page) {
       const url = request.nextUrl.clone();
       url.pathname = page;

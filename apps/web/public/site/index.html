@@ -190,8 +190,8 @@ main [id]{scroll-margin-top:84px}
 <script>function imgOk(i){var f=i.closest('.ph');if(f)f.classList.add('loaded');}function imgErr(i){if(!i.dataset.tried&&/\.jpg$/.test(i.getAttribute('src'))){i.dataset.tried=1;i.src=i.getAttribute('src').replace(/\.jpg$/,'.jpeg');}}</script>
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/apple-icon.png">
-<link rel="canonical" href="https://chardikalafitness.com/">
-<meta property="og:url" content="https://chardikalafitness.com/">
+<link rel="canonical" href="https://chardikalafitness.com/winter-challenge">
+<meta property="og:url" content="https://chardikalafitness.com/winter-challenge">
 <meta property="og:type" content="website">
 <!-- Google Analytics 4 + Meta Pixel + Meta Conversions API (see /site/track.js) -->
 <script src="/site/track.js"></script>
@@ -413,7 +413,8 @@ main [id]{scroll-margin-top:84px}
 <script>
 /* ===================== SETTINGS ===================== */
 /* Paste your Stripe Payment Link here. Every "Join the Challenge" button uses it.
-   In Stripe, set "After payment" to redirect to:  https://chardikalafitness.com/?paid=1
+   In Stripe, set "After payment" to redirect to:  https://chardikalafitness.com/winter-challenge?paid=1
+   (the old https://chardikalafitness.com/?paid=1 still works: the home address shows this page when ?paid=1 is set)
    so people see the "You're in!" message. Leave '' and the button opens WhatsApp instead. */
 var STRIPE_URL = 'https://buy.stripe.com/3cI3cv3rc3Nb0yz4vEawo0w';
 var WHATSAPP_NUMBER = '16729622219';
