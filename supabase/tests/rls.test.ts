@@ -2046,9 +2046,9 @@ describe('"Visible to all members" switch (0034)', () => {
       ).rows.length,
     }));
 
-  it("hides it completely from CK Members and free members", async () => {
-    expect(await sees(MEMBER)).toEqual({ programs: 0, weeks: 0, lessons: 0 });
-    expect(await sees(FREE)).toEqual({ programs: 0, weeks: 0, lessons: 0 });
+  it("shows it locked to CK Members and free members (0049), never its lessons", async () => {
+    expect(await sees(MEMBER)).toEqual({ programs: 1, weeks: 1, lessons: 0 });
+    expect(await sees(FREE)).toEqual({ programs: 1, weeks: 1, lessons: 0 });
   });
 
   it("shows and opens it for the person given it", async () => {

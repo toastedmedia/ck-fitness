@@ -27,6 +27,7 @@ type Row = {
   short_description: string;
   cover_path: string | null;
   access_level: AccessLevel;
+  members_included?: boolean;
   level: string | null;
   duration_label: string | null;
   featured: boolean;
@@ -52,7 +53,7 @@ export default async function ProgramsPage({
     supabase
       .from("programs")
       .select(
-        "id,slug,title,short_description,cover_path,access_level,level,duration_label,featured,created_at,program_tag_map(content_tags(tag_group,slug,label))",
+        "id,slug,title,short_description,cover_path,access_level,members_included,level,duration_label,featured,created_at,program_tag_map(content_tags(tag_group,slug,label))",
       )
       .order("sort_order")
       .order("created_at", { ascending: false }),
@@ -108,7 +109,7 @@ export default async function ProgramsPage({
       access_level: p.access_level,
       level: p.level,
       duration_label: p.duration_label,
-      locked: !canAccess(viewer, p.access_level, p.id),
+      locked: !canAccess(viewer, p.access_level, p.id, p.members_included !== false),
       tags: p.program_tag_map
         .map((m) => m.content_tags)
         .filter((t) => t.tag_group === "delivery")
