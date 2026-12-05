@@ -9,147 +9,123 @@ export const metadata: Metadata = {
 };
 
 const ALL = ["owner", "admin", "coach", "content_manager", "support"];
-const NAV = [
-  { group: "Overview", href: "/admin", label: "Dashboard", roles: ALL },
-  { group: "Overview", href: "/admin/kpis", label: "KPIs", roles: ["owner", "admin"] },
+/** Seven places. Every page lives inside one, so the menu stays short as features grow. */
+type Place = "today" | "people" | "coach" | "content" | "messages" | "money" | "settings";
+const PLACES: { key: Place; label: string }[] = [
+  { key: "today", label: "Today" },
+  { key: "people", label: "People" },
+  { key: "coach", label: "Ask Coach" },
+  { key: "content", label: "Content" },
+  { key: "messages", label: "Messages" },
+  { key: "money", label: "Money" },
+  { key: "settings", label: "Settings" },
+];
+const OPS_ROLES = ["owner", "admin"];
+const PEOPLE_ROLES = ["owner", "admin", "coach"];
+const NAV: { place: Place; href: string; label: string; roles: string[] }[] = [
+  { place: "today", href: "/admin", label: "Today", roles: ALL },
   {
-    group: "Leads",
-    href: "/admin/leads",
-    label: "Leads",
-    roles: ["owner", "admin", "coach"],
-  },
-  {
-    group: "Leads",
-    href: "/admin/calendar",
-    label: "Calendar",
-    roles: ["owner", "admin", "coach"],
-  },
-  {
-    group: "People",
+    place: "people",
     href: "/admin/users",
-    label: "Users",
+    label: "Members",
     roles: ["owner", "admin", "support", "coach"],
   },
+  { place: "people", href: "/admin/leads", label: "Leads", roles: PEOPLE_ROLES },
+  { place: "people", href: "/admin/calendar", label: "Calendar", roles: PEOPLE_ROLES },
   {
-    group: "People",
+    place: "people",
     href: "/admin/accountability",
-    label: "Accountability",
-    roles: ["owner", "admin", "coach"],
+    label: "Call list",
+    roles: PEOPLE_ROLES,
   },
   {
-    group: "People",
-    href: "/admin/coach",
-    label: "Ask Coach",
-    roles: ["owner", "admin", "coach"],
-  },
-  {
-    group: "People",
+    place: "people",
     href: "/admin/support",
-    label: "Support",
+    label: "Support inbox",
     roles: ["owner", "admin", "support", "coach"],
   },
   {
-    group: "Content",
+    place: "people",
+    href: "/admin/community",
+    label: "Community",
+    roles: ["owner", "admin", "support", "coach"],
+  },
+  { place: "coach", href: "/admin/coach", label: "Ask Coach", roles: PEOPLE_ROLES },
+  {
+    place: "content",
     href: "/admin/programs",
     label: "Trainings",
     roles: ["owner", "admin", "content_manager", "coach"],
   },
   {
-    group: "Content",
+    place: "content",
     href: "/admin/videos",
-    label: "Video streaming",
+    label: "Videos",
     roles: ["owner", "admin", "content_manager"],
   },
   {
-    group: "Content",
-    href: "/admin/tags",
-    label: "Training tags",
-    roles: ["owner", "admin", "content_manager"],
-  },
-  {
-    group: "Content",
-    href: "/admin/banners",
-    label: "Home banners",
-    roles: ["owner", "admin", "content_manager"],
-  },
-  {
-    group: "Content",
+    place: "content",
     href: "/admin/meal-plans",
     label: "Meal plans",
     roles: ["owner", "admin", "coach", "content_manager"],
   },
   {
-    group: "Community",
-    href: "/admin/community",
-    label: "Community",
-    roles: ["owner", "admin", "support", "coach"],
+    place: "content",
+    href: "/admin/banners",
+    label: "Home banners",
+    roles: ["owner", "admin", "content_manager"],
   },
   {
-    group: "Messages",
-    href: "/admin/emails",
-    label: "Emails",
-    roles: ["owner", "admin"],
+    place: "content",
+    href: "/admin/tags",
+    label: "Training tags",
+    roles: ["owner", "admin", "content_manager"],
   },
+  { place: "messages", href: "/admin/emails", label: "Emails", roles: OPS_ROLES },
   {
-    group: "Messages",
+    place: "messages",
     href: "/admin/notifications",
     label: "Push notifications",
-    roles: ["owner", "admin"],
+    roles: OPS_ROLES,
   },
   {
-    group: "Messages",
+    place: "messages",
     href: "/admin/push-automations",
     label: "Automatic pushes",
-    roles: ["owner", "admin"],
+    roles: OPS_ROLES,
   },
+  { place: "messages", href: "/admin/sms", label: "Text messages", roles: OPS_ROLES },
+  { place: "money", href: "/admin/billing", label: "Payments", roles: OPS_ROLES },
+  { place: "money", href: "/admin/kpis", label: "KPIs", roles: OPS_ROLES },
+  { place: "settings", href: "/admin/settings", label: "Settings", roles: OPS_ROLES },
   {
-    group: "Messages",
-    href: "/admin/sms",
-    label: "Text messages",
-    roles: ["owner", "admin"],
-  },
-  { group: "Money", href: "/admin/billing", label: "Billing", roles: ["owner", "admin"] },
-  {
-    group: "System",
-    href: "/admin/settings",
-    label: "Settings",
-    roles: ["owner", "admin"],
-  },
-  {
-    group: "System",
-    href: "/admin/android",
-    label: "Android test app",
-    roles: ["owner", "admin", "coach", "content_manager", "support"],
-  },
-  {
-    group: "System",
+    place: "settings",
     href: "/admin/nutrition-lab",
     label: "Calorie test",
-    roles: ["owner", "admin"],
+    roles: OPS_ROLES,
   },
-  { group: "System", href: "/admin/crm", label: "CRM sync", roles: ["owner", "admin"] },
-  {
-    group: "System",
-    href: "/admin/audit",
-    label: "Audit log",
-    roles: ["owner", "admin"],
-  },
+  { place: "settings", href: "/admin/android", label: "Android test app", roles: ALL },
+  { place: "settings", href: "/admin/crm", label: "CRM sync", roles: OPS_ROLES },
+  { place: "settings", href: "/admin/audit", label: "Audit log", roles: OPS_ROLES },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { roles } = await requireStaff(ALL_STAFF);
   const visible = NAV.filter((n) => n.roles.some((r) => roles.includes(r as never)));
-  const groups: { label: string; items: { href: string; label: string }[] }[] = [];
-  for (const n of visible) {
-    const g = groups.find((x) => x.label === n.group);
-    const item = { href: n.href, label: n.label };
-    if (g) g.items.push(item);
-    else groups.push({ label: n.group, items: [item] });
-  }
+  const places = PLACES.map((p) => ({
+    key: p.key,
+    label: p.label,
+    items: visible
+      .filter((n) => n.place === p.key)
+      .map(({ href, label }) => ({ href, label })),
+  })).filter((p) => p.items.length);
   return (
-    <div className="min-h-dvh md:pl-60">
-      <AdminNav groups={groups} />
-      <main id="main" className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 md:py-8">
+    <div className="admin-c min-h-dvh bg-white md:pl-64">
+      <AdminNav places={places} />
+      <main
+        id="main"
+        className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8 md:py-8"
+      >
         {children}
       </main>
     </div>

@@ -6,7 +6,7 @@ export const aInput =
 export function H1({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="font-display text-2xl text-brand">{children}</h1>
+      <h1 className="font-display text-[26px] leading-tight text-brand">{children}</h1>
       {right}
     </div>
   );
@@ -21,17 +21,50 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-card border border-line bg-surface p-4 ${className}`}>
-      {title ? <h2 className="mb-2 text-sm font-bold text-brand">{title}</h2> : null}
+    <section
+      className={`rounded-2xl bg-white p-5 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] ${className}`}
+    >
+      {title ? <h2 className="mb-3 font-display text-base text-brand">{title}</h2> : null}
       {children}
     </section>
   );
 }
-export function Tile({ value, label }: { value: ReactNode; label: string }) {
+/** Bold colour fills for headline numbers (design C). */
+export const TONES = {
+  violet: "bg-[#5B4BD6] text-white",
+  pink: "bg-[#D9578A] text-white",
+  green: "bg-[#2F8A4E] text-white",
+  blue: "bg-[#2E7FC0] text-white",
+  gold: "bg-[#C79A3B] text-white",
+  orange: "bg-[#D9772A] text-white",
+  navy: "bg-brand text-white",
+} as const;
+export type Tone = keyof typeof TONES;
+
+export function Tile({
+  value,
+  label,
+  tone,
+  note,
+}: {
+  value: ReactNode;
+  label: string;
+  tone?: Tone;
+  note?: ReactNode;
+}) {
+  if (tone)
+    return (
+      <div className={`rounded-2xl p-4 ${TONES[tone]}`}>
+        <span className="block text-xs font-semibold opacity-90">{label}</span>
+        <b className="mt-1 block font-display text-3xl tabular-nums">{value}</b>
+        {note ? <span className="mt-1 block text-xs opacity-85">{note}</span> : null}
+      </div>
+    );
   return (
-    <div className="rounded-card border border-line bg-surface p-4">
+    <div className="rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]">
       <b className="block font-display text-3xl tabular-nums text-brand">{value}</b>
       <span className="text-xs text-muted">{label}</span>
+      {note ? <span className="mt-1 block text-xs text-muted">{note}</span> : null}
     </div>
   );
 }

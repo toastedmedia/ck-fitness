@@ -22,7 +22,7 @@ export async function saveCoachSettings(formData: FormData): Promise<void> {
   const { error } = await supabase
     .from("app_settings")
     .upsert({ key: COACH_SETTINGS_KEY, value }, { onConflict: "key" });
-  if (error) back("error=settings");
+  if (error) back("tab=settings&error=settings");
   await audit(
     supabase,
     user.id,
@@ -31,7 +31,7 @@ export async function saveCoachSettings(formData: FormData): Promise<void> {
     value as unknown as Record<string, unknown>,
   );
   revalidatePath("/", "layout");
-  back("saved=settings");
+  back("tab=settings&saved=settings");
 }
 
 export async function saveCoachNote(formData: FormData): Promise<void> {
@@ -52,11 +52,11 @@ export async function saveCoachNote(formData: FormData): Promise<void> {
     active: formData.get("active") !== "off",
     updated_at: new Date().toISOString(),
   };
-  if (!row.title || !row.body) back("error=note");
+  if (!row.title || !row.body) back("tab=learning&error=note");
   const { error } = id
     ? await db.from("coach_knowledge").update(row).eq("id", id)
     : await db.from("coach_knowledge").insert({ ...row, created_by: user.id });
-  if (error) back("error=note");
+  if (error) back("tab=learning&error=note");
   await audit(
     supabase,
     user.id,
@@ -65,7 +65,7 @@ export async function saveCoachNote(formData: FormData): Promise<void> {
     { title: row.title },
   );
   forgetCoachKnowledge();
-  back("saved=note#notes");
+  back("tab=learning&saved=note#notes");
 }
 
 export async function deleteCoachNote(formData: FormData): Promise<void> {
@@ -74,7 +74,7 @@ export async function deleteCoachNote(formData: FormData): Promise<void> {
   await createAdminSupabase().from("coach_knowledge").delete().eq("id", id);
   await audit(supabase, user.id, "coach.note_delete", id);
   forgetCoachKnowledge();
-  back("saved=deleted#notes");
+  back("tab=learning&saved=deleted#notes");
 }
 
 /** Approve: a "knowledge" suggestion becomes an active coaching note. Others are just marked done. */
@@ -88,7 +88,7 @@ export async function decideSuggestion(formData: FormData): Promise<void> {
     .select("kind,title,body")
     .eq("id", id)
     .maybeSingle();
-  if (!s) back("error=suggestion");
+  if (!s) back("tab=learning&error=suggestion");
   if (approve && s!.kind === "knowledge") {
     const title = String(formData.get("title") ?? s!.title)
       .trim()
@@ -119,7 +119,7 @@ export async function decideSuggestion(formData: FormData): Promise<void> {
     approve ? "coach.suggestion_approve" : "coach.suggestion_dismiss",
     id,
   );
-  back(`saved=${approve ? "approved" : "dismissed"}#learn`);
+  back(`tab=learning&saved=${approve ? "approved" : "dismissed"}#learn`);
 }
 
 export async function runLearning(): Promise<void> {
@@ -128,7 +128,16 @@ export async function runLearning(): Promise<void> {
   await audit(supabase, user.id, "coach.learn", "manual", { ...r });
   back(
     r.ok
-      ? `saved=learned&n=${r.added}&r=${r.reviewed}#learn`
-      : `error=learn&why=${encodeURIComponent(r.error ?? "")}#learn`,
+      ? `tab=learning&saved=learned&n=${r.added}&rev=${r.reviewed}#learn`
+      : `tab=learning&error=learn&why=${encodeURIComponent(r.error ?? "")}#learn`,
   );
+}
+
+/** Sorts older Ask Coach questions into topics (about 60 at a time). */
+export async function sortOlderQuestions(): Promise<void> {
+  const { user, supabase } = await requireStaff(["owner", "admin", "coach"]);
+  const { sortBacklog } = await import("@/lib/coach/topics");
+  const r = await sortBacklog(createAdminSupabase(), 60);
+  await audit(supabase, user.id, "coach.sort_topics", "manual", r);
+  back(`saved=sorted&n=${r.sorted}&left=${r.left}`);
 }

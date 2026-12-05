@@ -1,138 +1,304 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { resolveMembership } from "@ck/core";
-import { Panel, Status, Tile, H1, Table, td } from "@/components/admin/ui";
-import { ALL_STAFF, requireStaff } from "@/lib/admin";
+import { DASH_RANGES, dashRange, timeLabel, topicInfo } from "@ck/core";
+import { Panel, TONES, type Tone } from "@/components/admin/ui";
+import { Ring, Spark, TrendChart } from "@/components/admin/TrendChart";
+import { ALL_STAFF, OPS, requireStaff } from "@/lib/admin";
+import { loadAttention, loadDashboard, loadTopicCounts } from "@/lib/dashboard";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Today" };
 
-export default async function AdminDashboard() {
-  const { db, roles } = await requireStaff(ALL_STAFF);
-  const since7 = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [profiles, members, active, risk, starts, completes, help, billing, recent] =
-    await Promise.all([
-      db
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("onboarding_complete", true),
-      db.from("memberships").select("entitlement,status,period_end,cancel_at_period_end"),
-      db
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .gte("last_active_at", since7),
-      db
-        .from("risk_states")
-        .select("*", { count: "exact", head: true })
-        .in("state", ["at_risk_7d", "at_risk_14d"]),
-      db
-        .from("analytics_events")
-        .select("*", { count: "exact", head: true })
-        .eq("event_name", "program_started")
-        .gte("created_at", since7),
-      db
-        .from("analytics_events")
-        .select("*", { count: "exact", head: true })
-        .eq("event_name", "program_completed")
-        .gte("created_at", since7),
-      db
-        .from("support_requests")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "open"),
-      db
-        .from("memberships")
-        .select("user_id,profiles(first_name,last_name)")
-        .eq("status", "past_due"),
-      db
-        .from("support_requests")
-        .select("id,category,message,created_at,profiles(first_name,last_name)")
-        .eq("status", "open")
-        .order("created_at", { ascending: false })
-        .limit(5),
-    ]);
-  const paying = (
-    (members.data ?? []) as {
-      entitlement: string;
-      status: string;
-      period_end: string | null;
-      cancel_at_period_end: boolean;
-    }[]
-  ).filter((m) => resolveMembership(m).entitlement !== "free").length;
-  const total = profiles.count ?? 0;
-  const showMoney = roles.includes("owner") || roles.includes("admin");
+const TILE: Record<string, { tone: Tone; color: string; href: string }> = {
+  signups: { tone: "violet", color: "#5B4BD6", href: "/admin/users" },
+  workouts: { tone: "green", color: "#2F8A4E", href: "/admin/accountability" },
+  questions: { tone: "pink", color: "#D9578A", href: "/admin/coach" },
+  opens: { tone: "blue", color: "#2E7FC0", href: "/admin/emails" },
+};
+
+const hello = (now: Date) => {
+  const h = Number(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Vancouver",
+      hour: "numeric",
+      hour12: false,
+    }).format(now),
+  );
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
+export default async function AdminToday({
+  searchParams,
+}: {
+  searchParams: Promise<{ r?: string }>;
+}) {
+  const sp = await searchParams;
+  const range = dashRange(sp.r);
+  const { db, roles, user } = await requireStaff(ALL_STAFF);
+  const ops = roles.some((r) => OPS.includes(r));
+  const now = new Date();
+  const [d, att, me] = await Promise.all([
+    loadDashboard(db, range, now),
+    loadAttention(db, now),
+    db.from("profiles").select("first_name").eq("user_id", user.id).maybeSingle(),
+  ]);
+  const topics = await loadTopicCounts(db, d.window.start, d.window.end);
+  const R = DASH_RANGES.find((x) => x.key === range)!;
+  const first = (me.data as { first_name?: string } | null)?.first_name;
+  const dateLine = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Vancouver",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(now);
+  const metrics = ops ? d.metrics : d.metrics.filter((m) => m.key !== "opens");
+
+  const needs = [
+    att.help && {
+      n: att.help,
+      text: `${att.help} open help request${att.help > 1 ? "s" : ""}`,
+      sub: "Members waiting for a reply",
+      href: "/admin/support",
+      tone: "pink",
+    },
+    att.risk && {
+      n: att.risk,
+      text: `${att.risk} member${att.risk > 1 ? "s" : ""} to call`,
+      sub: "Quiet for 7 days or more",
+      href: "/admin/accountability",
+      tone: "orange",
+    },
+    att.unhelpful && {
+      n: att.unhelpful,
+      text: `${att.unhelpful} Coach answer${att.unhelpful > 1 ? "s" : ""} marked unhelpful`,
+      sub: "This week · add a coaching note",
+      href: "/admin/coach?tab=bad",
+      tone: "violet",
+    },
+    att.bookings.length && {
+      n: att.bookings.length,
+      text: `${att.bookings.length} consultation${att.bookings.length > 1 ? "s" : ""} today`,
+      sub: att.bookings
+        .map((b) => `${timeLabel(b.starts_at)} ${b.first_name}`)
+        .join(" · "),
+      href: "/admin/calendar",
+      tone: "blue",
+    },
+    ops &&
+      att.pastDue && {
+        n: att.pastDue,
+        text: `${att.pastDue} card payment${att.pastDue > 1 ? "s" : ""} failed`,
+        sub: "Membership at risk",
+        href: "/admin/billing",
+        tone: "gold",
+      },
+    ops &&
+      att.bounced && {
+        n: att.bounced,
+        text: `${att.bounced} email${att.bounced > 1 ? "s" : ""} bounced`,
+        sub: "This week · check the addresses",
+        href: "/admin/emails?tab=blasts",
+        tone: "navy",
+      },
+  ].filter(Boolean) as {
+    n: number;
+    text: string;
+    sub: string;
+    href: string;
+    tone: Tone;
+  }[];
+
+  const fmax = Math.max(1, ...d.funnel.map((f) => f.value));
+  const tmax = Math.max(1, ...topics.map((t) => t.n));
 
   return (
     <>
-      <H1>Dashboard</H1>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile value={Math.max(total - paying, 0)} label="Free members" />
-        <Tile value={paying} label="Active members" />
-        <Tile value={active.count ?? 0} label="Active in 7 days" />
-        <Tile value={risk.count ?? 0} label="At risk (7+ days quiet)" />
-        <Tile value={starts.count ?? 0} label="Training starts (7 days)" />
-        <Tile value={completes.count ?? 0} label="Training completions (7 days)" />
-        <Tile value={help.count ?? 0} label="Open help requests" />
-        {showMoney ? (
-          <Tile
-            value={`$${(paying * 29.99).toFixed(0)}`}
-            label="Estimated monthly revenue"
-          />
-        ) : null}
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+            {dateLine}
+          </p>
+          <h1 className="font-display text-[28px] leading-tight text-brand">
+            {hello(now)}
+            {first ? `, ${first}` : ""}
+          </h1>
+          <p className="text-sm text-muted">
+            What happened{" "}
+            {range === "today" ? "today" : `in the last ${R.label.toLowerCase()}`},
+            compared with {R.prev}.
+          </p>
+        </div>
+        <nav aria-label="Time range" className="ml-auto flex rounded-full bg-page p-1">
+          {DASH_RANGES.map((r) => (
+            <Link
+              key={r.key}
+              href={r.key === "7d" ? "/admin" : `/admin?r=${r.key}`}
+              aria-current={r.key === range ? "page" : undefined}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${r.key === range ? "bg-accent text-on-accent shadow-sm" : "text-muted hover:text-brand"}`}
+            >
+              {r.label}
+            </Link>
+          ))}
+        </nav>
       </div>
-      <Panel title="Needs attention">
-        <Table head={["Who", "What", ""]}>
-          {(
-            (billing.data ?? []) as unknown as {
-              user_id: string;
-              profiles: { first_name: string; last_name: string } | null;
-            }[]
-          ).map((b) => (
-            <tr key={b.user_id}>
-              <td className={td}>
-                {b.profiles?.first_name} {b.profiles?.last_name}
-              </td>
-              <td className={td}>
-                <Status tone="warn">Billing problem</Status>
-              </td>
-              <td className={td}>
-                <Link
-                  className="font-bold text-brand underline"
-                  href={`/admin/users/${b.user_id}`}
-                >
-                  Open
-                </Link>
-              </td>
-            </tr>
-          ))}
-          {(
-            (recent.data ?? []) as unknown as {
-              id: string;
-              category: string;
-              message: string;
-              profiles: { first_name: string; last_name: string } | null;
-            }[]
-          ).map((r) => (
-            <tr key={r.id}>
-              <td className={td}>
-                {r.profiles?.first_name} {r.profiles?.last_name}
-              </td>
-              <td className={td}>
-                <Status tone="bad">
-                  {r.category === "coaching" ? "Coaching interest" : "Asked for help"}
-                </Status>{" "}
-                <span className="text-muted">{r.message.slice(0, 60)}</span>
-              </td>
-              <td className={td}>
-                <Link className="font-bold text-brand underline" href="/admin/support">
-                  Open
-                </Link>
-              </td>
-            </tr>
-          ))}
-        </Table>
-        {(billing.data ?? []).length + (recent.data ?? []).length === 0 ? (
-          <p className="py-3 text-sm text-muted">Nothing needs attention right now.</p>
-        ) : null}
-      </Panel>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {metrics.map((m) => (
+          <Link
+            key={m.key}
+            href={TILE[m.key].href}
+            className={`rounded-2xl p-4 ${TONES[TILE[m.key].tone]} hover:opacity-95`}
+          >
+            <span className="block text-xs font-semibold opacity-90">{m.label}</span>
+            <b className="mt-1 block font-display text-3xl tabular-nums">
+              {m.total.toLocaleString("en-CA")}
+            </b>
+            <span className="block text-xs font-semibold opacity-85">
+              {m.change == null
+                ? `Nothing to compare with ${R.prev}`
+                : `${m.change >= 0 ? "▲" : "▼"} ${Math.abs(m.change)}% vs ${R.prev}`}
+            </span>
+            <Spark values={m.series} />
+          </Link>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+        <Panel title="Trends">
+          <TrendChart
+            labels={d.labels}
+            unit={d.window.unit}
+            initial={["signups", "workouts"]}
+            series={metrics.map((m) => ({
+              key: m.key,
+              label: m.label,
+              color: TILE[m.key].color,
+              values: m.series,
+            }))}
+          />
+          <p className="mt-2 text-xs text-muted">
+            Move over the chart to read each {d.window.unit}. Tap a name to add or hide
+            its line.
+          </p>
+        </Panel>
+        <Panel title="Member health">
+          <div className="grid grid-cols-2 gap-4">
+            {d.rings.map((r) => (
+              <div key={r.label} className="flex items-center gap-3">
+                <Ring value={r.value} color={r.color} />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold leading-snug text-brand">
+                    {r.label}
+                  </p>
+                  <p className="text-xs tabular-nums text-muted">{r.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            Out of {d.memberCount} members who finished setup (staff left out).
+            Notifications counts iPhone app users.
+          </p>
+        </Panel>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel title="Needs you">
+          {needs.length === 0 ? (
+            <p className="py-3 text-sm text-muted">Nothing needs you right now.</p>
+          ) : (
+            <ul className="flex flex-col">
+              {needs.map((x) => (
+                <li key={x.text} className="border-t border-line first:border-t-0">
+                  <Link
+                    href={x.href}
+                    className="flex items-center gap-3 py-2.5 hover:opacity-80"
+                  >
+                    <span
+                      className={`grid size-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${TONES[x.tone]}`}
+                    >
+                      {x.n}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-brand">{x.text}</span>
+                      <span className="block truncate text-xs text-muted">{x.sub}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-muted">
+                      ›
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title="From lead to member">
+          <div className="flex flex-col gap-2.5">
+            {d.funnel.map((f, i) => (
+              <div
+                key={f.label}
+                className="grid grid-cols-[minmax(0,8.5rem)_1fr_3rem] items-center gap-2 text-sm"
+              >
+                <span className="truncate">{f.label}</span>
+                <span className="h-6 overflow-hidden rounded-lg bg-page">
+                  <span
+                    className="block h-full rounded-lg"
+                    style={{
+                      width: `${Math.max(3, (f.value / fmax) * 100)}%`,
+                      background: ["#7A8199", "#5B4BD6", "#D9772A", "#2F8A4E", "#C79A3B"][
+                        i
+                      ],
+                    }}
+                  />
+                </span>
+                <b className="text-right tabular-nums">{f.value}</b>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            People who arrived{" "}
+            {range === "today" ? "today" : `in the last ${R.label.toLowerCase()}`}. A big
+            drop between two bars is where people get stuck.
+          </p>
+        </Panel>
+        <Panel title="What members ask Coach">
+          {topics.length === 0 ? (
+            <p className="py-3 text-sm text-muted">
+              No sorted questions in this time yet.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {topics.slice(0, 6).map((t) => {
+                const info = topicInfo(t.topic);
+                return (
+                  <Link
+                    key={t.topic}
+                    href={`/admin/coach?topic=${t.topic}&r=${range}`}
+                    className="grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-2 text-sm hover:opacity-80"
+                  >
+                    <span className="truncate">{info.label}</span>
+                    <span className="h-3 overflow-hidden rounded-full bg-page">
+                      <span
+                        className="block h-full rounded-full"
+                        style={{
+                          width: `${(t.n / tmax) * 100}%`,
+                          background: info.color,
+                        }}
+                      />
+                    </span>
+                    <b className="text-right tabular-nums">{t.n}</b>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          <Link
+            href={`/admin/coach?r=${range}`}
+            className="mt-3 inline-block text-xs font-bold text-brand underline"
+          >
+            See every question
+          </Link>
+        </Panel>
+      </div>
     </>
   );
 }

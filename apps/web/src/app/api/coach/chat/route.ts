@@ -1,3 +1,4 @@
+import { sortSavedQuestion } from "@/lib/coach/topics";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   cleanQuestion,
@@ -94,15 +95,20 @@ export async function POST(request: NextRequest) {
     if (error) return json(500, "Could not start a chat. Please try again.");
     conversationId = data.id as string;
   }
-  await db.from("coach_messages").insert({
-    conversation_id: conversationId,
-    user_id: uid,
-    role: "user",
-    content: images.length
-      ? `${question}\n[Shared ${images.length} photo${images.length > 1 ? "s" : ""}]`
-      : question,
-    page,
-  });
+  const { data: asked } = await db
+    .from("coach_messages")
+    .insert({
+      conversation_id: conversationId,
+      user_id: uid,
+      role: "user",
+      content: images.length
+        ? `${question}\n[Shared ${images.length} photo${images.length > 1 ? "s" : ""}]`
+        : question,
+      page,
+    })
+    .select("id")
+    .single();
+  const askedId = (asked as { id: string } | null)?.id ?? null;
   await track(uid, "ask_coach_question", { page, photos: images.length });
 
   const encoder = new TextEncoder();
@@ -148,6 +154,9 @@ export async function POST(request: NextRequest) {
               .update({ updated_at: new Date().toISOString() })
               .eq("id", convoId);
             send({ t: "done", id: saved?.id ?? null, conversationId: convoId });
+            // Sort the question into a topic for Admin -> Ask Coach (after she has her answer).
+            if (askedId)
+              await sortSavedQuestion(db, askedId, question, ev.text).catch(() => false);
           } else send(ev);
         }
       } catch (e) {
