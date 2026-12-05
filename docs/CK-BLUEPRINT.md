@@ -121,11 +121,12 @@ Avatar menu -> **Help and how-to** (or Profile -> How-to guides): 16 topics with
 ## Part 2: for staff (Admin)
 
 Sign in at app.chardikalafitness.com, then open `/admin`. What you see depends on your role (owner, admin, coach, support,
-content manager).
+content manager). The menu has 7 places: **Today, People, Ask Coach, Content, Messages, Money, Settings**; the place you are
+in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) and type a name, email, training or page.
 
 ### Daily routine (10 minutes)
 
-1. **Dashboard:** help requests and anything flagged.
+1. **Today:** pick Today / 7 days / 30 days / Quarter; work through **Needs you** (each line opens the right page).
 2. **Accountability:** who asked for help; **Call today** (call, then **Save call**: Talked / Left voicemail / No answer /
    Wrong number + note; people reached rest 7 days); missed workouts and the reason -> **Send message** (a friendly
    suggestion is prefilled; edit before sending).
@@ -210,7 +211,9 @@ button to any app page or training.
 - **Daily limit** per member (staff unlimited).
 - **Coaching notes** teach CK's way: studio address and hours, how to book, what to say about membership, how Chanveer starts
   postpartum clients, WhatsApp. Short and factual; Coach follows them over general advice.
-- **What Coach has learned:** every Monday suggestions from the week's chats -> edit -> Approve or Dismiss.
+- **Questions** (first tab): what members ask, sorted into topics. Tap a topic to filter; check **Marked unhelpful**,
+  **Coach wasn't sure** and **Safety**; open a theme to read examples, then **Teach Coach the answer** to add a coaching note.
+- **What Coach has learned** (Coach learning tab): every Monday suggestions from the week's chats -> edit -> Approve or Dismiss.
 - **Unhelpful answers** and **Recent chats** (opening is logged); tiles for questions, people, helpful %, cost.
 - It never sells or quotes prices, never gives access, books or messages staff; it suggests the free consultation when it
   helps (bookings land in Calendar).
