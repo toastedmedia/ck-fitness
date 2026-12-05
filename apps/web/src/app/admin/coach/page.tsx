@@ -1,18 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ABtn,
-  Flash,
-  H1,
-  Panel,
-  Status,
-  Table,
-  Tile,
-  aInput,
-  td,
-  tabCls,
-} from "@/components/admin/ui";
-import { COACH_TOPICS, dashRange } from "@ck/core";
+import { ABtn, Flash, H1, Panel, Status, aInput, tabCls } from "@/components/admin/ui";
+import { LineIcon, STAT_ICONS, StatCard } from "@/components/admin/StatCard";
+import { COACH_TOPICS, dashRange, topicInfo } from "@ck/core";
 import { OPS, requireStaff } from "@/lib/admin";
 import { QFILTERS, Questions } from "./Questions";
 import { loadCoachSettings } from "@/lib/coach/access";
@@ -29,6 +19,31 @@ export const metadata: Metadata = { title: "Ask Coach" };
 export const maxDuration = 300;
 
 const lab = "text-xs font-bold text-brand";
+const PALETTE = ["#5B4BD6", "#2E7FC0", "#D9578A", "#2F8A4E", "#C79A3B", "#D9772A"];
+/** The same colour every time for the same word (note topics, member avatars). */
+const colorOf = (s: string) => {
+  let h = 0;
+  for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+};
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("") || "?";
+const ICON = {
+  thumbUp:
+    "M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 3l-1 3h6a2 2 0 012 2.3l-1.2 6A2 2 0 0116.8 20H7",
+  thumbDown:
+    "M7 13V4H4v9zM7 13l4 7c1.5 0 2.5-1 2-3l-1-3h6a2 2 0 002-2.3l-1.2-6A2 2 0 0016.8 4H7",
+  book: "M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 7h7",
+  spark:
+    "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18",
+  shield: "M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z",
+  chat: "M4 5h16v11H8l-4 4z",
+};
 const vanTime = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Vancouver",
   month: "short",
@@ -147,6 +162,27 @@ export default async function AdminCoachPage({
     ]),
   );
 
+  // The topic of each recent chat (from the member's latest question in it).
+  const { data: topicRows } =
+    tab === "chats" && convoList.length
+      ? await db
+          .from("coach_messages")
+          .select("conversation_id,topic,created_at")
+          .in(
+            "conversation_id",
+            convoList.map((c) => c.id),
+          )
+          .eq("role", "user")
+          .order("created_at", { ascending: false })
+          .limit(500)
+      : { data: [] };
+  const topicOf = new Map<string, string | null>();
+  for (const t of (topicRows ?? []) as {
+    conversation_id: string;
+    topic: string | null;
+  }[])
+    if (!topicOf.has(t.conversation_id)) topicOf.set(t.conversation_id, t.topic);
+
   // The question that led to each unhelpful answer.
   const bad = (unhelpful.data ?? []) as {
     id: string;
@@ -215,141 +251,238 @@ export default async function AdminCoachPage({
 
       {tab === "settings" ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile value={q24.count ?? 0} label="Questions, last 24 h" />
-            <Tile value={q7.count ?? 0} label="Questions, last 7 days" />
-            <Tile value={people} label="Members who asked (30 days)" />
-            <Tile
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              icon={ICON.chat}
+              color="#5B4BD6"
+              label="Questions, last 24 h"
+              value={q24.count ?? 0}
+            />
+            <StatCard
+              icon={STAT_ICONS.clock}
+              color="#2E7FC0"
+              label="Questions, last 7 days"
+              value={q7.count ?? 0}
+            />
+            <StatCard
+              icon={STAT_ICONS.users}
+              color="#D9578A"
+              label="Members who asked"
+              value={people}
+              note={<span className="text-muted">last 30 days</span>}
+            />
+            <StatCard
+              icon={ICON.thumbUp}
+              color="#2F8A4E"
+              label="Helpful"
               value={up + down ? `${Math.round((up / (up + down)) * 100)}%` : "–"}
-              label={`Helpful (${up} up, ${down} down)`}
+              note={
+                <span className="text-muted">
+                  {up} up, {down} down
+                </span>
+              }
             />
           </div>
 
           {ops ? (
-            <Panel title="Who can use it">
-              <form action={saveCoachSettings} className="flex flex-col gap-3">
-                <fieldset className="flex flex-col gap-2">
-                  <legend className={lab}>Ask Coach is live for</legend>
-                  {(
-                    [
+            <form action={saveCoachSettings} className="grid gap-4">
+              <Panel title="Who can use it">
+                <fieldset>
+                  <legend className="mb-3 text-sm text-muted">
+                    Ask Coach is live for:
+                  </legend>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {(
                       [
-                        "staff",
-                        "Staff only (testing)",
-                        "Owners, admins and coaches, on the website and in the iPhone app. Members see nothing.",
-                      ],
-                      [
-                        "selected",
-                        "Staff and the people listed below",
-                        "Only the members whose emails you add, whatever their plan. Everyone else sees nothing.",
-                      ],
-                      [
-                        "members",
-                        "Every CK Member (live)",
-                        'All members with CK Membership, plus the people listed below. Free accounts see the bar with a lock and an "Ask about member access" button.',
-                      ],
-                    ] as const
-                  ).map(([value, title, help]) => (
-                    <label
-                      key={value}
-                      className={`flex items-start gap-2 rounded-xl border-2 p-3 text-sm ${settings.audience === value ? "border-brand" : "border-line"}`}
-                    >
-                      <input
-                        type="radio"
-                        name="audience"
-                        value={value}
-                        defaultChecked={settings.audience === value}
-                        className="mt-1"
-                      />
-                      <span>
-                        <b>{title}</b>
+                        [
+                          "staff",
+                          "Staff only (testing)",
+                          "Owners, admins and coaches, on the website and in the iPhone app. Members see nothing.",
+                          "#C79A3B",
+                          ICON.shield,
+                        ],
+                        [
+                          "selected",
+                          "Staff and the people listed below",
+                          "Only the members whose emails you add, whatever their plan. Everyone else sees nothing.",
+                          "#2E7FC0",
+                          STAT_ICONS.user,
+                        ],
+                        [
+                          "members",
+                          "Every CK Member (live)",
+                          'All members with CK Membership, plus the people listed below. Free accounts see the bar with a lock and an "Ask about member access" button.',
+                          "#2F8A4E",
+                          STAT_ICONS.users,
+                        ],
+                      ] as const
+                    ).map(([value, title, help, color, icon]) => (
+                      <label
+                        key={value}
+                        className="relative flex cursor-pointer flex-col gap-2 rounded-2xl bg-white p-4 ring-1 ring-[#dfe3ec] has-[:checked]:ring-2 has-[:checked]:ring-brand"
+                      >
+                        <span className="flex items-center gap-3">
+                          <span
+                            className="grid size-10 shrink-0 place-items-center rounded-xl text-white"
+                            style={{ background: color }}
+                            aria-hidden="true"
+                          >
+                            <LineIcon d={icon} />
+                          </span>
+                          <input
+                            type="radio"
+                            name="audience"
+                            value={value}
+                            defaultChecked={settings.audience === value}
+                            className="ml-auto size-4 accent-[#141B36]"
+                          />
+                        </span>
+                        <b className="text-sm text-brand">{title}</b>
                         {settings.audience === value ? (
-                          <Status tone={value === "members" ? "ok" : "warn"}>Now</Status>
+                          <span>
+                            <Status tone={value === "members" ? "ok" : "warn"}>
+                              Now
+                            </Status>
+                          </span>
                         ) : null}
-                        <span className="block text-xs text-muted">{help}</span>
-                      </span>
-                    </label>
-                  ))}
+                        <span className="text-xs text-muted">{help}</span>
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
-                <label className={lab}>
-                  Members who may use it before it is live for everyone (one email per
-                  line)
-                  <textarea
-                    name="testers"
-                    rows={4}
-                    defaultValue={settings.testers.join("\n")}
-                    placeholder="name@example.com"
-                    className={`${aInput} mt-1 py-2`}
-                  />
-                </label>
-                <label className={lab}>
-                  Questions per member per 24 hours
-                  <input
-                    name="dailyLimit"
-                    type="number"
-                    min={1}
-                    max={200}
-                    defaultValue={settings.dailyLimit}
-                    className={`${aInput} mt-1 max-w-32`}
-                  />
-                </label>
-                <p className="text-xs text-muted">
-                  Model {coachModel()} at {coachEffort()} effort. Cost in the last 30
-                  days: about US$
-                  {cost.toFixed(2)} (from the Claude API credits).
-                </p>
-                <div>
-                  <ABtn variant="primary">Save</ABtn>
-                </div>
-              </form>
+              </Panel>
+              <div className="grid gap-4 lg:grid-cols-3">
+                <Panel title="Early testers" className="lg:col-span-2">
+                  <label className={lab}>
+                    Members who may use it before it is live for everyone (one email per
+                    line)
+                    <textarea
+                      name="testers"
+                      rows={5}
+                      defaultValue={settings.testers.join("\n")}
+                      placeholder="name@example.com"
+                      className={`${aInput} mt-1 py-2`}
+                    />
+                  </label>
+                  <p className="mt-2 text-xs text-muted">
+                    {settings.testers.length} on the list now.
+                  </p>
+                </Panel>
+                <Panel title="Limits and cost">
+                  <label className={lab}>
+                    Questions per member per 24 hours
+                    <input
+                      name="dailyLimit"
+                      type="number"
+                      min={1}
+                      max={200}
+                      defaultValue={settings.dailyLimit}
+                      className={`${aInput} mt-1 max-w-32`}
+                    />
+                  </label>
+                  <dl className="mt-3 grid gap-2">
+                    {[
+                      ["Model", `${coachModel()} (${coachEffort()} effort)`],
+                      ["Cost, last 30 days", `about US$${cost.toFixed(2)}`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="rounded-xl bg-[#f7f8fb] px-3 py-2">
+                        <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                          {k}
+                        </dt>
+                        <dd className="text-sm font-semibold text-brand">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-2 text-xs text-muted">
+                    Paid from the Claude API credits.
+                  </p>
+                </Panel>
+              </div>
+              <div>
+                <ABtn variant="primary">Save</ABtn>
+              </div>
+            </form>
+          ) : (
+            <Panel title="Who can use it">
+              <p className="text-sm">
+                Live for:{" "}
+                <b className="text-brand">
+                  {settings.audience === "members"
+                    ? "Every CK Member"
+                    : settings.audience === "selected"
+                      ? "Staff and the people listed"
+                      : "Staff only"}
+                </b>
+                . Owners and admins change this.
+              </p>
             </Panel>
-          ) : null}
+          )}
         </>
       ) : null}
 
       {tab === "learning" ? (
         <>
-          <Panel title="What Coach has learned (waiting for you)" className="scroll-mt-4">
+          <Panel className="scroll-mt-4">
             <div id="learn" />
-            <p className="mb-3 text-xs text-muted">
-              Every Monday Coach reviews the past week&apos;s chats, especially answers
-              members marked not helpful, and suggests coaching notes, content ideas and
-              patterns. Nothing changes for members until you approve a note. You can edit
-              it before approving.
-            </p>
-            {ops ? (
-              <form action={runLearning} className="mb-3">
-                <ABtn>Review the last 14 days now</ABtn>
-              </form>
-            ) : null}
-            {(suggestions.data ?? []).length ? (
-              <ul className="flex flex-col gap-3">
-                {(
-                  (suggestions.data ?? []) as {
-                    id: string;
-                    kind: string;
-                    title: string;
-                    body: string;
-                    reason: string;
-                  }[]
-                ).map((s) => (
-                  <li key={s.id} className="rounded-xl border border-line p-3">
+            <div className="flex flex-wrap items-start gap-4">
+              <span
+                className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#5B4BD6] text-white"
+                aria-hidden="true"
+              >
+                <LineIcon d={ICON.spark} className="size-6" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-base text-brand">
+                  What Coach has learned (waiting for you)
+                </h2>
+                <p className="text-xs text-muted">
+                  Every Monday Coach reviews the past week&apos;s chats, especially
+                  answers members marked not helpful, and suggests coaching notes, content
+                  ideas and patterns. Nothing changes for members until you approve a
+                  note. You can edit it before approving.
+                </p>
+              </div>
+              <span className="rounded-full bg-[#efedfb] px-3 py-1 text-xs font-bold text-[#5B4BD6]">
+                {(suggestions.data ?? []).length} waiting
+              </span>
+              {ops ? (
+                <form action={runLearning}>
+                  <ABtn>Review the last 14 days now</ABtn>
+                </form>
+              ) : null}
+            </div>
+          </Panel>
+          {(suggestions.data ?? []).length ? (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {(
+                (suggestions.data ?? []) as {
+                  id: string;
+                  kind: string;
+                  title: string;
+                  body: string;
+                  reason: string;
+                }[]
+              ).map((s) => {
+                const kind =
+                  s.kind === "knowledge"
+                    ? { label: "Coaching note", color: "#2F8A4E" }
+                    : s.kind === "content_idea"
+                      ? { label: "Content idea", color: "#C79A3B" }
+                      : { label: "Insight", color: "#2E7FC0" };
+                return (
+                  <li
+                    key={s.id}
+                    className="rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+                    style={{ borderTop: `4px solid ${kind.color}` }}
+                  >
                     <form action={decideSuggestion} className="flex flex-col gap-2">
                       <input type="hidden" name="id" value={s.id} />
-                      <Status
-                        tone={
-                          s.kind === "knowledge"
-                            ? "ok"
-                            : s.kind === "content_idea"
-                              ? "warn"
-                              : "mute"
-                        }
+                      <span
+                        className="self-start rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white"
+                        style={{ background: kind.color }}
                       >
-                        {s.kind === "knowledge"
-                          ? "Coaching note"
-                          : s.kind === "content_idea"
-                            ? "Content idea"
-                            : "Insight"}
-                      </Status>
+                        {kind.label}
+                      </span>
                       {s.kind === "knowledge" ? (
                         <>
                           <input
@@ -368,12 +501,14 @@ export default async function AdminCoachPage({
                         </>
                       ) : (
                         <>
-                          <b className="text-sm">{s.title}</b>
+                          <b className="text-sm text-brand">{s.title}</b>
                           <p className="text-sm">{s.body}</p>
                         </>
                       )}
-                      <p className="text-xs text-muted">Why: {s.reason}</p>
-                      <div className="flex gap-2">
+                      <p className="rounded-xl bg-[#f7f8fb] px-3 py-2 text-xs text-muted">
+                        <b className="text-brand">Why:</b> {s.reason}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
                         <ABtn variant="primary" name="decision" value="approve">
                           {s.kind === "knowledge" ? "Approve and teach Coach" : "Got it"}
                         </ABtn>
@@ -383,177 +518,246 @@ export default async function AdminCoachPage({
                       </div>
                     </form>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted">Nothing waiting.</p>
-            )}
-          </Panel>
-
-          <Panel title="Coaching notes (what Coach always follows)">
-            <div id="notes" />
-            <p className="mb-3 text-xs text-muted">
-              Teach Coach CK&apos;s way: studio hours and location, how to book, what to
-              say about membership, how Chanveer wants postpartum clients to start,
-              favourite swaps, anything members ask often. Coach also knows every training
-              and lesson automatically.
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="rounded-2xl bg-white p-4 text-sm text-muted ring-1 ring-[#eef0f5]">
+              Nothing waiting.
             </p>
-            <form
-              action={saveCoachNote}
-              className="mb-4 flex flex-col gap-2 rounded-xl border border-line p-3"
-            >
-              <b className="text-sm text-brand">Add a note</b>
-              <input
-                name="title"
-                required
-                maxLength={120}
-                defaultValue={sp.note ?? ""}
-                placeholder="Title, e.g. Studio address and hours"
-                className={aInput}
-              />
-              <input
-                name="category"
-                maxLength={40}
-                defaultValue={sp.cat ?? ""}
-                placeholder="Topic, e.g. studio, nutrition, postpartum"
-                className={aInput}
-              />
-              <textarea
-                name="body"
-                required
-                maxLength={4000}
-                rows={4}
-                placeholder="What Coach should know or do"
-                className={`${aInput} py-2`}
-              />
-              <div>
-                <ABtn variant="primary">Add note</ABtn>
-              </div>
-            </form>
-            {(
-              (notes.data ?? []) as {
-                id: string;
-                title: string;
-                body: string;
-                category: string;
-                active: boolean;
-                source: string;
-              }[]
-            ).map((n) => (
-              <details key={n.id} className="border-b border-line py-2">
-                <summary className="cursor-pointer text-sm">
-                  <b>{n.title}</b>{" "}
-                  <span className="text-xs text-muted">{n.category}</span>{" "}
-                  {!n.active ? <Status tone="mute">Off</Status> : null}
-                  {n.source === "suggestion" ? <Status tone="ok">Learned</Status> : null}
-                </summary>
-                <form action={saveCoachNote} className="mt-2 flex flex-col gap-2">
-                  <input type="hidden" name="id" value={n.id} />
-                  <input
-                    name="title"
-                    defaultValue={n.title}
-                    maxLength={120}
-                    className={aInput}
-                    aria-label="Title"
-                  />
-                  <input
-                    name="category"
-                    defaultValue={n.category}
-                    maxLength={40}
-                    className={aInput}
-                    aria-label="Topic"
-                  />
-                  <textarea
-                    name="body"
-                    defaultValue={n.body}
-                    rows={5}
-                    maxLength={4000}
-                    className={`${aInput} py-2`}
-                    aria-label="Note"
-                  />
-                  <label className="flex items-center gap-2 text-sm">
-                    <select
-                      name="active"
-                      defaultValue={n.active ? "on" : "off"}
-                      className={`${aInput} max-w-40`}
+          )}
+
+          <div id="notes" />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Panel title="Add a coaching note" className="self-start">
+              <p className="mb-3 text-xs text-muted">
+                Teach Coach CK&apos;s way: studio hours and location, how to book, what to
+                say about membership, how Chanveer wants postpartum clients to start,
+                favourite swaps, anything members ask often. Coach also knows every
+                training and lesson automatically.
+              </p>
+              <form action={saveCoachNote} className="flex flex-col gap-2">
+                <input
+                  name="title"
+                  required
+                  maxLength={120}
+                  defaultValue={sp.note ?? ""}
+                  placeholder="Title, e.g. Studio address and hours"
+                  className={aInput}
+                />
+                <input
+                  name="category"
+                  maxLength={40}
+                  defaultValue={sp.cat ?? ""}
+                  placeholder="Topic, e.g. studio, nutrition, postpartum"
+                  className={aInput}
+                />
+                <textarea
+                  name="body"
+                  required
+                  maxLength={4000}
+                  rows={5}
+                  placeholder="What Coach should know or do"
+                  className={`${aInput} py-2`}
+                />
+                <div>
+                  <ABtn variant="primary">Add note</ABtn>
+                </div>
+              </form>
+            </Panel>
+            <section className="lg:col-span-2">
+              <h2 className="mb-3 flex items-center gap-2 font-display text-base text-brand">
+                <LineIcon d={ICON.book} className="size-5" /> Coaching notes (what Coach
+                always follows)
+                <span className="rounded-full bg-page px-2 py-0.5 text-xs font-bold text-muted">
+                  {(notes.data ?? []).length}
+                </span>
+              </h2>
+              {(notes.data ?? []).length ? (
+                <ul className="grid gap-3 md:grid-cols-2">
+                  {(
+                    (notes.data ?? []) as {
+                      id: string;
+                      title: string;
+                      body: string;
+                      category: string;
+                      active: boolean;
+                      source: string;
+                    }[]
+                  ).map((n) => (
+                    <li
+                      key={n.id}
+                      className={`rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] ${n.active ? "" : "opacity-70"}`}
                     >
-                      <option value="on">On</option>
-                      <option value="off">Off</option>
-                    </select>
-                  </label>
-                  <div className="flex gap-2">
-                    <ABtn variant="primary">Save</ABtn>
-                  </div>
-                </form>
-                <form action={deleteCoachNote} className="mt-2">
-                  <input type="hidden" name="id" value={n.id} />
-                  <ABtn>Delete</ABtn>
-                </form>
-              </details>
-            ))}
-          </Panel>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white"
+                          style={{ background: colorOf(n.category || "general") }}
+                        >
+                          {n.category || "general"}
+                        </span>
+                        {!n.active ? <Status tone="mute">Off</Status> : null}
+                        {n.source === "suggestion" ? (
+                          <Status tone="ok">Learned</Status>
+                        ) : null}
+                      </div>
+                      <b className="mt-2 block text-sm text-brand">{n.title}</b>
+                      <p className="mt-1 line-clamp-3 text-xs text-muted">{n.body}</p>
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-xs font-bold text-brand underline">
+                          Edit
+                        </summary>
+                        <form action={saveCoachNote} className="mt-2 flex flex-col gap-2">
+                          <input type="hidden" name="id" value={n.id} />
+                          <input
+                            name="title"
+                            defaultValue={n.title}
+                            maxLength={120}
+                            className={aInput}
+                            aria-label="Title"
+                          />
+                          <input
+                            name="category"
+                            defaultValue={n.category}
+                            maxLength={40}
+                            className={aInput}
+                            aria-label="Topic"
+                          />
+                          <textarea
+                            name="body"
+                            defaultValue={n.body}
+                            rows={5}
+                            maxLength={4000}
+                            className={`${aInput} py-2`}
+                            aria-label="Note"
+                          />
+                          <select
+                            name="active"
+                            defaultValue={n.active ? "on" : "off"}
+                            className={`${aInput} max-w-40`}
+                            aria-label="On or off"
+                          >
+                            <option value="on">On</option>
+                            <option value="off">Off</option>
+                          </select>
+                          <div className="flex gap-2">
+                            <ABtn variant="primary">Save</ABtn>
+                          </div>
+                        </form>
+                        <form action={deleteCoachNote} className="mt-2">
+                          <input type="hidden" name="id" value={n.id} />
+                          <ABtn variant="danger">Delete</ABtn>
+                        </form>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-2xl bg-white p-4 text-sm text-muted ring-1 ring-[#eef0f5]">
+                  No notes yet. Add the first one on the left.
+                </p>
+              )}
+            </section>
+          </div>
         </>
       ) : null}
 
       {tab === "chats" ? (
-        <>
-          <Panel title="Answers marked not helpful">
-            {bad.length ? (
-              <Table head={["When", "Answer", "Her note", ""]}>
-                {bad.map((b) => (
-                  <tr key={b.id}>
-                    <td className={td}>{vanTime.format(new Date(b.feedback_at))}</td>
-                    <td className={`${td} max-w-md text-xs`}>
-                      {b.content.slice(0, 240)}
-                      {b.content.length > 240 ? "…" : ""}
-                    </td>
-                    <td className={`${td} text-xs`}>{b.feedback_note ?? ""}</td>
-                    <td className={td}>
-                      <Link
-                        href={`/admin/coach/${b.conversation_id}`}
-                        className="font-bold text-brand underline"
-                      >
-                        Open
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </Table>
-            ) : (
-              <p className="text-sm text-muted">None yet.</p>
-            )}
-          </Panel>
-
-          <Panel title="Recent chats">
+        <div className="grid gap-4 lg:grid-cols-5">
+          <Panel title="Recent chats" className="lg:col-span-3">
             {convoList.length ? (
-              <Table head={["Member", "Chat", "Last message"]}>
-                {convoList.map((c) => (
-                  <tr key={c.id}>
-                    <td className={td}>
-                      <Link
-                        href={`/admin/users/${c.user_id}`}
-                        className="text-brand underline"
+              <ul className="grid gap-2">
+                {convoList.map((c) => {
+                  const name = nameOf.get(c.user_id) ?? "Member";
+                  const tp = topicOf.get(c.id);
+                  const info = tp ? topicInfo(tp) : null;
+                  return (
+                    <li
+                      key={c.id}
+                      className="flex items-center gap-3 rounded-xl bg-[#f7f8fb] px-3 py-2.5"
+                    >
+                      <span
+                        className="grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold text-white"
+                        style={{ background: colorOf(c.user_id) }}
+                        aria-hidden="true"
                       >
-                        {nameOf.get(c.user_id) ?? "Member"}
-                      </Link>
-                    </td>
-                    <td className={td}>
-                      <Link
-                        href={`/admin/coach/${c.id}`}
-                        className="font-bold text-brand underline"
-                      >
-                        {c.title}
-                      </Link>
-                    </td>
-                    <td className={td}>{vanTime.format(new Date(c.updated_at))}</td>
-                  </tr>
-                ))}
-              </Table>
+                        {initials(name)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <Link
+                          href={`/admin/coach/${c.id}`}
+                          className="block truncate font-bold text-brand hover:underline"
+                        >
+                          {c.title}
+                        </Link>
+                        <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                          <Link
+                            href={`/admin/users/${c.user_id}`}
+                            className="text-brand underline"
+                          >
+                            {name}
+                          </Link>
+                          {info ? (
+                            <span className="inline-flex items-center gap-1 font-bold">
+                              <span
+                                className="size-2 rounded-full"
+                                style={{ background: info.color }}
+                                aria-hidden="true"
+                              />
+                              {info.label}
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs text-muted">
+                        {vanTime.format(new Date(c.updated_at))}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
               <p className="text-sm text-muted">No chats yet.</p>
             )}
           </Panel>
-        </>
+
+          <Panel title="Answers marked not helpful" className="self-start lg:col-span-2">
+            {bad.length ? (
+              <ul className="grid gap-2">
+                {bad.map((b) => (
+                  <li key={b.id} className="rounded-xl bg-[#fdf0f4] p-3">
+                    <span className="flex items-center gap-2 text-xs text-muted">
+                      <span
+                        className="grid size-7 place-items-center rounded-lg bg-[#D9578A] text-white"
+                        aria-hidden="true"
+                      >
+                        <LineIcon d={ICON.thumbDown} className="size-4" />
+                      </span>
+                      {vanTime.format(new Date(b.feedback_at))}
+                      <Link
+                        href={`/admin/coach/${b.conversation_id}`}
+                        className="ml-auto font-bold text-brand underline"
+                      >
+                        Open
+                      </Link>
+                    </span>
+                    <p className="mt-2 line-clamp-4 text-xs">
+                      {b.content.slice(0, 240)}
+                      {b.content.length > 240 ? "…" : ""}
+                    </p>
+                    {b.feedback_note ? (
+                      <p className="mt-2 rounded-lg bg-white px-2 py-1.5 text-xs italic text-brand">
+                        “{b.feedback_note}”
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">None yet.</p>
+            )}
+          </Panel>
+        </div>
       ) : null}
     </>
   );

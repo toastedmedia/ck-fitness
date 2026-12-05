@@ -12,7 +12,8 @@ import {
   timeLabel,
   zonedTime,
 } from "@ck/core";
-import { ABtn, Flash, Panel, Status, aInput } from "@/components/admin/ui";
+import { ABtn, Flash, Status, aInput } from "@/components/admin/ui";
+import { LineIcon } from "@/components/admin/StatCard";
 import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
 import { BookPanel, type BookDay } from "@/components/admin/BookPanel";
 import { requireStaff } from "@/lib/admin";
@@ -56,6 +57,75 @@ const KIND_LABEL: Record<string, string> = {
 };
 const digits = (p: string | null) => (p ?? "").replace(/\D/g, "");
 const BOOK_DAYS = 28;
+
+/** Dot colour of each kind of activity on the timeline. */
+const KIND_COLOR: Record<string, string> = {
+  note: "#8a90a6",
+  call: "#2F8A4E",
+  whatsapp: "#25A35A",
+  email: "#2E7FC0",
+  meeting: "#5B4BD6",
+  stage: "#C79A3B",
+  booking: "#D9578A",
+  edit: "#8a90a6",
+  sent: "#2E7FC0",
+};
+const TAG_COLORS = ["#5B4BD6", "#2E7FC0", "#D9578A", "#2F8A4E", "#C79A3B", "#D9772A"];
+const tagColor = (s: string) => {
+  let h = 0;
+  for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TAG_COLORS[h % TAG_COLORS.length];
+};
+const ICON = {
+  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+  note: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
+  check: "M4 12.5l5 5L20 6.5",
+  tag: "M3 12V4h8l10 10-8 8zM7.5 7.5h.01",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  user: "M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-4 4-6 8-6s7 2 8 6",
+  phone:
+    "M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z",
+  chat: "M4 5h16v11H8l-4 4z",
+};
+/** A white card with a coloured icon beside its title (design C). */
+function Card({
+  title,
+  icon,
+  color,
+  right,
+  id,
+  className = "",
+  children,
+}: {
+  title: string;
+  icon: string;
+  color: string;
+  right?: React.ReactNode;
+  id?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className={`rounded-2xl bg-white p-5 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] ${className}`}
+    >
+      <header className="mb-3 flex items-center gap-3">
+        <span
+          className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
+          style={{ background: color }}
+          aria-hidden="true"
+        >
+          <LineIcon d={icon} className="size-[18px]" />
+        </span>
+        <h2 className="min-w-0 flex-1 font-display text-base text-brand">{title}</h2>
+        {right}
+      </header>
+      {children}
+    </section>
+  );
+}
 
 export interface LeadDetailFlags {
   saved?: string;
@@ -206,6 +276,32 @@ export async function LeadDetail({
     crm_automations: { name: string } | null;
   };
   const runList = (runs.data ?? []) as unknown as Run[];
+  const actList = (acts.data ?? []) as {
+    id: string;
+    kind: string;
+    body: string;
+    created_at: string;
+    created_by: string | null;
+  }[];
+  const taskList = (tasks.data ?? []) as {
+    id: string;
+    title: string;
+    due_at: string | null;
+    done_at: string | null;
+  }[];
+  const bookList = (books.data ?? []) as {
+    id: string;
+    starts_at: string;
+    status: string;
+    goal: string;
+  }[];
+  const openTasks = taskList.filter((t) => !t.done_at);
+  const overdue = openTasks.filter(
+    (t) => t.due_at && new Date(t.due_at).getTime() < now.getTime(),
+  ).length;
+  const canEmail = Boolean(c.email) && leadEmailable(c);
+  const stageInfo = CRM_STAGES.find((s) => s.key === c.stage);
+  const lastTouch = actList[0]?.created_at ?? null;
 
   return (
     <>
@@ -289,47 +385,116 @@ export async function LeadDetail({
           <>
             <a
               href={`tel:${c.phone}`}
-              className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand shadow-sm"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand shadow-sm"
             >
-              Call {c.phone}
+              <LineIcon d={ICON.phone} className="size-4" /> Call {c.phone}
             </a>
             <a
               href={`https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(`Hi ${c.first_name || "there"}, this is Chanveer from Chardikala Fitness.`)}`}
               target="_blank"
               rel="noopener"
-              className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
             >
-              WhatsApp
+              <LineIcon d={ICON.chat} className="size-4 text-[#25A35A]" /> WhatsApp
             </a>
           </>
         ) : null}
         {c.email ? (
           <a
             href={`mailto:${c.email}`}
-            className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
           >
-            Email
+            <LineIcon d={ICON.mail} className="size-4 text-[#2E7FC0]" /> Email
           </a>
         ) : null}
         <a
           href="#book-consult"
-          className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent shadow-sm hover:brightness-105"
         >
-          Book a consult
+          <LineIcon d={ICON.calendar} className="size-4" /> Book a consult
         </a>
         {c.user_id ? (
           <Link
             href={`/admin/users/${c.user_id}`}
-            className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
           >
-            App account →
+            <LineIcon d={ICON.user} className="size-4 text-[#5B4BD6]" /> App account →
           </Link>
         ) : null}
       </div>
 
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          {
+            label: "Last contact",
+            value: lastTouch ? stamp(lastTouch) : "Never",
+            color: "#2F8A4E",
+            icon: ICON.note,
+          },
+          {
+            label: "Follow-ups open",
+            value: overdue
+              ? `${openTasks.length} (${overdue} late)`
+              : String(openTasks.length),
+            color: overdue ? "#D9578A" : "#C79A3B",
+            icon: ICON.check,
+          },
+          {
+            label: "Consultations",
+            value: upcomingMine.length
+              ? `${bookList.length} · next ${upcomingMine[upcomingMine.length - 1]}`
+              : String(bookList.length),
+            color: "#5B4BD6",
+            icon: ICON.calendar,
+          },
+          {
+            label: "Marketing emails",
+            value: !c.email
+              ? "No email"
+              : canEmail
+                ? "Allowed"
+                : c.unsubscribed_at
+                  ? "Unsubscribed"
+                  : "No permission",
+            color: canEmail ? "#2E7FC0" : "#8a90a6",
+            icon: ICON.mail,
+          },
+        ].map((s) => (
+          <div
+            key={s.label}
+            className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+          >
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
+              style={{ background: s.color }}
+              aria-hidden="true"
+            >
+              <LineIcon d={s.icon} className="size-[18px]" />
+            </span>
+            <span className="min-w-0">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                {s.label}
+              </dt>
+              <dd className="truncate text-sm font-bold text-brand">{s.value}</dd>
+            </span>
+          </div>
+        ))}
+      </dl>
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-4 [&>*]:min-w-0">
-          <Panel title="Stage">
+          <Card
+            title="Stage"
+            icon={ICON.flag}
+            color="#C79A3B"
+            right={
+              stageInfo ? (
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">
+                  {stageInfo.label}
+                </span>
+              ) : null
+            }
+          >
             <form action={changeStage.bind(null, id)} className="flex flex-wrap gap-2">
               {keep}
               <label className="sr-only" htmlFor="stage">
@@ -351,10 +516,14 @@ export async function LeadDetail({
                 <ABtn>Save</ABtn>
               </noscript>
             </form>
-          </Panel>
+            <p className="mt-2 text-xs text-muted">Changes save as soon as you pick.</p>
+          </Card>
 
-          <Panel title="Notes and activity">
-            <form action={addActivity.bind(null, id)} className="grid gap-2">
+          <Card title="Notes and activity" icon={ICON.note} color="#2F8A4E">
+            <form
+              action={addActivity.bind(null, id)}
+              className="grid gap-2 rounded-xl bg-[#f7f8fb] p-3"
+            >
               {keep}
               <div
                 className="flex flex-wrap gap-1.5"
@@ -364,7 +533,7 @@ export async function LeadDetail({
                 {ACTIVITY_KINDS.map((k, i) => (
                   <label
                     key={k.key}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#dfe3ec] px-3 py-1 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-brand ring-1 ring-[#dfe3ec] has-[:checked]:bg-brand has-[:checked]:text-on-brand has-[:checked]:ring-brand"
                   >
                     <input
                       type="radio"
@@ -372,6 +541,11 @@ export async function LeadDetail({
                       value={k.key}
                       defaultChecked={i === 0}
                       className="sr-only"
+                    />
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ background: KIND_COLOR[k.key] ?? "#8a90a6" }}
+                      aria-hidden="true"
                     />
                     {k.label}
                   </label>
@@ -393,70 +567,95 @@ export async function LeadDetail({
                 <ABtn variant="primary">Save note</ABtn>
               </div>
             </form>
-            <ol className="mt-4 grid max-h-80 gap-3 overflow-y-auto border-l-2 border-line pl-3">
-              {(
-                (acts.data ?? []) as {
-                  id: string;
-                  kind: string;
-                  body: string;
-                  created_at: string;
-                  created_by: string | null;
-                }[]
-              ).map((a) => (
-                <li key={a.id} className="text-sm">
-                  <p className="text-xs text-muted">
-                    <b className="text-brand">{KIND_LABEL[a.kind] ?? a.kind}</b> ·{" "}
-                    {stamp(a.created_at)}
-                    {a.created_by ? ` · ${who.get(a.created_by) ?? "Team"}` : ""}
-                  </p>
-                  <p className="whitespace-pre-wrap">{a.body}</p>
-                  {["note", "call", "whatsapp", "email", "meeting"].includes(a.kind) ? (
-                    <form action={deleteActivity.bind(null, id, a.id)}>
-                      {keep}
-                      <button className="text-[11px] text-muted underline">Delete</button>
-                    </form>
+            <ol className="mt-4 grid max-h-96 overflow-y-auto pr-1">
+              {actList.map((a, i) => (
+                <li key={a.id} className="relative flex gap-3 pb-4 last:pb-0">
+                  {i < actList.length - 1 ? (
+                    <span
+                      className="absolute top-4 bottom-0 left-[5px] w-0.5 bg-[#eef0f5]"
+                      aria-hidden="true"
+                    />
                   ) : null}
+                  <span
+                    className="relative mt-1 size-3 shrink-0 rounded-full ring-2 ring-white"
+                    style={{ background: KIND_COLOR[a.kind] ?? "#8a90a6" }}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                      <b className="text-brand">{KIND_LABEL[a.kind] ?? a.kind}</b>
+                      <span>{stamp(a.created_at)}</span>
+                      {a.created_by ? (
+                        <span>· {who.get(a.created_by) ?? "Team"}</span>
+                      ) : null}
+                      {["note", "call", "whatsapp", "email", "meeting"].includes(
+                        a.kind,
+                      ) ? (
+                        <form
+                          action={deleteActivity.bind(null, id, a.id)}
+                          className="ml-auto"
+                        >
+                          {keep}
+                          <button className="text-[11px] text-muted underline hover:text-danger">
+                            Delete
+                          </button>
+                        </form>
+                      ) : null}
+                    </p>
+                    <p className="mt-0.5 whitespace-pre-wrap break-words">{a.body}</p>
+                  </div>
                 </li>
               ))}
-              {!(acts.data ?? []).length ? (
+              {!actList.length ? (
                 <li className="text-xs text-muted">Nothing yet.</li>
               ) : null}
             </ol>
-          </Panel>
+          </Card>
 
-          <Panel title="Follow-ups">
-            <ul className="grid gap-2">
-              {(
-                (tasks.data ?? []) as {
-                  id: string;
-                  title: string;
-                  due_at: string | null;
-                  done_at: string | null;
-                }[]
-              ).map((t) => (
-                <li key={t.id} className="flex items-center gap-2">
-                  <form action={toggleTask.bind(null, id, t.id, !t.done_at)}>
-                    {keep}
-                    <button
-                      aria-label={
-                        t.done_at
-                          ? `Mark "${t.title}" not done`
-                          : `Mark "${t.title}" done`
-                      }
-                      className={`grid h-7 w-7 place-items-center rounded-md border-2 ${t.done_at ? "border-success bg-success text-white" : "border-line"}`}
-                    >
-                      {t.done_at ? "✓" : ""}
-                    </button>
-                  </form>
-                  <span
-                    className={`text-sm ${t.done_at ? "text-muted line-through" : ""}`}
+          <Card
+            title="Follow-ups"
+            icon={ICON.check}
+            color={overdue ? "#D9578A" : "#C79A3B"}
+            right={
+              openTasks.length ? (
+                <span className="rounded-full bg-page px-2 py-0.5 text-xs font-bold text-muted">
+                  {openTasks.length} open
+                </span>
+              ) : null
+            }
+          >
+            <ul className="grid gap-1.5">
+              {taskList.map((t) => {
+                const late =
+                  !t.done_at && t.due_at && new Date(t.due_at).getTime() < Date.now();
+                return (
+                  <li
+                    key={t.id}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2 ${late ? "bg-[#fdf0f4]" : "bg-[#f7f8fb]"}`}
                   >
-                    {t.title}
+                    <form action={toggleTask.bind(null, id, t.id, !t.done_at)}>
+                      {keep}
+                      <button
+                        aria-label={
+                          t.done_at
+                            ? `Mark "${t.title}" not done`
+                            : `Mark "${t.title}" done`
+                        }
+                        className={`grid h-7 w-7 place-items-center rounded-lg border-2 text-sm font-bold ${t.done_at ? "border-success bg-success text-white" : "border-[#cfd4e0] bg-white"}`}
+                      >
+                        {t.done_at ? "✓" : ""}
+                      </button>
+                    </form>
+                    <span
+                      className={`min-w-0 flex-1 text-sm ${t.done_at ? "text-muted line-through" : "font-semibold text-brand"}`}
+                    >
+                      {t.title}
+                    </span>
                     {t.due_at ? (
                       <span
-                        className={`ml-1 text-xs ${!t.done_at && new Date(t.due_at).getTime() < Date.now() ? "font-bold text-danger" : "text-muted"}`}
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${late ? "bg-[#D9578A] text-white" : "bg-white text-muted ring-1 ring-[#e6e9f0]"}`}
                       >
-                        ·{" "}
+                        {late ? "Late · " : ""}
                         {new Date(t.due_at).toLocaleDateString("en-CA", {
                           timeZone: TZ,
                           month: "short",
@@ -464,10 +663,10 @@ export async function LeadDetail({
                         })}
                       </span>
                     ) : null}
-                  </span>
-                </li>
-              ))}
-              {!(tasks.data ?? []).length ? (
+                  </li>
+                );
+              })}
+              {!taskList.length ? (
                 <li className="text-xs text-muted">Nothing to follow up.</li>
               ) : null}
             </ul>
@@ -493,9 +692,9 @@ export async function LeadDetail({
               <input id="due" name="due" type="date" className={aInput} />
               <ABtn variant="primary">Add</ABtn>
             </form>
-          </Panel>
+          </Card>
 
-          <Panel title="Tags">
+          <Card title="Tags" icon={ICON.tag} color="#5B4BD6">
             <div className="flex flex-wrap gap-1.5">
               {tagList
                 .filter((t) => mine.has(t.id))
@@ -503,7 +702,8 @@ export async function LeadDetail({
                   <form key={t.id} action={removeContactTag.bind(null, id, t.id)}>
                     {keep}
                     <button
-                      className="inline-flex min-h-8 items-center gap-1 rounded-full bg-page px-3 text-xs font-bold text-brand"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-white shadow-sm hover:brightness-110"
+                      style={{ background: tagColor(t.name) }}
                       aria-label={`Remove tag ${t.name}`}
                     >
                       {t.name} <span aria-hidden="true">×</span>
@@ -540,11 +740,16 @@ export async function LeadDetail({
             <p className="mt-1 text-xs text-muted">
               Same tags as Admin → Users, so a tag means the same thing everywhere.
             </p>
-          </Panel>
+          </Card>
         </div>
 
         <div className="grid min-w-0 content-start gap-4 [&>*]:min-w-0">
-          <Panel title="Book a consultation" className="scroll-mt-4">
+          <Card
+            title="Book a consultation"
+            icon={ICON.calendar}
+            color="#D9578A"
+            className="scroll-mt-4"
+          >
             <div id="book-consult" className="scroll-mt-4" />
             {sp.book_error ? (
               <Flash bad>
@@ -558,7 +763,7 @@ export async function LeadDetail({
               </Flash>
             ) : null}
             {upcomingMine.length ? (
-              <p className="mb-2 text-sm">
+              <p className="mb-2 rounded-xl bg-success-soft px-3 py-2 text-sm">
                 <Status tone="ok">Booked</Status> {upcomingMine.join(" · ")}
               </p>
             ) : null}
@@ -576,49 +781,60 @@ export async function LeadDetail({
             >
               Open the full calendar
             </Link>
-          </Panel>
+          </Card>
 
-          <Panel title="Consultations">
+          <Card title="Consultations" icon={ICON.calendar} color="#5B4BD6">
             <ul className="grid gap-2">
-              {(
-                (books.data ?? []) as {
-                  id: string;
-                  starts_at: string;
-                  status: string;
-                  goal: string;
-                }[]
-              ).map((b) => (
-                <li key={b.id} className="text-sm">
-                  <b>{whenText(b.starts_at)}</b>{" "}
-                  <Status
-                    tone={
-                      b.status === "booked" || b.status === "completed"
-                        ? "ok"
-                        : b.status === "no_show"
-                          ? "bad"
-                          : "mute"
-                    }
+              {bookList.map((b) => {
+                const d = new Date(b.starts_at);
+                return (
+                  <li
+                    key={b.id}
+                    className="flex items-center gap-3 rounded-xl bg-[#f7f8fb] px-3 py-2"
                   >
-                    {{
-                      booked: "Booked",
-                      completed: "Done",
-                      no_show: "No-show",
-                      cancelled: "Cancelled",
-                    }[b.status] ?? b.status}
-                  </Status>
-                  {b.goal ? (
-                    <span className="block text-xs text-muted">Goal: {b.goal}</span>
-                  ) : null}
-                </li>
-              ))}
-              {!(books.data ?? []).length ? (
+                    <span className="grid w-12 shrink-0 place-items-center rounded-lg bg-white py-1 text-center ring-1 ring-[#e6e9f0]">
+                      <span className="text-[10px] font-bold uppercase text-[#D9578A]">
+                        {d.toLocaleDateString("en-CA", { timeZone: TZ, month: "short" })}
+                      </span>
+                      <span className="font-display text-lg leading-none text-brand">
+                        {d.toLocaleDateString("en-CA", { timeZone: TZ, day: "numeric" })}
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm">
+                      <b className="block text-brand">{whenText(b.starts_at)}</b>
+                      {b.goal ? (
+                        <span className="block truncate text-xs text-muted">
+                          Goal: {b.goal}
+                        </span>
+                      ) : null}
+                    </span>
+                    <Status
+                      tone={
+                        b.status === "booked" || b.status === "completed"
+                          ? "ok"
+                          : b.status === "no_show"
+                            ? "bad"
+                            : "mute"
+                      }
+                    >
+                      {{
+                        booked: "Booked",
+                        completed: "Done",
+                        no_show: "No-show",
+                        cancelled: "Cancelled",
+                      }[b.status] ?? b.status}
+                    </Status>
+                  </li>
+                );
+              })}
+              {!bookList.length ? (
                 <li className="text-xs text-muted">No consultations yet.</li>
               ) : null}
             </ul>
-          </Panel>
+          </Card>
 
-          <Panel title="Email">
-            <p className="text-sm">
+          <Card title="Email" icon={ICON.mail} color="#2E7FC0">
+            <div className="rounded-xl bg-[#f7f8fb] px-3 py-2.5 text-sm">
               {!c.email ? (
                 "No email address."
               ) : leadEmailable(c) ? (
@@ -644,7 +860,7 @@ export async function LeadDetail({
                   </span>
                 </>
               )}
-            </p>
+            </div>
             {c.email ? (
               <form
                 action={setEmailPermission.bind(null, id)}
@@ -683,30 +899,49 @@ export async function LeadDetail({
               </form>
             ) : null}
             {runList.length ? (
-              <ul className="mt-3 grid gap-1.5 text-sm">
-                {runList.map((r) => (
-                  <li key={r.automation_id} className="flex flex-wrap items-center gap-2">
-                    <b>{r.crm_automations?.name ?? "Automation"}</b>
-                    <span className="text-xs text-muted">
-                      {r.status === "active"
-                        ? `next email ${r.next_at ? stamp(r.next_at) : "soon"}`
-                        : r.status === "done"
-                          ? "finished"
-                          : `stopped${r.stop_reason ? `: ${r.stop_reason}` : ""}`}
-                    </span>
-                    {r.status === "active" ? (
-                      <form action={stopAutomationRun.bind(null, id, r.automation_id)}>
-                        {keep}
-                        <button className="text-xs text-danger underline">Stop</button>
-                      </form>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              <>
+                <h3 className="mt-4 text-xs font-bold uppercase tracking-wider text-muted">
+                  Automatic emails
+                </h3>
+                <ul className="mt-2 grid gap-1.5 text-sm">
+                  {runList.map((r) => (
+                    <li
+                      key={r.automation_id}
+                      className="flex flex-wrap items-center gap-2 rounded-xl bg-[#f7f8fb] px-3 py-2"
+                    >
+                      <span
+                        className={`size-2.5 shrink-0 rounded-full ${r.status === "active" ? "bg-[#2F8A4E]" : r.status === "done" ? "bg-[#2E7FC0]" : "bg-[#8a90a6]"}`}
+                        aria-hidden="true"
+                      />
+                      <b className="text-brand">
+                        {r.crm_automations?.name ?? "Automation"}
+                      </b>
+                      <span className="text-xs text-muted">
+                        {r.status === "active"
+                          ? `next email ${r.next_at ? stamp(r.next_at) : "soon"}`
+                          : r.status === "done"
+                            ? "finished"
+                            : `stopped${r.stop_reason ? `: ${r.stop_reason}` : ""}`}
+                      </span>
+                      {r.status === "active" ? (
+                        <form
+                          action={stopAutomationRun.bind(null, id, r.automation_id)}
+                          className="ml-auto"
+                        >
+                          {keep}
+                          <button className="text-xs font-bold text-danger underline">
+                            Stop
+                          </button>
+                        </form>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : null}
-          </Panel>
+          </Card>
 
-          <Panel title="Details">
+          <Card title="Details" icon={ICON.user} color="#141B36">
             <form
               action={updateContact.bind(null, id)}
               className="grid gap-3 sm:grid-cols-2"
@@ -774,9 +1009,9 @@ export async function LeadDetail({
                 <ABtn variant="primary">Save details</ABtn>
               </div>
             </form>
-          </Panel>
+          </Card>
 
-          <details className="rounded-card border border-line bg-surface p-4">
+          <details className="rounded-2xl bg-white p-4 ring-1 ring-[#f3c9c4]">
             <summary className="cursor-pointer text-sm font-bold text-danger">
               Delete this contact
             </summary>

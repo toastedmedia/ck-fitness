@@ -8,6 +8,8 @@ import {
   type Units,
 } from "@ck/core";
 import { ABtn, Panel, Status, Table, aInput, td, chipCls } from "@/components/admin/ui";
+import { LineIcon, StatCard, STAT_ICONS } from "@/components/admin/StatCard";
+import { Ring } from "@/components/admin/TrendChart";
 import {
   addMemberTag,
   giveAccessToUser,
@@ -29,6 +31,169 @@ const when = (iso: string | null) =>
         minute: "2-digit",
       })
     : "-";
+
+/* ============================================================== SHARED LOOK */
+/** Design C palette for the member tabs. */
+export const C = {
+  violet: "#5B4BD6",
+  pink: "#D9578A",
+  green: "#2F8A4E",
+  blue: "#2E7FC0",
+  gold: "#C79A3B",
+  orange: "#D9772A",
+  grey: "#9aa0b5",
+} as const;
+/** Line icons (24 x 24) used across the member tabs. */
+export const ICON = {
+  ...STAT_ICONS,
+  dumbbell: "M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12",
+  play: "M8 5.5v13l10.5-6.5z",
+  check: "M4 12.5l5 5L20 6.5",
+  scale: "M5 20h14l-1.5-12h-11zM9 8a3 3 0 016 0M12 12.5l1.5-2",
+  target: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 7a5 5 0 100 10 5 5 0 000-10zM12 11v2",
+  heart: "M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z",
+  leaf: "M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7",
+  moon: "M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  ruler: "M4 16L16 4l4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z",
+  note: "M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3",
+  flame: "M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-3 2-4 2-6 1.5 1 3 2 3 4 0-3-1-5 0-8z",
+  water: "M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z",
+  steps:
+    "M8 4c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5zM16 10c2 0 3 2 3 5s-1 5-3 5-3-2-3-5 1-5 3-5z",
+} as const;
+
+/** Coloured icon chip next to a heading, used at the top of each card. */
+export function CardHead({
+  icon,
+  color,
+  title,
+  sub,
+  right,
+}: {
+  icon: string;
+  color: string;
+  title: ReactNode;
+  sub?: ReactNode;
+  right?: ReactNode;
+}) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <span
+        className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
+        style={{ background: color }}
+      >
+        <LineIcon d={icon} className="size-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base text-brand">{title}</span>
+        {sub ? <span className="block text-xs text-muted">{sub}</span> : null}
+      </span>
+      {right}
+    </div>
+  );
+}
+
+/** Thin progress bar. */
+export function Bar({ pct, color }: { pct: number; color: string }) {
+  return (
+    <span className="block h-2 overflow-hidden rounded-full bg-[#eceef4]">
+      <span
+        className="block h-full rounded-full"
+        style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color }}
+      />
+    </span>
+  );
+}
+
+/** Line scaled to its own range (so a 1 kg change shows), with a tooltip on every point. */
+export function ScaledLine({
+  values,
+  labels,
+  color,
+  unit,
+}: {
+  values: number[];
+  labels: string[];
+  color: string;
+  unit: string;
+}) {
+  if (!values.length) return null;
+  const W = 600,
+    H = 160;
+  const min = Math.min(...values),
+    max = Math.max(...values),
+    span = Math.max(1, max - min);
+  const xy = values.map((v, i) => [
+    values.length > 1 ? 8 + (i / (values.length - 1)) * (W - 16) : W / 2,
+    H - 14 - ((v - min) / span) * (H - 28),
+  ]);
+  const path = xy
+    .map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`)
+    .join(" ");
+  return (
+    <div>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-40 w-full"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`From ${values[0]} to ${values[values.length - 1]} ${unit}`}
+      >
+        {[0.25, 0.5, 0.75].map((f) => (
+          <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="#eceef4" />
+        ))}
+        <path
+          d={`${path} L${xy[xy.length - 1][0]} ${H} L${xy[0][0]} ${H}Z`}
+          fill={color}
+          opacity=".13"
+        />
+        <path
+          d={path}
+          fill="none"
+          stroke={color}
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        {xy.map((q, i) => (
+          <circle
+            key={i}
+            cx={q[0]}
+            cy={q[1]}
+            r="4"
+            fill={color}
+            stroke="#fff"
+            strokeWidth="1.5"
+          >
+            <title>
+              {labels[i]}: {values[i]} {unit}
+            </title>
+          </circle>
+        ))}
+      </svg>
+      <div className="mt-1 flex justify-between text-[11px] text-muted">
+        <span>{labels[0]}</span>
+        <span>
+          Low {min} · High {max} {unit}
+        </span>
+        <span>{labels[labels.length - 1]}</span>
+      </div>
+    </div>
+  );
+}
+
+/** "12 Mar" from a YYYY-MM-DD day. */
+export const shortDay = (day: string) =>
+  new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-CA", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  });
+const PALETTE = [C.violet, C.blue, C.pink, C.green, C.orange, C.gold];
 
 /* ============================================================== PROGRAMS */
 export async function ProgramsTab({
@@ -180,93 +345,155 @@ export async function ProgramsTab({
   const open = rows.filter((r) => r.allowed);
   const locked = rows.filter((r) => !r.allowed);
 
-  const row = (r: (typeof rows)[number]) => (
-    <tr key={r.p.id}>
-      <td className={td}>
-        <b>{r.p.title}</b>
-        {!r.p.published ? (
-          <>
-            {" "}
-            <Status tone="warn">Draft</Status>
-          </>
-        ) : null}
-      </td>
-      <td className={td}>
-        <Status tone={r.allowed ? "ok" : "bad"}>
-          {r.allowed ? "Has access" : "Locked"}
-        </Status>
-      </td>
-      <td className={td}>{r.why}</td>
-      <td className={td}>
-        {!shared ? (
-          "-"
-        ) : r.e?.status === "completed" ? (
-          <Status tone="ok">Completed</Status>
-        ) : r.all.length && (r.e || r.done) ? (
-          <>
-            <span className="tabular-nums">
-              {r.done} of {r.all.length} lessons
+  const started = rows.filter((r) => r.e || r.done).length;
+  const finished = rows.filter((r) => r.e?.status === "completed").length;
+  const lessonsDone = rows.reduce((n, r) => n + r.done, 0);
+
+  const card = (r: (typeof rows)[number], i: number) => {
+    const pct = r.all.length ? Math.round((r.done / r.all.length) * 100) : 0;
+    const completed = r.e?.status === "completed";
+    const color = r.allowed ? PALETTE[i % PALETTE.length] : C.grey;
+    return (
+      <li
+        key={r.p.id}
+        className="flex flex-col gap-3 rounded-2xl bg-[#f7f8fb] p-4 sm:flex-row sm:items-center"
+      >
+        <span className="flex min-w-0 flex-1 items-start gap-3">
+          <span
+            className="grid size-11 shrink-0 place-items-center rounded-xl font-display text-lg text-white"
+            style={{ background: color }}
+            aria-hidden="true"
+          >
+            {r.allowed ? r.p.title.charAt(0) : <LineIcon d={ICON.lock} />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <b className="text-brand">{r.p.title}</b>
+              {!r.p.published ? <Status tone="warn">Draft</Status> : null}
+              <Status tone={r.allowed ? "ok" : "bad"}>
+                {r.allowed ? "Has access" : "Locked"}
+              </Status>
             </span>
-            <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-success"
-                style={{ width: `${Math.round((r.done / r.all.length) * 100)}%` }}
-              />
-            </div>
-          </>
-        ) : r.allowed ? (
-          <span className="text-muted">Not started</span>
-        ) : (
-          "-"
-        )}
-      </td>
-      <td className={td}>{shared && r.last ? when(r.last) : "-"}</td>
-      <td className={td}>
-        {canGive && r.granted ? (
-          <form action={removeTrainingAccess.bind(null, id, r.p.id)}>
-            <ABtn>Remove access</ABtn>
-          </form>
-        ) : canGive && !r.allowed && r.p.access_level !== "hidden" ? (
-          <form action={giveAccessToUser.bind(null, id)}>
-            <input type="hidden" name="program_id" value={r.p.id} />
-            <input type="hidden" name="scope" value="training" />
-            <ABtn variant="primary">Give this training</ABtn>
-          </form>
-        ) : null}
-      </td>
-    </tr>
-  );
-  const head = ["Training", "Access", "Why", "Progress", "Last activity", ""];
+            <span className="mt-0.5 block text-xs text-muted">{r.why}</span>
+            {shared && r.allowed ? (
+              <span className="mt-2 flex items-center gap-2">
+                <span className="w-full max-w-56">
+                  <Bar pct={pct} color={completed ? C.green : color} />
+                </span>
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-brand">
+                  {completed
+                    ? "Completed"
+                    : r.all.length && (r.e || r.done)
+                      ? `${r.done} of ${r.all.length} lessons`
+                      : "Not started"}
+                </span>
+              </span>
+            ) : null}
+            <span className="mt-1 block text-[11px] text-muted">
+              Last activity: {shared && r.last ? when(r.last) : "-"}
+            </span>
+          </span>
+        </span>
+        <span className="flex items-center gap-3 sm:justify-end">
+          {shared && r.allowed ? (
+            <Ring
+              value={completed ? 100 : pct}
+              color={completed ? C.green : color}
+              size={56}
+            />
+          ) : null}
+          {canGive && r.granted ? (
+            <form action={removeTrainingAccess.bind(null, id, r.p.id)}>
+              <ABtn>Remove access</ABtn>
+            </form>
+          ) : canGive && !r.allowed && r.p.access_level !== "hidden" ? (
+            <form action={giveAccessToUser.bind(null, id)}>
+              <input type="hidden" name="program_id" value={r.p.id} />
+              <input type="hidden" name="scope" value="training" />
+              <ABtn variant="primary">Give this training</ABtn>
+            </form>
+          ) : null}
+        </span>
+      </li>
+    );
+  };
 
   return (
     <>
-      <Panel title={`${firstName}'s trainings`}>
-        <p className="text-sm">
-          Plan: <Status tone={entitlement === "free" ? "mute" : "ok"}>{planText}</Status>{" "}
-          {entitlement === "free"
-            ? "Free trainings open; member trainings stay locked unless given one at a time."
-            : "Every member training is open."}{" "}
-          <b>
-            {open.length} of {rows.length}
-          </b>{" "}
-          trainings open.
-        </p>
-        <h3 className="mt-4 text-xs font-bold uppercase tracking-wider text-success">
-          Has access ({open.length})
-        </h3>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          icon={ICON.shield}
+          color={entitlement === "free" ? C.grey : C.gold}
+          label="Plan"
+          value={planText}
+          note={
+            <span className="text-muted">
+              {entitlement === "free"
+                ? "Member trainings given one at a time"
+                : "Every member training is open"}
+            </span>
+          }
+        />
+        <StatCard
+          icon={ICON.play}
+          color={C.violet}
+          label="Trainings open"
+          value={
+            <>
+              {open.length}
+              <span className="text-base text-muted"> of {rows.length}</span>
+            </>
+          }
+          note={<span className="text-muted">{locked.length} locked</span>}
+        />
+        <StatCard
+          icon={ICON.dumbbell}
+          color={C.blue}
+          label="Started"
+          value={shared ? started : "-"}
+          note={
+            <span className="text-muted">
+              {shared ? `${finished} completed` : "Records hidden"}
+            </span>
+          }
+        />
+        <StatCard
+          icon={ICON.check}
+          color={C.green}
+          label="Lessons finished"
+          value={shared ? lessonsDone : "-"}
+          note={<span className="text-muted">across every training</span>}
+        />
+      </div>
+      <Panel>
+        <CardHead
+          icon={ICON.play}
+          color={C.green}
+          title={`${firstName}'s trainings`}
+          sub={`Has access (${open.length})`}
+        />
         {open.length ? (
-          <Table head={head}>{open.map(row)}</Table>
+          <ul className="grid gap-2">{open.map(card)}</ul>
         ) : (
-          <p className="mt-1 text-sm text-muted">No trainings open.</p>
+          <p className="text-sm text-muted">No trainings open.</p>
         )}
-        <details className="mt-4">
-          <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-danger">
-            Locked ({locked.length}) - show
+        <details className="group mt-4 rounded-2xl border border-[#eef0f5] p-3">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-brand">
+            <span className="grid size-7 place-items-center rounded-lg bg-[#f6dcd7] text-danger">
+              <LineIcon d={ICON.lock} className="size-4" />
+            </span>
+            Locked trainings ({locked.length})
+            <span className="ml-auto text-xs font-semibold text-muted group-open:hidden">
+              Show
+            </span>
+            <span className="ml-auto hidden text-xs font-semibold text-muted group-open:inline">
+              Hide
+            </span>
           </summary>
           {locked.length ? (
-            <Table head={head}>{locked.map(row)}</Table>
+            <ul className="mt-3 grid gap-2">{locked.map(card)}</ul>
           ) : (
-            <p className="mt-1 text-sm text-muted">Nothing locked.</p>
+            <p className="mt-2 text-sm text-muted">Nothing locked.</p>
           )}
         </details>
         {!shared ? (
@@ -278,91 +505,120 @@ export async function ProgramsTab({
       </Panel>
       {giveAccess}
       {shared ? (
-        <Panel title="Lesson by lesson">
-          <p className="text-sm text-muted">
-            Open a training to see every lesson, how far {firstName} watched and when.
-          </p>
-          {rows
-            .filter((r) => r.allowed || r.done || r.e)
-            .map((r) => (
-              <details key={r.p.id} className="mt-2 rounded-xl border border-line p-3">
-                <summary className="cursor-pointer text-sm">
-                  <b>{r.p.title}</b>{" "}
-                  <span className="text-muted">
-                    {r.e
-                      ? r.e.status === "completed"
-                        ? `Completed${r.e.completed_at ? ` ${when(r.e.completed_at)}` : ""}`
-                        : `Started ${when(r.e.started_at)}`
-                      : "Not started"}
-                    {" · "}
-                    {r.done} of {r.all.length} lessons completed
-                    {r.e?.current_lesson_id
-                      ? ` · Up next: ${titleOf.get(r.e.current_lesson_id) ?? "-"}`
-                      : ""}
-                  </span>
-                </summary>
-                {r.all.length ? (
-                  <div className="mt-3">
-                    <Table
-                      head={[
-                        "Week / phase",
-                        "Lesson",
-                        "Length",
-                        "Furthest point",
-                        "Time watched",
-                        "Plays",
-                        "Last watched",
-                        "Completed",
-                      ]}
-                    >
-                      {r.all.map((l) => {
-                        const pr = progress.get(l.id);
-                        const len = (l.duration_minutes ?? 0) * 60;
-                        const pct =
-                          len && pr
-                            ? Math.min(100, Math.round((pr.furthest_seconds / len) * 100))
-                            : null;
-                        return (
-                          <tr key={l.id}>
-                            <td className={td}>{l.section}</td>
-                            <td className={td}>{l.title}</td>
-                            <td className={td}>
-                              {l.duration_minutes ? `${l.duration_minutes} min` : "-"}
-                            </td>
-                            <td className={td}>
-                              {pr ? (
-                                <>
-                                  <span className="tabular-nums">
-                                    {mmss(pr.furthest_seconds)}
-                                  </span>
-                                  {pct !== null ? ` (${pct}%)` : ""}
-                                </>
-                              ) : (
-                                "-"
-                              )}
-                            </td>
-                            <td className={td}>{pr ? mmss(pr.watch_seconds) : "-"}</td>
-                            <td className={td}>{pr?.play_count ?? 0}</td>
-                            <td className={td}>{when(pr?.last_watched_at ?? null)}</td>
-                            <td className={td}>
-                              {pr?.completed_at ? (
-                                <Status tone="ok">{when(pr.completed_at)}</Status>
-                              ) : pr ? (
-                                <Status tone="warn">Started</Status>
-                              ) : (
-                                <Status tone="mute">Not started</Status>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </Table>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm text-muted">No lessons published yet.</p>
-                )}
-              </details>
-            ))}
+        <Panel>
+          <CardHead
+            icon={ICON.calendar}
+            color={C.blue}
+            title="Lesson by lesson"
+            sub={`Open a training to see every lesson, how far ${firstName} watched and when.`}
+          />
+          <div className="grid gap-2">
+            {rows
+              .filter((r) => r.allowed || r.done || r.e)
+              .map((r, i) => {
+                const pct = r.all.length ? Math.round((r.done / r.all.length) * 100) : 0;
+                return (
+                  <details key={r.p.id} className="rounded-xl bg-[#f7f8fb] p-3">
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 text-sm">
+                      <span
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{ background: PALETTE[i % PALETTE.length] }}
+                        aria-hidden="true"
+                      />
+                      <b className="text-brand">{r.p.title}</b>
+                      <span className="text-xs text-muted">
+                        {r.e
+                          ? r.e.status === "completed"
+                            ? `Completed${r.e.completed_at ? ` ${when(r.e.completed_at)}` : ""}`
+                            : `Started ${when(r.e.started_at)}`
+                          : "Not started"}
+                        {" · "}
+                        {r.done} of {r.all.length} lessons completed
+                        {r.e?.current_lesson_id
+                          ? ` · Up next: ${titleOf.get(r.e.current_lesson_id) ?? "-"}`
+                          : ""}
+                      </span>
+                      <span className="ml-auto w-24">
+                        <Bar pct={pct} color={C.green} />
+                      </span>
+                    </summary>
+                    {r.all.length ? (
+                      <div className="mt-3 rounded-xl bg-white p-2">
+                        <Table
+                          head={[
+                            "Week / phase",
+                            "Lesson",
+                            "Length",
+                            "Furthest point",
+                            "Time watched",
+                            "Plays",
+                            "Last watched",
+                            "Completed",
+                          ]}
+                        >
+                          {r.all.map((l) => {
+                            const pr = progress.get(l.id);
+                            const len = (l.duration_minutes ?? 0) * 60;
+                            const lp =
+                              len && pr
+                                ? Math.min(
+                                    100,
+                                    Math.round((pr.furthest_seconds / len) * 100),
+                                  )
+                                : null;
+                            return (
+                              <tr key={l.id}>
+                                <td className={`${td} text-xs text-muted`}>
+                                  {l.section}
+                                </td>
+                                <td className={`${td} font-semibold`}>{l.title}</td>
+                                <td className={td}>
+                                  {l.duration_minutes ? `${l.duration_minutes} min` : "-"}
+                                </td>
+                                <td className={td}>
+                                  {pr ? (
+                                    <>
+                                      <span className="tabular-nums">
+                                        {mmss(pr.furthest_seconds)}
+                                      </span>
+                                      {lp !== null ? (
+                                        <span className="mt-1 block w-20">
+                                          <Bar pct={lp} color={C.violet} />
+                                        </span>
+                                      ) : null}
+                                    </>
+                                  ) : (
+                                    "-"
+                                  )}
+                                </td>
+                                <td className={td}>
+                                  {pr ? mmss(pr.watch_seconds) : "-"}
+                                </td>
+                                <td className={td}>{pr?.play_count ?? 0}</td>
+                                <td className={td}>
+                                  {when(pr?.last_watched_at ?? null)}
+                                </td>
+                                <td className={td}>
+                                  {pr?.completed_at ? (
+                                    <Status tone="ok">{when(pr.completed_at)}</Status>
+                                  ) : pr ? (
+                                    <Status tone="warn">Started</Status>
+                                  ) : (
+                                    <Status tone="mute">Not started</Status>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </Table>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-sm text-muted">No lessons published yet.</p>
+                    )}
+                  </details>
+                );
+              })}
+          </div>
         </Panel>
       ) : null}
     </>
@@ -757,6 +1013,17 @@ export async function ActivityTab({
       });
   }
 
+  const KIND_LOOK: Record<string, { color: string; label: string }> = {
+    workout: { color: C.green, label: "Workout" },
+    tracking: { color: C.gold, label: "Tracking" },
+    checkin: { color: C.pink, label: "Check-in" },
+    learning: { color: C.violet, label: "Training" },
+    account: { color: C.blue, label: "Account" },
+    visit: { color: C.grey, label: "App visit" },
+    support: { color: C.orange, label: "Support" },
+  };
+  const count = new Map<string, number>();
+  for (const i of items) count.set(i.kind, (count.get(i.kind) ?? 0) + 1);
   const shown = items
     .filter((i) => kind === "all" || i.kind === kind)
     .sort((a, b) => b.at.localeCompare(a.at))
@@ -769,6 +1036,36 @@ export async function ActivityTab({
 
   return (
     <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          icon={ICON.dumbbell}
+          color={C.green}
+          label="Workout updates"
+          value={count.get("workout") ?? 0}
+          note={<span className="text-muted">in her latest activity</span>}
+        />
+        <StatCard
+          icon={ICON.check}
+          color={C.pink}
+          label="Check-ins"
+          value={count.get("checkin") ?? 0}
+          note={<span className="text-muted">daily and weekly</span>}
+        />
+        <StatCard
+          icon={ICON.play}
+          color={C.violet}
+          label="Training and video"
+          value={count.get("learning") ?? 0}
+          note={<span className="text-muted">lessons, trainings, milestones</span>}
+        />
+        <StatCard
+          icon={ICON.scale}
+          color={C.gold}
+          label="Tracking"
+          value={count.get("tracking") ?? 0}
+          note={<span className="text-muted">water, steps, weight, photos</span>}
+        />
+      </div>
       <nav aria-label="Activity type" className="flex flex-wrap gap-2">
         {KINDS.map(([k, label]) => (
           <a
@@ -777,7 +1074,17 @@ export async function ActivityTab({
             aria-current={kind === k ? "page" : undefined}
             className={chipCls(kind === k)}
           >
+            {k !== "all" ? (
+              <span
+                className="size-2 rounded-full"
+                style={{ background: KIND_LOOK[k]?.color }}
+                aria-hidden="true"
+              />
+            ) : null}
             {label}
+            <span className="opacity-60">
+              {k === "all" ? items.length : (count.get(k) ?? 0)}
+            </span>
           </a>
         ))}
       </nav>
@@ -786,33 +1093,54 @@ export async function ActivityTab({
           <p className="text-sm text-muted">Nothing here yet.</p>
         </Panel>
       ) : (
-        [...byDay.entries()].map(([day, list]) => (
-          <Panel
-            key={day}
-            title={new Date(`${day}T12:00:00Z`).toLocaleDateString("en-CA", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              timeZone: "UTC",
-            })}
-          >
-            <ul className="flex flex-col divide-y divide-line">
-              {list.map((i, n) => (
-                <li key={n} className="flex items-start gap-3 py-2 text-sm">
-                  <span className="w-14 shrink-0 text-xs tabular-nums text-muted">
-                    {new Date(i.at).toLocaleTimeString("en-CA", {
-                      timeZone: "America/Vancouver",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                  <Status tone="mute">{i.kind}</Status>
-                  <span className="min-w-0 flex-1">{i.text}</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ))
+        <Panel>
+          <ol className="grid gap-5">
+            {[...byDay.entries()].map(([day, list]) => (
+              <li key={day}>
+                <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+                  {new Date(`${day}T12:00:00Z`).toLocaleDateString("en-CA", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    timeZone: "UTC",
+                  })}
+                  <span className="h-px flex-1 bg-[#eef0f5]" aria-hidden="true" />
+                  <span className="normal-case tracking-normal">{list.length}</span>
+                </h3>
+                <ul className="relative ml-1 border-l-2 border-[#eef0f5] pl-4">
+                  {list.map((i, n) => {
+                    const look = KIND_LOOK[i.kind] ?? { color: C.grey, label: i.kind };
+                    return (
+                      <li key={n} className="relative py-2">
+                        <span
+                          className="absolute -left-[23px] top-3 size-3 rounded-full ring-2 ring-white"
+                          style={{ background: look.color }}
+                          aria-hidden="true"
+                        />
+                        <span className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="text-xs tabular-nums text-muted">
+                            {new Date(i.at).toLocaleTimeString("en-CA", {
+                              timeZone: "America/Vancouver",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                          <span
+                            className="text-[11px] font-bold uppercase tracking-wider"
+                            style={{ color: look.color }}
+                          >
+                            {look.label}
+                          </span>
+                        </span>
+                        <span className="block text-sm">{i.text}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </Panel>
       )}
       <p className="text-xs text-muted">
         Shows her latest changes and actions. Your access to this page was recorded in the
@@ -840,8 +1168,14 @@ export async function GiveAccess({
     members_included?: boolean;
   }[];
   return (
-    <Panel title="Give access to a training">
-      <p className="text-sm text-muted">
+    <Panel>
+      <CardHead
+        icon={ICON.play}
+        color={C.violet}
+        title="Give access to a training"
+        sub="This training only, or the whole CK Membership"
+      />
+      <p className="rounded-xl bg-[#f7f8fb] p-3 text-sm text-muted">
         Choose <b>This training only</b> when {firstName} bought one training from you:
         only that training opens, the other member trainings stay locked. Choose{" "}
         <b>CK Membership</b> for a studio client: every member training opens. Either way
@@ -901,14 +1235,20 @@ export async function MemberTags({
   const have = new Set(((mine ?? []) as { tag_id: string }[]).map((m) => m.tag_id));
   const tags = (all.data ?? []) as { id: string; name: string }[];
   return (
-    <Panel title="Tags (internal, members never see these)">
+    <Panel>
+      <CardHead
+        icon="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"
+        color={C.blue}
+        title="Tags"
+        sub="Internal, members never see these"
+      />
       <div className="flex flex-wrap items-center gap-2">
         {tags
           .filter((t) => have.has(t.id))
           .map((t) => (
             <span
               key={t.id}
-              className="inline-flex items-center gap-1 rounded-full bg-page px-3 py-1 text-xs font-bold text-brand"
+              className="inline-flex items-center gap-1 rounded-full bg-[#e8f1fa] px-3 py-1 text-xs font-bold text-[#1f5f94]"
             >
               {t.name}
               {canEdit ? (

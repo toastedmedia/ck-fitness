@@ -3,7 +3,17 @@ import Link from "next/link";
 import { TRAINING_ANNOUNCE_DEFAULT } from "@ck/core";
 import { loadProgramEmail, welcomeLog } from "@/lib/email/training";
 import { notFound } from "next/navigation";
-import { ABtn, Flash, H1, Panel, Status, Tile, aInput } from "@/components/admin/ui";
+import {
+  ABtn,
+  Flash,
+  Panel,
+  Status,
+  aInput,
+  tabBar,
+  tabCls,
+} from "@/components/admin/ui";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
+import { Ring } from "@/components/admin/TrendChart";
 import { ActionMenu as Menu } from "@/components/admin/ActionMenu";
 import { AjaxForm } from "@/components/admin/AjaxForm";
 import { FilePick } from "@/components/admin/FilePick";
@@ -245,67 +255,105 @@ export default async function EditProgram({
     <>
       <Link
         href="/admin/programs"
-        className="-mb-2 self-start text-xs font-bold text-muted hover:text-brand"
+        className="-mb-2 self-start text-sm font-bold text-brand underline"
       >
         ← All trainings
       </Link>
-      <H1
-        sub={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {(
-              [
-                [
-                  {
-                    free: "Free",
-                    member: "Member",
-                    premium_preview: "Premium preview",
-                    coach_only: "Coach only",
-                    hidden: "Hidden",
-                  }[String(p.access_level)] ?? String(p.access_level),
-                  "#5B4BD6",
-                ],
-                [
-                  `${secs.filter((x) => !isHeading(x)).length} weeks or modules`,
-                  "#2E7FC0",
-                ],
-                [
-                  `${all.filter((l) => l.published).length} of ${all.length} lessons published`,
-                  "#2F8A4E",
-                ],
-                ...(p.members_included === false
-                  ? [["Selected members only", "#D9578A"] as const]
-                  : []),
-              ] as const
-            ).map(([text, color]) => (
-              <span key={text} className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full" style={{ background: color }} />
-                {text}
+      <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+        <div className="flex flex-wrap items-center gap-5 p-5">
+          <div className="aspect-video w-40 shrink-0 overflow-hidden rounded-xl bg-white/10">
+            {cover ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={cover} alt="" className="size-full object-cover" />
+            ) : (
+              <span className="grid size-full place-items-center text-[11px] text-white/60">
+                No cover yet
               </span>
-            ))}
-          </span>
-        }
-        right={
-          <div className="flex flex-wrap items-center gap-2">
-            <Status tone={p.published ? "ok" : "warn"}>
-              {p.published ? "Published" : "Draft"}
-            </Status>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+              Content · Training
+            </p>
+            <h1 className="font-display text-[26px] leading-tight">{p.title}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+              <span
+                className={`rounded-full px-2.5 py-0.5 font-bold ${p.published ? "bg-[#2F8A4E] text-white" : "bg-accent text-on-accent"}`}
+              >
+                {p.published ? "Published" : "Draft"}
+              </span>
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-bold">
+                {{
+                  free: "Free",
+                  member: "Member",
+                  premium_preview: "Premium preview",
+                  coach_only: "Coach only",
+                  hidden: "Hidden",
+                }[String(p.access_level)] ?? String(p.access_level)}
+              </span>
+              {p.members_included === false ? (
+                <span className="rounded-full bg-[#D9578A] px-2.5 py-0.5 font-bold">
+                  Selected members only
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
             <Link
               href={`/admin/programs/${id}/preview?as=free`}
-              className="inline-flex min-h-9 items-center rounded-xl border border-[#dfe3ec] bg-white px-3 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+              className="inline-flex min-h-10 items-center rounded-xl bg-white/12 px-4 text-sm font-bold ring-1 ring-white/20 hover:bg-white/20"
             >
               Preview as Free
             </Link>
             <Link
               href={`/admin/programs/${id}/preview?as=member`}
-              className="inline-flex min-h-9 items-center rounded-xl border border-[#dfe3ec] bg-white px-3 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+              className="inline-flex min-h-10 items-center rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
             >
               Preview as Member
             </Link>
           </div>
-        }
-      >
-        {p.title}
-      </H1>
+        </div>
+        <dl className="grid grid-cols-2 gap-4 border-t border-white/10 bg-white/5 px-5 py-4 sm:grid-cols-4">
+          {(
+            [
+              ["Phases", String(secs.filter((x) => isHeading(x)).length)],
+              ["Weeks or modules", String(secs.filter((x) => !isHeading(x)).length)],
+              [
+                "Lessons published",
+                `${all.filter((l) => l.published).length} of ${all.length}`,
+              ],
+              ["Drafts", String(all.length - all.filter((l) => l.published).length)],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-white/60">
+                {label}
+              </dt>
+              <dd className="text-sm font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <nav className={tabBar} aria-label="Training sections">
+        {(
+          [
+            ["details", "Details and publish", ""],
+            ["settings", "Instructor and settings", "?view=settings"],
+            ["progress", "Member progress", "?view=progress"],
+            ["access", "Selected members", "?view=access"],
+            ["emails", "Emails", "?view=emails"],
+          ] as const
+        ).map(([key, label, qs]) => (
+          <Link
+            key={key}
+            href={`/admin/programs/${id}${qs}`}
+            aria-current={view === key ? "page" : undefined}
+            className={tabCls(view === key)}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.lpub ? (
         <Flash>Saved and published. Members can see this lesson now.</Flash>
@@ -374,31 +422,16 @@ export default async function EditProgram({
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <aside
-          className={`rounded-card border border-line bg-surface p-2 ${view === "details" || view === "settings" || view === "progress" || view === "access" ? "" : "order-2 lg:order-none"}`}
+          className={`rounded-2xl bg-white p-3 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] ${view === "details" || view === "settings" || view === "progress" || view === "access" ? "" : "order-2 lg:order-none"}`}
           aria-label="Training outline"
         >
           <OutlineDnd programId={id} enabled={canEdit}>
-            <div className="px-2 pb-1 pt-2 text-sm font-extrabold text-brand">
-              {p.title}
+            <div className="flex items-center justify-between px-2 pb-2 pt-1">
+              <span className="font-display text-base text-brand">Outline</span>
+              <span className="text-[11px] font-bold text-muted">
+                {all.length} lessons · drag to reorder
+              </span>
             </div>
-            {(
-              [
-                ["details", "Details and publish", ""],
-                ["settings", "Instructor and settings", "?view=settings"],
-                ["progress", "Member progress", "?view=progress"],
-                ["access", "Selected members", "?view=access"],
-                ["emails", "Emails", "?view=emails"],
-              ] as const
-            ).map(([key, label, qs]) => (
-              <Link
-                key={key}
-                href={`/admin/programs/${id}${qs}`}
-                className={`${row(view === key)} min-h-10 px-2 text-sm font-bold ${view === key ? "text-accent-strong" : "text-brand"}`}
-              >
-                {label}
-              </Link>
-            ))}
-            <div className="mx-2 my-2 border-t border-line" />
             {secs.map((s, si) => {
               const isPhase = isHeading(s);
               const kind = kindOf(s.section_type);
@@ -571,17 +604,33 @@ export default async function EditProgram({
                             ⋮⋮
                           </span>
                         ) : null}
+                        <span className="ml-1 aspect-video w-10 shrink-0 overflow-hidden rounded-md bg-page">
+                          {l.thumbnail_path ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={coverUrl(String(l.thumbnail_path)) ?? ""}
+                              alt=""
+                              loading="lazy"
+                              draggable={false}
+                              className="size-full object-cover"
+                            />
+                          ) : null}
+                        </span>
                         <Link
                           href={`/admin/programs/${id}?lesson=${l.id}`}
-                          className={`min-h-10 min-w-0 flex-1 truncate px-2 py-2.5 text-sm ${selLesson?.id === l.id ? "font-bold text-accent-strong" : "text-brand"}`}
+                          className={`min-h-10 min-w-0 flex-1 truncate px-1.5 py-2.5 text-sm ${selLesson?.id === l.id ? "font-bold text-accent-strong" : "text-brand"}`}
                           title={String(l.title)}
                           draggable={false}
                         >
                           {String(l.title)}
                         </Link>
-                        <Status tone={l.published ? "ok" : "warn"}>
+                        <span
+                          title={l.published ? "Published" : "Draft"}
+                          className={`size-2.5 shrink-0 rounded-full ${l.published ? "bg-[#2F8A4E]" : "bg-[#C79A3B]"}`}
+                        />
+                        <span className="sr-only">
                           {l.published ? "Published" : "Draft"}
-                        </Status>
+                        </span>
                         {canEdit ? (
                           <Menu label={`Actions for ${l.title}`}>
                             <Link
@@ -1453,10 +1502,30 @@ export default async function EditProgram({
           {view === "progress" && progress ? (
             <>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Tile value={progress.enrolled} label="Members enrolled" />
-                <Tile value={progress.started} label="Started learning" />
-                <Tile value={progress.completed} label="Completed the training" />
-                <Tile value={`${progress.averagePercent}%`} label="Average progress" />
+                <StatCard
+                  icon={STAT_ICONS.users}
+                  color="#2E7FC0"
+                  label="Members enrolled"
+                  value={progress.enrolled}
+                />
+                <StatCard
+                  icon={STAT_ICONS.bolt}
+                  color="#5B4BD6"
+                  label="Started learning"
+                  value={progress.started}
+                />
+                <StatCard
+                  icon={STAT_ICONS.user}
+                  color="#2F8A4E"
+                  label="Completed it"
+                  value={progress.completed}
+                />
+                <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]">
+                  <Ring value={progress.averagePercent} color="#C79A3B" size={72} />
+                  <span className="text-sm font-semibold text-muted">
+                    Average progress
+                  </span>
+                </div>
               </div>
               <Panel title={`Members (${filtered.length})`}>
                 <div className="mb-3 flex flex-wrap items-center gap-2">

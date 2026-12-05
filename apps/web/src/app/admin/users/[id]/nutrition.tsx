@@ -10,7 +10,10 @@ import {
   localTime,
   type MealType,
 } from "@ck/core";
-import { ABtn, Panel, Status, Tile, aInput } from "@/components/admin/ui";
+import { ABtn, Panel, Status, aInput } from "@/components/admin/ui";
+import { StatCard } from "@/components/admin/StatCard";
+import { Ring } from "@/components/admin/TrendChart";
+import { Bar, C, CardHead, ICON, shortDay } from "./sections";
 import { audit } from "@/lib/admin";
 import { QuickMessage } from "@/components/admin/QuickMessage";
 import { adjustNutritionTarget, setScanAllowance } from "../../actions";
@@ -56,7 +59,8 @@ export async function NutritionTab({
   if (!np)
     return (
       <>
-        <Panel title="Nutrition">
+        <Panel>
+          <CardHead icon={ICON.leaf} color={C.orange} title="Nutrition" />
           <p className="text-sm">
             Nothing to show. {firstName} has not set up Nutrition yet, or has switched off
             sharing nutrition logs with the coach.
@@ -114,14 +118,26 @@ export async function NutritionTab({
           : Promise.resolve({ data: null }),
       ]);
       detail = (
-        <Panel
-          title={`Meal: ${MEAL_LABELS[meal.meal_type as MealType]} · ${meal.meal_date} ${localTime(meal.eaten_at, tz)}`}
-        >
+        <Panel>
+          <CardHead
+            icon={ICON.leaf}
+            color={MEAL_COLOR[meal.meal_type as string] ?? C.orange}
+            title={`Meal: ${MEAL_LABELS[meal.meal_type as MealType]}`}
+            sub={`${meal.meal_date} ${localTime(meal.eaten_at, tz)}`}
+            right={
+              <Link
+                href={`/admin/users/${id}?tab=nutrition`}
+                className="text-xs font-bold text-brand underline"
+              >
+                Close
+              </Link>
+            }
+          />
           {signed.data?.signedUrl ? (
             <img
               src={signed.data.signedUrl}
               alt="Meal photo"
-              className="mb-3 max-h-72 rounded-card"
+              className="mb-3 max-h-72 rounded-xl object-cover"
             />
           ) : null}
           <p className="text-sm">
@@ -142,13 +158,13 @@ export async function NutritionTab({
           {meal.description ? (
             <p className="mt-1 text-sm">Note: {meal.description}</p>
           ) : null}
-          <div className="mt-2">
+          <div className="mt-3 rounded-xl border border-[#eef0f5] p-3">
             <p className="text-xs font-bold text-brand">Reply about this meal</p>
             <QuickMessage userId={id} back="client" />
           </div>
-          <ul className="mt-2 divide-y divide-line text-sm">
+          <ul className="mt-3 grid gap-2 text-sm">
             {(items ?? []).map((i) => (
-              <li key={i.id} className="py-2">
+              <li key={i.id} className="rounded-xl bg-[#f7f8fb] px-3 py-2">
                 <b>{i.name}</b>
                 {i.serving_description ? ` · ${i.serving_description}` : ""}
                 {i.grams ? ` · ${Number(i.grams)} g` : ""}
@@ -167,94 +183,241 @@ export async function NutritionTab({
     }
   }
 
+  const week = Array.from({ length: 7 }, (_, n) => addDays(today, n - 6));
+  const perDay = new Map(days.map((d) => [d.date, d.totals]));
+  const maxKcal = Math.max(target.calories, ...days.map((d) => d.totals.calories), 1);
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile value={`${np.daily_calorie_target}`} label="Daily kcal target" />
-        <Tile value={`${np.daily_protein_target}g`} label="Daily protein target" />
-        <Tile value={`~${todayProgress.consumed.calories}`} label="Today (est. kcal)" />
-        <Tile
-          value={`${grams(todayProgress.consumed.protein)}`}
-          label="Today's protein"
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          icon={ICON.flame}
+          color={C.orange}
+          label="Calories today"
+          value={`~${todayProgress.consumed.calories}`}
+          note={
+            <span className="text-muted">of {np.daily_calorie_target} kcal target</span>
+          }
         />
-        <Tile value={avg === null ? "-" : `~${avg}`} label="7-day average kcal" />
-        <Tile value={`${proteinDays} / 7`} label="Protein target days" />
-        <Tile value={rows.length} label="Meals (7 days)" />
-        <Tile value={days.length} label="Days tracked (7)" />
+        <StatCard
+          icon={ICON.dumbbell}
+          color={C.violet}
+          label="Protein today"
+          value={grams(todayProgress.consumed.protein)}
+          note={
+            <span className={todayProgress.proteinMet ? "text-success" : "text-muted"}>
+              of {np.daily_protein_target}g target
+            </span>
+          }
+        />
+        <StatCard
+          icon={ICON.calendar}
+          color={C.blue}
+          label="7-day average"
+          value={avg === null ? "-" : `~${avg}`}
+          note={
+            <span className="text-muted">
+              kcal a day · {days.length} of 7 days tracked
+            </span>
+          }
+        />
+        <StatCard
+          icon={ICON.target}
+          color={C.green}
+          label="Protein target days"
+          value={
+            <>
+              {proteinDays}
+              <span className="text-base text-muted"> of 7</span>
+            </>
+          }
+          note={<span className="text-muted">{rows.length} meals in 7 days</span>}
+        />
       </div>
       {detail}
-      {canSetAllowance ? <ScanAllowancePanel id={id} tz={tz} /> : null}
-      <Panel title="Adjust targets">
-        <form
-          action={adjustNutritionTarget.bind(null, id)}
-          className="flex flex-wrap items-end gap-2"
-        >
-          <label className="text-xs font-bold text-brand">
-            Calories
-            <input
-              name="calories"
-              defaultValue={np.daily_calorie_target}
-              inputMode="numeric"
-              className={`${aInput} mt-1 w-32 font-normal`}
-            />
-          </label>
-          <label className="text-xs font-bold text-brand">
-            Protein (g)
-            <input
-              name="protein"
-              defaultValue={np.daily_protein_target}
-              inputMode="numeric"
-              className={`${aInput} mt-1 w-32 font-normal`}
-            />
-          </label>
-          <ABtn variant="primary">Save target</ABtn>
-        </form>
-        <p className="mt-2 text-xs text-muted">
-          Set by{" "}
-          {np.target_source === "coach"
-            ? "a coach"
-            : np.target_source === "estimated"
-              ? "the app estimate"
-              : "the member"}
-          . The member is told when a coach changes it. Keep changes conservative.
-        </p>
-      </Panel>
-      <Panel title="Latest meals">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel>
+          <CardHead
+            icon={ICON.target}
+            color={C.green}
+            title="Today against her targets"
+            sub={`${todayProgress.remainingCalories} kcal and ${grams(todayProgress.remainingProtein)} protein left`}
+          />
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              {
+                l: "Calories",
+                v: todayProgress.caloriesPct,
+                c: todayProgress.overCalories ? C.orange : C.gold,
+                n: `${todayProgress.consumed.calories} of ${np.daily_calorie_target}`,
+              },
+              {
+                l: "Protein",
+                v: todayProgress.proteinPct,
+                c: C.violet,
+                n: `${grams(todayProgress.consumed.protein)} of ${np.daily_protein_target}g`,
+              },
+            ].map((r) => (
+              <div key={r.l} className="flex flex-col items-center text-center">
+                <Ring value={r.v} color={r.c} size={80} />
+                <span className="mt-1 text-xs font-bold text-brand">{r.l}</span>
+                <span className="text-[11px] text-muted">{r.n}</span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel className="lg:col-span-2">
+          <CardHead
+            icon={ICON.calendar}
+            color={C.blue}
+            title="Last 7 days"
+            sub="Calories per day against her target (gold line). A tick means the protein target was met."
+          />
+          <ul className="grid gap-2">
+            {week.map((d) => {
+              const t = perDay.get(d);
+              return (
+                <li
+                  key={d}
+                  className="grid grid-cols-[3.5rem_1fr_6.5rem] items-center gap-3 text-xs"
+                >
+                  <span className="font-bold text-brand">{shortDay(d)}</span>
+                  <span className="relative">
+                    <Bar
+                      pct={t ? (t.calories / maxKcal) * 100 : 0}
+                      color={t && t.calories > target.calories ? C.orange : C.blue}
+                    />
+                    <span
+                      className="absolute -top-1 h-4 w-0.5 rounded bg-[#C79A3B]"
+                      style={{ left: `${(target.calories / maxKcal) * 100}%` }}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="text-right tabular-nums text-muted">
+                    {t ? (
+                      <>
+                        {t.calories} kcal{" "}
+                        <span
+                          className={
+                            t.protein >= target.protein ? "font-bold text-success" : ""
+                          }
+                        >
+                          {t.protein >= target.protein ? "✓" : `${grams(t.protein)}`}
+                        </span>
+                      </>
+                    ) : (
+                      "Not logged"
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+      </div>
+      <Panel>
+        <CardHead
+          icon={ICON.leaf}
+          color={C.orange}
+          title="Latest meals"
+          sub="Last 7 days. Open a meal to see the photo, every food and the AI estimate."
+        />
         {rows.length === 0 ? (
           <p className="text-sm text-muted">No meals logged in the last 7 days.</p>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {rows.slice(0, 12).map((m) => (
-              <li
-                key={m.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
-              >
-                <span>
-                  <Status tone="mute">{MEAL_LABELS[m.meal_type as MealType]}</Status>{" "}
-                  {m.description || "Meal"}{" "}
-                  <span className="text-xs text-muted">
-                    {m.meal_date} {localTime(m.eaten_at, tz)}
+              <li key={m.id}>
+                <Link
+                  href={`/admin/users/${id}?tab=nutrition&meal=${m.id}`}
+                  className={`block h-full rounded-xl bg-[#f7f8fb] p-3 hover:bg-page ${mealId === m.id ? "ring-2 ring-accent" : ""}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="size-2.5 rounded-full"
+                      style={{
+                        background: MEAL_COLOR[m.meal_type as string] ?? C.orange,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                      {MEAL_LABELS[m.meal_type as MealType]}
+                    </span>
+                    <span className="ml-auto text-[11px] text-muted">
+                      {shortDay(m.meal_date)} {localTime(m.eaten_at, tz)}
+                    </span>
                   </span>
-                </span>
-                <span className="flex items-center gap-3">
-                  <span className="text-xs">
-                    {m.final_calories} kcal · {grams(m.protein)} protein
+                  <span className="mt-1 line-clamp-2 block text-sm font-semibold text-brand">
+                    {m.description || "Meal"}
                   </span>
-                  <Link
-                    className="font-bold text-brand underline"
-                    href={`/admin/users/${id}?tab=nutrition&meal=${m.id}`}
-                  >
+                  <span className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-brand ring-1 ring-[#eef0f5]">
+                      {m.final_calories} kcal
+                    </span>
+                    <span className="rounded-full bg-white px-2 py-0.5 text-brand ring-1 ring-[#eef0f5]">
+                      P {grams(m.protein)}
+                    </span>
+                    <span className="rounded-full bg-white px-2 py-0.5 text-muted ring-1 ring-[#eef0f5]">
+                      C {grams(m.carbs)} · F {grams(m.fat)}
+                    </span>
+                    {m.ai_estimated ? <Status tone="mute">AI estimate</Status> : null}
+                  </span>
+                  <span className="mt-2 block text-xs font-bold text-brand underline">
                     Open
-                  </Link>
-                </span>
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
         )}
       </Panel>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <CardHead
+            icon={ICON.target}
+            color={C.gold}
+            title="Adjust targets"
+            sub={`Set by ${np.target_source === "coach" ? "a coach" : np.target_source === "estimated" ? "the app estimate" : "the member"}`}
+          />
+          <form
+            action={adjustNutritionTarget.bind(null, id)}
+            className="flex flex-wrap items-end gap-2"
+          >
+            <label className="text-xs font-bold text-brand">
+              Calories
+              <input
+                name="calories"
+                defaultValue={np.daily_calorie_target}
+                inputMode="numeric"
+                className={`${aInput} mt-1 w-32 font-normal`}
+              />
+            </label>
+            <label className="text-xs font-bold text-brand">
+              Protein (g)
+              <input
+                name="protein"
+                defaultValue={np.daily_protein_target}
+                inputMode="numeric"
+                className={`${aInput} mt-1 w-32 font-normal`}
+              />
+            </label>
+            <ABtn variant="primary">Save target</ABtn>
+          </form>
+          <p className="mt-2 text-xs text-muted">
+            The member is told when a coach changes it. Keep changes conservative.
+          </p>
+        </Panel>
+        {canSetAllowance ? <ScanAllowancePanel id={id} tz={tz} /> : null}
+      </div>
     </>
   );
 }
+
+const MEAL_COLOR: Record<string, string> = {
+  breakfast: C.gold,
+  lunch: C.green,
+  dinner: C.violet,
+  snack: C.pink,
+};
 
 /** Owners/admins set how many AI scans this member may run per day (for example an add-on with a bigger or unlimited allowance). */
 async function ScanAllowancePanel({ id, tz }: { id: string; tz: string }) {
@@ -286,8 +449,14 @@ async function ScanAllowancePanel({ id, tz }: { id: string; tz: string }) {
   );
   const mode = !a.custom ? "standard" : a.unlimited ? "unlimited" : "custom";
   return (
-    <Panel title="AI scans per day">
-      <p className="text-sm">
+    <Panel>
+      <CardHead
+        icon={ICON.camera}
+        color={C.violet}
+        title="AI scans per day"
+        sub="Owners and admins only"
+      />
+      <p className="rounded-xl bg-[#f7f8fb] p-3 text-sm">
         Used today: <b>{count ?? 0}</b> of{" "}
         <b>{a.unlimited ? `unlimited (stops at ${SCAN_SAFETY_CEILING})` : a.limit}</b>
         {a.custom ? " (this member's own allowance)" : ` (standard, ${standard})`}.

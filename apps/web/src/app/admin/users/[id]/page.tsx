@@ -9,7 +9,8 @@ import {
   displayWeight,
   type Units,
 } from "@ck/core";
-import { LineChart } from "@/components/app/charts";
+import { StatCard, LineIcon } from "@/components/admin/StatCard";
+import { Ring, TrendChart } from "@/components/admin/TrendChart";
 import {
   ABtn,
   Flash,
@@ -25,7 +26,18 @@ import { audit, SUPPORT, requireStaff } from "@/lib/admin";
 import { listInvoices } from "@/lib/stripe";
 import { NutritionTab } from "./nutrition";
 import { MemberHero, MemberOverview } from "./overview";
-import { ActivityTab, GiveAccess, MemberTags, ProgramsTab } from "./sections";
+import {
+  ActivityTab,
+  Bar,
+  C,
+  CardHead,
+  GiveAccess,
+  ICON,
+  MemberTags,
+  ProgramsTab,
+  ScaledLine,
+  shortDay,
+} from "./sections";
 import {
   addClientNote,
   deleteClientNote,
@@ -505,79 +517,157 @@ export default async function AdminClient({
     const age = p.birth_date
       ? Math.floor((Date.now() - new Date(p.birth_date).getTime()) / 31_557_600_000)
       : null;
-    const rows: [string, unknown][] = [
-      ["Age", age],
-      ["Gender", p.gender_preference],
-      [
-        "Height",
-        o?.height_cm
-          ? `${displayLength(Number(o.height_cm), units)} ${units === "imperial" ? "in" : "cm"}`
-          : null,
-      ],
-      [
-        "Starting weight",
-        o?.starting_weight_kg
-          ? `${displayWeight(Number(o.starting_weight_kg), units)} ${units === "imperial" ? "lb" : "kg"}`
-          : null,
-      ],
-      ["Main goal", o?.primary_goal],
-      ["Other goals", ((o?.secondary_goals ?? []) as string[]).join(", ")],
-      ["Level", o?.level],
-      ["Trains", o?.training_location],
-      ["Equipment", ((o?.equipment ?? []) as string[]).join(", ")],
-      [
-        "Training days",
-        ((o?.preferred_days ?? []) as number[])
-          .map((d) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d])
-          .join(", "),
-      ],
-      ["Reminder time", o?.reminder_time?.slice(0, 5)],
-      [
-        "Weekly commitment",
-        o?.weekly_commitment ? `${o.weekly_commitment} workouts` : null,
-      ],
-      ["Food preference", o?.nutrition_preference],
-      ["Usual day", o?.activity_range],
-      ["Sleep", o?.sleep_range],
-      ["Schedule constraints", o?.schedule_constraints],
-      ["Injuries or limitations", flags.limitations],
-      ["Pregnant or postpartum", flags.pregnancy_context],
-      ["Why she is starting", o?.starting_reason],
-      [
-        "Safety acknowledgement",
-        o?.health_ack_at
-          ? new Date(o.health_ack_at).toLocaleDateString("en-CA", {
-              timeZone: "America/Vancouver",
-            })
-          : null,
-      ],
+    const groups: {
+      title: string;
+      icon: string;
+      color: string;
+      rows: [string, unknown][];
+    }[] = [
+      {
+        title: "About her",
+        icon: ICON.user,
+        color: C.violet,
+        rows: [
+          ["Age", age],
+          ["Gender", p.gender_preference],
+          [
+            "Height",
+            o?.height_cm
+              ? `${displayLength(Number(o.height_cm), units)} ${units === "imperial" ? "in" : "cm"}`
+              : null,
+          ],
+          [
+            "Starting weight",
+            o?.starting_weight_kg
+              ? `${displayWeight(Number(o.starting_weight_kg), units)} ${units === "imperial" ? "lb" : "kg"}`
+              : null,
+          ],
+        ],
+      },
+      {
+        title: "Goals",
+        icon: ICON.target,
+        color: C.gold,
+        rows: [
+          ["Main goal", o?.primary_goal],
+          ["Other goals", ((o?.secondary_goals ?? []) as string[]).join(", ")],
+          ["Level", o?.level],
+          ["Why she is starting", o?.starting_reason],
+        ],
+      },
+      {
+        title: "Training and schedule",
+        icon: ICON.calendar,
+        color: C.green,
+        rows: [
+          ["Trains", o?.training_location],
+          ["Equipment", ((o?.equipment ?? []) as string[]).join(", ")],
+          [
+            "Training days",
+            ((o?.preferred_days ?? []) as number[])
+              .map((d) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d])
+              .join(", "),
+          ],
+          ["Reminder time", o?.reminder_time?.slice(0, 5)],
+          [
+            "Weekly commitment",
+            o?.weekly_commitment ? `${o.weekly_commitment} workouts` : null,
+          ],
+          ["Schedule constraints", o?.schedule_constraints],
+        ],
+      },
+      {
+        title: "Food and lifestyle",
+        icon: ICON.leaf,
+        color: C.orange,
+        rows: [
+          ["Food preference", o?.nutrition_preference],
+          ["Usual day", o?.activity_range],
+          ["Sleep", o?.sleep_range],
+        ],
+      },
     ];
+    const pregnant = flags.pregnancy_context === "yes";
+    const limits = (flags.limitations ?? "").trim();
+    const editLink = `/admin/users/${id}?tab=questionnaire&edit=1`;
+    const ghostLink =
+      "inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40";
     return (
       <>
         {head}
-        <Panel title="Onboarding questionnaire">
-          <dl className="grid gap-x-6 gap-y-3 text-sm md:grid-cols-2">
-            {rows.map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-xs text-muted">{k}</dt>
-                <dd className="font-semibold capitalize-first">{label(v)}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-xs text-muted">
-            Shared by the member. Your access to this page was recorded in the audit log.
-          </p>
-          {o ? (
-            <Link
-              href={`/admin/users/${id}?tab=questionnaire&edit=1`}
-              className="mt-3 inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
+        {!o ? (
+          <Panel>
+            <p className="text-sm text-muted">
+              {p.first_name ?? "This member"} has not answered the questionnaire yet.
+            </p>
+          </Panel>
+        ) : null}
+        <Panel>
+          <CardHead
+            icon={ICON.shield}
+            color={C.pink}
+            title="Health and safety"
+            sub="Check this before giving advice or changing her plan"
+            right={
+              o && !sp.edit ? (
+                <Link href={editLink} className={ghostLink}>
+                  Edit answers
+                </Link>
+              ) : null
+            }
+          />
+          <dl className="grid gap-2 sm:grid-cols-3">
+            <div
+              className={`rounded-xl p-3 ${limits ? "bg-[#fbeceb] ring-1 ring-[#f1c7c1]" : "bg-[#f7f8fb]"}`}
             >
-              Edit answers
-            </Link>
-          ) : null}
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                Injuries or limitations
+              </dt>
+              <dd
+                className={`mt-1 text-sm font-semibold ${limits ? "text-danger" : "text-brand"}`}
+              >
+                {limits || "None mentioned"}
+              </dd>
+            </div>
+            <div
+              className={`rounded-xl p-3 ${pregnant ? "bg-[#fbeceb] ring-1 ring-[#f1c7c1]" : "bg-[#f7f8fb]"}`}
+            >
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                Pregnant or postpartum
+              </dt>
+              <dd
+                className={`mt-1 text-sm font-semibold capitalize-first ${pregnant ? "text-danger" : "text-brand"}`}
+              >
+                {label(flags.pregnancy_context)}
+              </dd>
+            </div>
+            <div className="rounded-xl bg-[#f7f8fb] p-3">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                Safety acknowledgement
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-brand">
+                {o?.health_ack_at ? (
+                  <Status tone="ok">
+                    Agreed{" "}
+                    {new Date(o.health_ack_at).toLocaleDateString("en-CA", {
+                      timeZone: "America/Vancouver",
+                    })}
+                  </Status>
+                ) : (
+                  <Status tone="warn">Not recorded</Status>
+                )}
+              </dd>
+            </div>
+          </dl>
         </Panel>
         {sp.edit && o ? (
-          <Panel title="Edit answers (food, pregnancy, limitations)">
+          <Panel>
+            <CardHead
+              icon={ICON.note}
+              color={C.blue}
+              title="Edit answers"
+              sub="Food, pregnancy and limitations"
+            />
             <form
               action={updateQuestionnaire.bind(null, id)}
               className="grid gap-3 md:grid-cols-2"
@@ -616,23 +706,45 @@ export default async function AdminClient({
                   className={`${aInput} mt-1 py-2 font-normal`}
                 />
               </label>
-              <p className="text-xs text-muted md:col-span-2">
+              <p className="rounded-xl bg-[#f7f8fb] p-3 text-xs text-muted md:col-span-2">
                 Use this when the member tells you their situation has changed. The change
                 (before and after) is recorded, and the member&apos;s meal plan and safety
                 guidance follow the new answers.
               </p>
               <div className="flex gap-2 md:col-span-2">
                 <ABtn variant="primary">Save answers</ABtn>
-                <Link
-                  href={`/admin/users/${id}?tab=questionnaire`}
-                  className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
-                >
+                <Link href={`/admin/users/${id}?tab=questionnaire`} className={ghostLink}>
                   Cancel
                 </Link>
               </div>
             </form>
           </Panel>
         ) : null}
+        <div className="grid gap-4 lg:grid-cols-2">
+          {groups.map((g) => (
+            <Panel key={g.title}>
+              <CardHead icon={g.icon} color={g.color} title={g.title} />
+              <dl className="grid gap-2 sm:grid-cols-2">
+                {g.rows.map(([k, v]) => (
+                  <div
+                    key={k}
+                    className={`rounded-xl bg-[#f7f8fb] px-3 py-2 ${String(v ?? "").length > 40 ? "sm:col-span-2" : ""}`}
+                  >
+                    <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                      {k}
+                    </dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-brand capitalize-first">
+                      {label(v)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Panel>
+          ))}
+        </div>
+        <p className="text-xs text-muted">
+          Shared by the member. Your access to this page was recorded in the audit log.
+        </p>
       </>
     );
   }
@@ -655,69 +767,228 @@ export default async function AdminClient({
         .order("week_start", { ascending: false })
         .limit(10),
     ]);
+    const days = (daily ?? []) as {
+      check_date: string;
+      energy: string;
+      soreness: string;
+      sleep: string;
+      mood: string;
+      optional_note: string | null;
+    }[];
+    const weeks = (weekly ?? []) as {
+      week_start: string;
+      planned_workouts: number | null;
+      completed_workouts: number | null;
+      energy: number | null;
+      sleep: number | null;
+      soreness: number | null;
+      confidence: number | null;
+      obstacle: string | null;
+      note: string | null;
+    }[];
+    const avg = (k: "energy" | "sleep" | "confidence") => {
+      const v = weeks.map((w) => w[k]).filter((x): x is number => x != null);
+      return v.length
+        ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10
+        : null;
+    };
     const tone = (v: string) => (["low", "poor", "high"].includes(v) ? "warn" : "mute");
+    const chrono = [...weeks].reverse();
+    const doneW = weeks.reduce((n, w) => n + (w.completed_workouts ?? 0), 0);
+    const planW = weeks.reduce((n, w) => n + (w.planned_workouts ?? 0), 0);
     return (
       <>
         {head}
-        <Panel title="Daily check-ins (last 30)">
-          <Table head={["Date", "Energy", "Soreness", "Sleep", "Mood", "Note"]}>
-            {(
-              (daily ?? []) as {
-                check_date: string;
-                energy: string;
-                soreness: string;
-                sleep: string;
-                mood: string;
-                optional_note: string | null;
-              }[]
-            ).map((d) => (
-              <tr key={d.check_date}>
-                <td className={td}>{d.check_date}</td>
-                {[d.energy, d.soreness, d.sleep, d.mood].map((v, i) => (
-                  <td key={i} className={td}>
-                    <Status tone={tone(v) as "warn" | "mute"}>{v}</Status>
-                  </td>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            icon={ICON.check}
+            color={C.blue}
+            label="Weekly check-ins"
+            value={weeks.length}
+            note={
+              <span className="text-muted">
+                {planW ? `${doneW} of ${planW} workouts done` : "latest 10 weeks"}
+              </span>
+            }
+          />
+          <StatCard
+            icon={ICON.bolt}
+            color={C.gold}
+            label="Average energy"
+            value={avg("energy") == null ? "-" : `${avg("energy")}/5`}
+            note={<span className="text-muted">from weekly check-ins</span>}
+          />
+          <StatCard
+            icon={ICON.moon}
+            color={C.violet}
+            label="Average sleep"
+            value={avg("sleep") == null ? "-" : `${avg("sleep")}/5`}
+            note={<span className="text-muted">from weekly check-ins</span>}
+          />
+          <StatCard
+            icon={ICON.heart}
+            color={C.pink}
+            label="Daily check-ins"
+            value={days.length}
+            note={
+              <span className="text-muted">
+                confidence {avg("confidence") == null ? "-" : `${avg("confidence")}/5`}
+              </span>
+            }
+          />
+        </div>
+        {chrono.length > 1 ? (
+          <Panel>
+            <CardHead
+              icon={ICON.bolt}
+              color={C.blue}
+              title="How her weeks felt"
+              sub="Scores out of 5 from each weekly check-in. Tap a name to hide or show it."
+            />
+            <TrendChart
+              labels={chrono.map((w) => shortDay(w.week_start))}
+              unit="week"
+              initial={["energy", "sleep", "confidence"]}
+              series={[
+                {
+                  key: "energy",
+                  label: "Energy",
+                  color: C.gold,
+                  values: chrono.map((w) => w.energy ?? 0),
+                },
+                {
+                  key: "sleep",
+                  label: "Sleep",
+                  color: C.violet,
+                  values: chrono.map((w) => w.sleep ?? 0),
+                },
+                {
+                  key: "confidence",
+                  label: "Confidence",
+                  color: C.pink,
+                  values: chrono.map((w) => w.confidence ?? 0),
+                },
+                {
+                  key: "soreness",
+                  label: "Soreness",
+                  color: C.orange,
+                  values: chrono.map((w) => w.soreness ?? 0),
+                },
+                {
+                  key: "workouts",
+                  label: "Workouts done",
+                  color: C.green,
+                  values: chrono.map((w) => w.completed_workouts ?? 0),
+                },
+              ]}
+            />
+          </Panel>
+        ) : null}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel>
+            <CardHead icon={ICON.calendar} color={C.blue} title="Weekly check-ins" />
+            {weeks.length ? (
+              <ul className="grid gap-2">
+                {weeks.map((w) => {
+                  const pct = w.planned_workouts
+                    ? Math.round(((w.completed_workouts ?? 0) / w.planned_workouts) * 100)
+                    : 0;
+                  return (
+                    <li key={w.week_start} className="rounded-xl bg-[#f7f8fb] p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <b className="text-sm text-brand">
+                          Week of {shortDay(w.week_start)}
+                        </b>
+                        <span className="ml-auto text-xs font-semibold tabular-nums text-brand">
+                          {w.completed_workouts ?? 0} of {w.planned_workouts ?? 0}{" "}
+                          workouts
+                        </span>
+                      </div>
+                      <div className="mt-2">
+                        <Bar pct={pct} color={pct >= 100 ? C.green : C.blue} />
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                        {(
+                          [
+                            ["Energy", w.energy, C.gold],
+                            ["Sleep", w.sleep, C.violet],
+                            ["Soreness", w.soreness, C.orange],
+                            ["Confidence", w.confidence, C.pink],
+                          ] as const
+                        ).map(([l, v, c]) => (
+                          <span
+                            key={l}
+                            className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-brand ring-1 ring-[#eef0f5]"
+                          >
+                            <span
+                              className="size-2 rounded-full"
+                              style={{ background: c }}
+                              aria-hidden="true"
+                            />
+                            {l} {v ?? "-"}/5
+                          </span>
+                        ))}
+                      </div>
+                      {w.obstacle ? (
+                        <p className="mt-2 text-xs">
+                          <span className="font-bold text-[#D9772A]">
+                            Got in the way:{" "}
+                          </span>
+                          {label(w.obstacle)}
+                        </p>
+                      ) : null}
+                      {w.note ? (
+                        <p className="mt-1 text-sm italic text-brand">“{w.note}”</p>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">No weekly check-ins yet.</p>
+            )}
+          </Panel>
+          <Panel>
+            <CardHead
+              icon={ICON.heart}
+              color={C.pink}
+              title="Daily check-ins"
+              sub="Last 30"
+            />
+            {days.length ? (
+              <ul className="grid gap-2">
+                {days.map((d) => (
+                  <li key={d.check_date} className="rounded-xl bg-[#f7f8fb] px-3 py-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <b className="mr-1 w-16 shrink-0 text-sm text-brand">
+                        {shortDay(d.check_date)}
+                      </b>
+                      {(
+                        [
+                          ["Energy", d.energy],
+                          ["Soreness", d.soreness],
+                          ["Sleep", d.sleep],
+                          ["Mood", d.mood],
+                        ] as const
+                      ).map(([l, v]) => (
+                        <Status key={l} tone={tone(v) as "warn" | "mute"}>
+                          {l}: {v}
+                        </Status>
+                      ))}
+                    </div>
+                    {d.optional_note ? (
+                      <p className="mt-1 text-sm italic text-brand">
+                        “{d.optional_note}”
+                      </p>
+                    ) : null}
+                  </li>
                 ))}
-                <td className={td}>{d.optional_note ?? ""}</td>
-              </tr>
-            ))}
-          </Table>
-          {(daily ?? []).length === 0 ? (
-            <p className="py-3 text-sm text-muted">No daily check-ins yet.</p>
-          ) : null}
-        </Panel>
-        <Panel title="Weekly check-ins">
-          <Table
-            head={[
-              "Week of",
-              "Workouts",
-              "Energy",
-              "Sleep",
-              "Soreness",
-              "Confidence",
-              "Got in the way",
-              "Note",
-            ]}
-          >
-            {((weekly ?? []) as Record<string, string | number | null>[]).map((w) => (
-              <tr key={String(w.week_start)}>
-                <td className={td}>{String(w.week_start)}</td>
-                <td className={td}>
-                  {w.completed_workouts}/{w.planned_workouts}
-                </td>
-                <td className={td}>{w.energy}/5</td>
-                <td className={td}>{w.sleep}/5</td>
-                <td className={td}>{w.soreness}/5</td>
-                <td className={td}>{w.confidence}/5</td>
-                <td className={td}>{label(w.obstacle)}</td>
-                <td className={td}>{w.note ?? ""}</td>
-              </tr>
-            ))}
-          </Table>
-          {(weekly ?? []).length === 0 ? (
-            <p className="py-3 text-sm text-muted">No weekly check-ins yet.</p>
-          ) : null}
-        </Panel>
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">No daily check-ins yet.</p>
+            )}
+          </Panel>
+        </div>
       </>
     );
   }
@@ -738,7 +1009,7 @@ export default async function AdminClient({
           .select("*")
           .eq("user_id", id)
           .order("log_date", { ascending: false })
-          .limit(6),
+          .limit(24),
         supabase
           .from("habit_logs")
           .select("log_date,habit_type,value")
@@ -769,69 +1040,283 @@ export default async function AdminClient({
     const done = planned.filter((a) => a.status === "completed").length;
     const unit = units === "imperial" ? "lb" : "kg";
     const len = units === "imperial" ? "in" : "cm";
+    const wv = (kg: number) => displayWeight(Number(kg), units);
+    const firstW = weights[0];
+    const lastW = weights[weights.length - 1];
+    const change =
+      firstW && lastW
+        ? Math.round((wv(lastW.weight_kg) - wv(firstW.weight_kg)) * 10) / 10
+        : 0;
+    const meas = (m ?? []) as Record<string, string | number | null>[];
+    const measChrono = [...meas].reverse();
+    const PARTS = [
+      ["waist_cm", "Waist", C.violet],
+      ["hips_cm", "Hips", C.pink],
+      ["bust_cm", "Bust", C.blue],
+      ["thigh_cm", "Thigh", C.orange],
+      ["arm_cm", "Arm", C.green],
+    ] as const;
+    const partChange = PARTS.map(([k, l, c]) => {
+      const vals = measChrono.filter((r) => r[k] != null).map((r) => Number(r[k]));
+      return {
+        k,
+        l,
+        c,
+        first: vals.length ? displayLength(vals[0], units) : null,
+        last: vals.length ? displayLength(vals[vals.length - 1], units) : null,
+      };
+    });
+    const changedParts = partChange.filter(
+      (x) => x.first != null && x.last != null && x.first !== x.last,
+    ).length;
+    const days14 = [...byDay.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+    const maxWater = Math.max(1, ...days14.map(([, v]) => v.water));
+    const maxSteps = Math.max(1, ...days14.map(([, v]) => v.steps));
+    const workoutPct = planned.length ? Math.round((done / planned.length) * 100) : 0;
     return (
       <>
         {head}
-        <Panel title="Weight">
-          <LineChart
-            label="Weight over time"
-            unit={` ${unit}`}
-            points={weights.slice(-16).map((x) => ({
-              x: x.log_date.slice(5),
-              y: displayWeight(Number(x.weight_kg), units),
-            }))}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            icon={ICON.scale}
+            color={C.gold}
+            label="Starting weight"
+            value={
+              firstW ? (
+                <>
+                  {wv(firstW.weight_kg)}{" "}
+                  <span className="text-base text-muted">{unit}</span>
+                </>
+              ) : (
+                "-"
+              )
+            }
+            note={
+              <span className="text-muted">
+                {firstW ? shortDay(firstW.log_date) : "No weigh-ins yet"}
+              </span>
+            }
           />
-          <p className="mt-1 text-xs text-muted">
-            {weights.length
-              ? `Latest ${displayWeight(Number(weights[weights.length - 1].weight_kg), units)} ${unit} on ${weights[weights.length - 1].log_date}. ${weights.length} weigh-ins in total.`
-              : "No weigh-ins yet."}
-          </p>
-        </Panel>
-        <Panel title="Measurements">
-          <Table
-            head={[
-              "Date",
-              `Waist (${len})`,
-              `Hips (${len})`,
-              `Bust (${len})`,
-              `Thigh (${len})`,
-              `Arm (${len})`,
-            ]}
-          >
-            {((m ?? []) as Record<string, string | number | null>[]).map((r) => (
-              <tr key={String(r.log_date)}>
-                <td className={td}>{String(r.log_date)}</td>
-                {["waist_cm", "hips_cm", "bust_cm", "thigh_cm", "arm_cm"].map((k) => (
-                  <td key={k} className={td}>
-                    {r[k] != null ? displayLength(Number(r[k]), units) : "-"}
-                  </td>
+          <StatCard
+            icon={ICON.scale}
+            color={C.violet}
+            label="Weight now"
+            value={
+              lastW ? (
+                <>
+                  {wv(lastW.weight_kg)}{" "}
+                  <span className="text-base text-muted">{unit}</span>
+                </>
+              ) : (
+                "-"
+              )
+            }
+            note={
+              <span className="text-muted">
+                {lastW
+                  ? `${shortDay(lastW.log_date)} · ${weights.length} weigh-ins`
+                  : "No weigh-ins yet"}
+              </span>
+            }
+          />
+          <StatCard
+            icon={ICON.target}
+            color={C.green}
+            label="Change"
+            value={
+              weights.length > 1 ? (
+                <>
+                  {change > 0 ? "+" : ""}
+                  {change} <span className="text-base text-muted">{unit}</span>
+                </>
+              ) : (
+                "-"
+              )
+            }
+            note={
+              weights.length > 1 ? (
+                <span
+                  className={
+                    change < 0
+                      ? "text-success"
+                      : change > 0
+                        ? "text-[#D9772A]"
+                        : "text-muted"
+                  }
+                >
+                  since the first weigh-in
+                </span>
+              ) : (
+                <span className="text-muted">Needs two weigh-ins</span>
+              )
+            }
+          />
+          <StatCard
+            icon={ICON.ruler}
+            color={C.pink}
+            label="Measurements changed"
+            value={
+              <>
+                {changedParts}
+                <span className="text-base text-muted"> of 5</span>
+              </>
+            }
+            note={
+              <span className="text-muted">
+                {meas.length ? `${meas.length} times measured` : "No measurements yet"}
+              </span>
+            }
+          />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Panel className="lg:col-span-2">
+            <CardHead
+              icon={ICON.scale}
+              color={C.gold}
+              title="Weight"
+              sub="Scaled to her own range so small changes show. Hover a point for the date."
+            />
+            {weights.length ? (
+              <ScaledLine
+                values={weights.slice(-30).map((x) => wv(x.weight_kg))}
+                labels={weights.slice(-30).map((x) => shortDay(x.log_date))}
+                color={C.gold}
+                unit={unit}
+              />
+            ) : (
+              <p className="text-sm text-muted">No weigh-ins yet.</p>
+            )}
+          </Panel>
+          <Panel>
+            <CardHead
+              icon={ICON.dumbbell}
+              color={C.green}
+              title="Last 14 days"
+              sub="Planned workouts done"
+            />
+            <div className="flex items-center gap-4">
+              <Ring value={workoutPct} color={C.green} size={84} />
+              <p className="text-sm">
+                <b className="font-display text-2xl text-brand">
+                  {done} of {planned.length}
+                </b>
+                <span className="block text-xs text-muted">workouts completed</span>
+              </p>
+            </div>
+            {days14.length ? (
+              <ul className="mt-4 grid gap-1.5">
+                {days14.map(([d, v]) => (
+                  <li
+                    key={d}
+                    className="grid grid-cols-[3.5rem_1fr_1fr] items-center gap-2 text-[11px]"
+                  >
+                    <span className="font-bold text-brand">{shortDay(d)}</span>
+                    <span title={`${v.water} mL water`}>
+                      <Bar pct={(v.water / maxWater) * 100} color={C.blue} />
+                      <span className="text-muted">{v.water} mL</span>
+                    </span>
+                    <span title={`${v.steps} steps`}>
+                      <Bar pct={(v.steps / maxSteps) * 100} color={C.orange} />
+                      <span className="text-muted">
+                        {v.steps ? v.steps.toLocaleString("en-CA") : "-"} steps
+                      </span>
+                    </span>
+                  </li>
                 ))}
-              </tr>
-            ))}
-          </Table>
-          {(m ?? []).length === 0 ? (
-            <p className="py-3 text-sm text-muted">No measurements yet.</p>
-          ) : null}
-        </Panel>
-        <Panel title="Last 14 days">
-          <p className="text-sm">
-            Workouts:{" "}
-            <b>
-              {done} of {planned.length}
-            </b>{" "}
-            completed ({planned.length ? Math.round((done / planned.length) * 100) : 0}%)
-          </p>
-          <Table head={["Day", "Water (mL)", "Steps"]}>
-            {[...byDay.entries()]
-              .sort((a, b) => b[0].localeCompare(a[0]))
-              .map(([d, v]) => (
-                <tr key={d}>
-                  <td className={td}>{d}</td>
-                  <td className={td}>{v.water}</td>
-                  <td className={td}>{v.steps || "-"}</td>
-                </tr>
-              ))}
-          </Table>
+              </ul>
+            ) : (
+              <p className="mt-3 text-xs text-muted">No water or steps logged.</p>
+            )}
+          </Panel>
+        </div>
+        <Panel>
+          <CardHead
+            icon={ICON.ruler}
+            color={C.pink}
+            title="Measurements"
+            sub={`In ${len}. Tap a name to show or hide it.`}
+          />
+          {meas.length ? (
+            <>
+              <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {partChange.map((x) => {
+                  const d =
+                    x.first != null && x.last != null
+                      ? Math.round((x.last - x.first) * 10) / 10
+                      : null;
+                  return (
+                    <div key={x.k} className="rounded-xl bg-[#f7f8fb] px-3 py-2">
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
+                        <span
+                          className="size-2 rounded-full"
+                          style={{ background: x.c }}
+                          aria-hidden="true"
+                        />
+                        {x.l}
+                      </span>
+                      <b className="font-display text-lg text-brand">
+                        {x.last ?? "-"} <span className="text-xs text-muted">{len}</span>
+                      </b>
+                      <span
+                        className={`block text-[11px] font-semibold ${d == null || d === 0 ? "text-muted" : d < 0 ? "text-success" : "text-[#D9772A]"}`}
+                      >
+                        {d == null
+                          ? "-"
+                          : d === 0
+                            ? "No change"
+                            : `${d > 0 ? "+" : ""}${d} since first`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {measChrono.length > 1 ? (
+                <TrendChart
+                  labels={measChrono.map((r) => shortDay(String(r.log_date)))}
+                  unit="measurement"
+                  initial={["waist_cm", "hips_cm"]}
+                  series={PARTS.map(([k, l, c]) => ({
+                    key: k,
+                    label: l,
+                    color: c,
+                    values: measChrono.map((r) =>
+                      r[k] != null ? displayLength(Number(r[k]), units) : 0,
+                    ),
+                  }))}
+                />
+              ) : null}
+              <details className="mt-3">
+                <summary className="cursor-pointer text-xs font-bold text-brand">
+                  Every measurement
+                </summary>
+                <div className="mt-2">
+                  <Table
+                    head={[
+                      "Date",
+                      `Waist (${len})`,
+                      `Hips (${len})`,
+                      `Bust (${len})`,
+                      `Thigh (${len})`,
+                      `Arm (${len})`,
+                    ]}
+                  >
+                    {meas.map((r) => (
+                      <tr key={String(r.log_date)}>
+                        <td className={td}>{String(r.log_date)}</td>
+                        {PARTS.map(([k]) => (
+                          <td key={k} className={td}>
+                            {r[k] != null ? displayLength(Number(r[k]), units) : "-"}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </Table>
+                </div>
+              </details>
+            </>
+          ) : (
+            <p className="text-sm text-muted">No measurements yet.</p>
+          )}
         </Panel>
       </>
     );
@@ -872,42 +1357,117 @@ export default async function AdminClient({
       : { data: [] };
     const url = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
     const weeks = [...new Set(list.map((x) => x.week_start))];
+    const POSES = ["front", "side", "back", "arms_raised"];
+    const firstFront = [...list].reverse().find((x) => x.pose === "front");
+    const lastFront = list.find((x) => x.pose === "front");
+    const photo = (
+      ph: (typeof list)[number] | undefined,
+      pose: string,
+      wk: string,
+      tag?: string,
+    ) =>
+      ph ? (
+        <figure key={pose + (tag ?? "")} className="relative">
+          <img
+            src={url.get(ph.storage_path) ?? undefined}
+            alt={`${pose} photo, week of ${wk}`}
+            className="aspect-[3/4] w-full rounded-xl object-cover"
+          />
+          <figcaption className="absolute bottom-2 left-2 rounded-full bg-brand/85 px-2.5 py-0.5 text-[11px] font-bold capitalize text-white">
+            {tag ? `${tag} · ` : ""}
+            {label(pose)}
+          </figcaption>
+        </figure>
+      ) : (
+        <div
+          key={pose}
+          className="grid aspect-[3/4] place-items-center rounded-xl border-2 border-dashed border-[#e6e9f0] bg-[#f7f8fb] text-center text-xs text-muted"
+        >
+          <span>
+            <LineIcon d={ICON.camera} className="mx-auto mb-1 size-5" />
+            <span className="capitalize">{label(pose)}</span>
+            <br />
+            not taken
+          </span>
+        </div>
+      );
     return (
       <>
         {head}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard
+            icon={ICON.camera}
+            color={C.violet}
+            label="Photos"
+            value={list.length}
+            note={<span className="text-muted">latest 48 shown</span>}
+          />
+          <StatCard
+            icon={ICON.calendar}
+            color={C.blue}
+            label="Weeks with photos"
+            value={weeks.length}
+            note={<span className="text-muted">four poses a week</span>}
+          />
+          <StatCard
+            icon={ICON.clock}
+            color={C.gold}
+            label="First week"
+            value={weeks.length ? shortDay(weeks[weeks.length - 1]) : "-"}
+          />
+          <StatCard
+            icon={ICON.check}
+            color={C.green}
+            label="Latest week"
+            value={weeks.length ? shortDay(weeks[0]) : "-"}
+          />
+        </div>
         {weeks.length === 0 ? (
           <Panel>
             <p className="text-sm text-muted">No photos uploaded yet.</p>
           </Panel>
         ) : (
-          weeks.map((wk) => (
-            <Panel key={wk} title={`Week of ${wk}`}>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                {["front", "side", "back", "arms_raised"].map((pose) => {
-                  const ph = list.find((x) => x.week_start === wk && x.pose === pose);
-                  return ph ? (
-                    <figure key={pose}>
-                      <img
-                        src={url.get(ph.storage_path) ?? undefined}
-                        alt={`${pose} photo, week of ${wk}`}
-                        className="aspect-[3/4] w-full rounded-xl object-cover"
-                      />
-                      <figcaption className="mt-1 text-xs text-muted">
-                        {label(pose)}
-                      </figcaption>
-                    </figure>
-                  ) : (
-                    <div
-                      key={pose}
-                      className="grid aspect-[3/4] place-items-center rounded-xl bg-page text-xs text-muted"
-                    >
-                      {label(pose)}: none
+          <>
+            {firstFront && lastFront && firstFront.id !== lastFront.id ? (
+              <Panel>
+                <CardHead
+                  icon={ICON.camera}
+                  color={C.pink}
+                  title="First and latest, front"
+                  sub={`${shortDay(firstFront.week_start)} and ${shortDay(lastFront.week_start)}`}
+                />
+                <div className="grid max-w-md grid-cols-2 gap-3">
+                  {photo(firstFront, "front", firstFront.week_start, "First")}
+                  {photo(lastFront, "front", lastFront.week_start, "Latest")}
+                </div>
+              </Panel>
+            ) : null}
+            <Panel>
+              <CardHead icon={ICON.calendar} color={C.blue} title="Every week" />
+              <div className="grid gap-5">
+                {weeks.map((wk) => (
+                  <section key={wk}>
+                    <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+                      Week of {shortDay(wk)}
+                      <span className="h-px flex-1 bg-[#eef0f5]" aria-hidden="true" />
+                      <span className="normal-case tracking-normal">
+                        {list.filter((x) => x.week_start === wk).length} of 4
+                      </span>
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                      {POSES.map((pose) =>
+                        photo(
+                          list.find((x) => x.week_start === wk && x.pose === pose),
+                          pose,
+                          wk,
+                        ),
+                      )}
                     </div>
-                  );
-                })}
+                  </section>
+                ))}
               </div>
             </Panel>
-          ))
+          </>
         )}
       </>
     );
@@ -942,47 +1502,80 @@ export default async function AdminClient({
   return (
     <>
       {head}
-      <Panel title="Add a private note">
-        <form action={addClientNote.bind(null, id)} className="flex flex-col gap-2">
-          <textarea
-            name="body"
-            rows={3}
-            maxLength={2000}
-            required
-            placeholder="For example: prefers morning sessions, knee needs low-impact alternatives"
-            className={`${aInput} py-2`}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel className="lg:sticky lg:top-4 lg:self-start">
+          <CardHead
+            icon={ICON.note}
+            color={C.gold}
+            title="Add a private note"
+            sub="Staff only. The member never sees notes."
           />
-          <ABtn variant="primary" className="self-start">
-            Add note
-          </ABtn>
-        </form>
-        <p className="mt-2 text-xs text-muted">
-          Notes are private to staff. The member never sees them.
-        </p>
-      </Panel>
-      {list.map((n) => (
-        <Panel key={n.id}>
-          <p className="whitespace-pre-line text-sm">{n.body}</p>
-          <div className="mt-2 flex items-center justify-between text-xs text-muted">
-            <span>
-              {(n.author_id && who.get(n.author_id)) || "Staff"} ·{" "}
-              {new Date(n.created_at).toLocaleString("en-CA", {
-                timeZone: "America/Vancouver",
+          <form action={addClientNote.bind(null, id)} className="flex flex-col gap-2">
+            <textarea
+              name="body"
+              rows={5}
+              maxLength={2000}
+              required
+              placeholder="For example: prefers morning sessions, knee needs low-impact alternatives"
+              className={`${aInput} py-2`}
+            />
+            <ABtn variant="primary" className="self-start">
+              Add note
+            </ABtn>
+          </form>
+        </Panel>
+        <Panel className="lg:col-span-2">
+          <CardHead
+            icon={ICON.users}
+            color={C.blue}
+            title="Notes"
+            sub={`${list.length} ${list.length === 1 ? "note" : "notes"}, newest first`}
+          />
+          {list.length ? (
+            <ul className="grid gap-2">
+              {list.map((n, i) => {
+                const name = (n.author_id && who.get(n.author_id)) || "Staff";
+                return (
+                  <li key={n.id} className="flex gap-3 rounded-xl bg-[#f7f8fb] p-3">
+                    <span
+                      className="grid size-9 shrink-0 place-items-center rounded-full font-display text-sm text-white"
+                      style={{
+                        background: [C.violet, C.blue, C.pink, C.green, C.orange][i % 5],
+                      }}
+                      aria-hidden="true"
+                    >
+                      {name.charAt(0)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 text-xs">
+                        <b className="text-brand">{name}</b>
+                        <span className="text-muted">
+                          {new Date(n.created_at).toLocaleString("en-CA", {
+                            timeZone: "America/Vancouver",
+                          })}
+                        </span>
+                        {n.author_id === me.id || roles.includes("owner") ? (
+                          <form
+                            action={deleteClientNote.bind(null, id, n.id)}
+                            className="ml-auto"
+                          >
+                            <button className="font-bold text-danger underline">
+                              Delete
+                            </button>
+                          </form>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 whitespace-pre-line text-sm">{n.body}</p>
+                    </div>
+                  </li>
+                );
               })}
-            </span>
-            {n.author_id === me.id || roles.includes("owner") ? (
-              <form action={deleteClientNote.bind(null, id, n.id)}>
-                <button className="font-bold text-danger underline">Delete</button>
-              </form>
-            ) : null}
-          </div>
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">No notes yet.</p>
+          )}
         </Panel>
-      ))}
-      {list.length === 0 ? (
-        <Panel>
-          <p className="text-sm text-muted">No notes yet.</p>
-        </Panel>
-      ) : null}
+      </div>
     </>
   );
 }
