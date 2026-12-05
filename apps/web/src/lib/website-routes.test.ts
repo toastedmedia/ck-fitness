@@ -26,6 +26,14 @@ describe("website addresses", () => {
       "/programs/chardikala_inperson.html",
       "/programs/chardikala_onlineprograms.html",
       "/winter-challenge",
+      "/bootcamp/",
+      "/nutritionhandout",
+      "/onlineclub/",
+      "/onlineconsultation/",
+      "/OnlineConsultation",
+      "/register/",
+      "/studiotraining/index.html",
+      "/bootcamp/chardikala_programs_hub.html",
     ]) {
       const r = await visit(path);
       expect(r.to, path).toBeNull();
@@ -37,8 +45,10 @@ describe("website addresses", () => {
     const page = async (p: string) => new URL((await visit(p)).page!).pathname;
     expect(await page("/")).toBe("/site/links.html");
     expect(await page("/winter-challenge")).toBe("/site/index.html");
-    // Before the Hostinger copy is connected, the old consultation address opens our booking page.
-    expect(await page("/onlineconsultation")).toBe("/site/consult.html");
+    // The old Hostinger consultation form keeps its address.
+    expect(await page("/onlineconsultation/")).toBe(
+      "/site/onlineconsultation/index.html",
+    );
     // Stripe's return address for Winter Challenge buyers still shows the thank-you.
     expect(await page("/?paid=1")).toBe("/site/index.html");
   });
@@ -51,12 +61,7 @@ describe("website addresses", () => {
   it("passes the old Hostinger folders through unchanged once connected", async () => {
     process.env.LEGACY_SITE_ORIGIN = "https://old.chardikalafitness.com";
     try {
-      for (const p of [
-        "/bootcamp/",
-        "/freetraining",
-        "/onlineconsultation/index.html?x=1",
-        "/register",
-      ]) {
+      for (const p of ["/freetraining/", "/some-other-folder/page.html?x=1"]) {
         const r = await visit(p);
         expect(r.to, p).toBeNull();
         expect(r.page, p).toBe(`https://old.chardikalafitness.com${p}`);

@@ -18,6 +18,15 @@ const SHORT_LINKS: Record<string, string> = {
   "/story": `${LINKS_PAGE}?utm_source=instagram&utm_medium=story&utm_campaign=ig_story`,
 };
 const WINTER_PAGE = "/site/index.html";
+/** Folders from the old Hostinger site, kept at their addresses (files in public/site/<folder>/). */
+const HOSTINGER_FOLDERS = [
+  "bootcamp",
+  "nutritionhandout",
+  "onlineclub",
+  "onlineconsultation",
+  "register",
+  "studiotraining",
+];
 const SITE_PAGES: Record<string, string> = {
   // The home address opens the links page (book a consultation, Winter Challenge, app, WhatsApp).
   "/": "/site/links.html",
@@ -31,6 +40,17 @@ const SITE_PAGES: Record<string, string> = {
   "/winter": WINTER_PAGE,
   "/winterchallenge": WINTER_PAGE,
   "/index.html": WINTER_PAGE,
+  // The pages that lived in folders on Hostinger, at the same addresses (copied 2026-12-05).
+  ...Object.fromEntries(
+    HOSTINGER_FOLDERS.flatMap((f) => [
+      [`/${f}`, `/site/${f}/index.html`],
+      [`/${f}/index.html`, `/site/${f}/index.html`],
+    ]),
+  ),
+  // Their "All programs" link pointed to a page that no longer existed; it opens the programs page.
+  "/bootcamp/chardikala_programs_hub.html": "/site/programs/index.html",
+  "/studiotraining/chardikala_programs_hub.html": "/site/programs/index.html",
+  "/chardikala_programs_hub.html": "/site/programs/index.html",
   // The older website pages (in-person and online programs).
   "/programs": "/site/programs/index.html",
   "/programs/index.html": "/site/programs/index.html",
@@ -48,10 +68,6 @@ export function legacyOrigin(): string | null {
   const v = (process.env.LEGACY_SITE_ORIGIN ?? "").trim().replace(/\/$/, "");
   return /^https:\/\/[a-z0-9.-]+$/i.test(v) ? v : null;
 }
-/** Until the Hostinger copy is connected, the old consultation address opens our booking page. */
-const LEGACY_FALLBACK: Record<string, string> = {
-  "/onlineconsultation": "/site/consult.html",
-};
 /** Addresses on the website domain that belong to the app (old emails and bookmarks). */
 const APP_PATHS =
   /^\/(signup|login|forgot-password|reset-password|auth|privacy|terms|support|home|onboarding|membership|accountability|profile|progress|notifications|community|nutrition|admin|api|booking|dev)(\/|$)/i;
@@ -68,11 +84,12 @@ export function middleware(request: NextRequest) {
     const page =
       key === "/" && request.nextUrl.searchParams.get("paid") === "1"
         ? WINTER_PAGE
-        : (SITE_PAGES[key] ?? (legacy ? undefined : LEGACY_FALLBACK[key]));
+        : SITE_PAGES[key];
     if (page) {
-      const url = request.nextUrl.clone();
-      url.pathname = page;
-      return NextResponse.rewrite(url);
+      // A fresh address (not a copy) so "/bootcamp/" does not become ".../index.html/".
+      return NextResponse.rewrite(
+        new URL(`${page}${request.nextUrl.search}`, request.url),
+      );
     }
     // Website files and the tracking endpoint stay on the website.
     if (
