@@ -6,6 +6,7 @@ import {
   renderCampaign,
   resolveMembership,
   skipStep,
+  sendingHour,
   type AutomationStep,
   type AutomationTrigger,
   type MembershipRow,
@@ -150,6 +151,20 @@ export async function stopRunsForStage(db: Db, contactId: string, stage: string)
       .in("automation_id", ids);
 }
 
+const DAY = 86_400_000;
+
+/** Did this lead get a marketing email (campaign or series) in the last 20 hours? */
+async function emailedRecently(db: Db, contactId: string, now: Date): Promise<boolean> {
+  const { count } = await db
+    .from("crm_activities")
+    .select("id", { count: "exact", head: true })
+    .eq("contact_id", contactId)
+    .eq("kind", "sent")
+    .like("body", "Email sent%")
+    .gte("created_at", new Date(now.getTime() - 20 * 3600_000).toISOString());
+  return (count ?? 0) > 0;
+}
+
 /** Cron: sends the automation emails that are due. Claims each step first so it never sends twice. */
 export async function processAutomations(db: Db, limit = 200) {
   const now = new Date();
@@ -161,6 +176,8 @@ export async function processAutomations(db: Db, limit = 200) {
     .order("next_at")
     .limit(limit);
   if (error) return { sent: 0, skipped: "not ready (0037)" };
+  // Only send in the daytime, Vancouver time (9:00 to 19:59); due emails wait for 9:00.
+  if (!sendingHour(now)) return { sent: 0, skipped: "outside sending hours" };
   const autos = new Map<string, AutomationRow>();
   let sent = 0;
   for (const r of (due ?? []) as {
@@ -190,6 +207,14 @@ export async function processAutomations(db: Db, limit = 200) {
       continue;
     }
     const step = a.steps?.[r.step];
+    // At most one marketing email a day per person (campaigns and every series together).
+    if (step && (await emailedRecently(db, r.contact_id, now))) {
+      await db
+        .from("crm_automation_runs")
+        .update({ next_at: new Date(now.getTime() + DAY).toISOString() })
+        .match({ ...key, step: r.step, status: "active" });
+      continue;
+    }
     // Claim: move to the next step before sending.
     const next = nextStepAt(a.steps ?? [], r.step + 1, now);
     const { data: claimed } = await db
@@ -230,15 +255,17 @@ export async function processAutomations(db: Db, limit = 200) {
         continue;
       }
     }
-    // Left out (the series carries on with the next one) if they already did this.
+    // The series reached its goal (joined the app / became a member): it ends here.
     if (
       step.skip_if &&
       skipStep(
         step.skip_if,
         await progressOf(db, c.user_id as string | null, c.email as string),
       )
-    )
+    ) {
+      await stop(step.skip_if === "joined" ? "Joined the app" : "Became a member");
       continue;
+    }
     const unsub = leadUnsubscribeUrl(c.id as string);
     const mail = renderCampaign(
       {
@@ -268,6 +295,24 @@ export async function processAutomations(db: Db, limit = 200) {
       body: `${ok ? "Email sent" : "Email FAILED"} (automation "${a.name}", step ${r.step + 1}): ${step.subject}`,
     });
     if (ok) sent++;
+    else {
+      // Resend down or a daily limit: try this step again in 2 hours, at most 3 times.
+      const { count } = await db
+        .from("crm_activities")
+        .select("id", { count: "exact", head: true })
+        .eq("contact_id", c.id)
+        .like("body", `Email FAILED (automation "${a.name}", step ${r.step + 1})%`);
+      if ((count ?? 0) < 3)
+        await db
+          .from("crm_automation_runs")
+          .update({
+            step: r.step,
+            status: "active",
+            next_at: new Date(now.getTime() + 2 * 3600_000).toISOString(),
+          })
+          .match(key);
+      else await stop("Email failed 3 times");
+    }
   }
   return { sent };
 }

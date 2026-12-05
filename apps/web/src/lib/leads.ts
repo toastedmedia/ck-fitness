@@ -262,7 +262,7 @@ export async function leadFromMember(db: Db, userId: string): Promise<void> {
       .eq("user_id", userId)
       .maybeSingle();
     if (linked) return;
-    await upsertContact(db, {
+    const saved = await upsertContact(db, {
       email: p.email as string,
       first_name: (p.first_name as string) ?? "",
       last_name: (p.last_name as string) ?? "",
@@ -272,6 +272,11 @@ export async function leadFromMember(db: Db, userId: string): Promise<void> {
       // 6 months (the "Free app to CK Membership" series relies on it; Profile email switches still apply).
       enquiry: true,
     });
+    // An existing lead (e.g. imported from Go High Level) who now joined the app starts the
+    // app sign-up series too (new contacts already start it inside upsertContact). Once per lead.
+    if (saved?.id) {
+      await triggerAutomations(db, "new_lead", "app", [saved.id]);
+    }
   } catch (e) {
     console.error("lead from member failed", (e as Error).message);
   }

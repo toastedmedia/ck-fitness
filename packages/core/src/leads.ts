@@ -245,3 +245,15 @@ export function cleanSteps(raw: Partial<AutomationStep>[]): AutomationStep[] {
     .filter((s) => s.subject && s.body)
     .slice(0, 10);
 }
+
+/** Marketing emails go out 9:00 to 19:59 Vancouver time; anything due at night waits for 9:00. */
+export function sendingHour(now: Date): boolean {
+  const h = Number(
+    new Intl.DateTimeFormat("en-CA", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: "America/Vancouver",
+    }).format(now),
+  );
+  return h >= 9 && h < 20;
+}

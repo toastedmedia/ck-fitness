@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanSteps,
+  sendingHour,
   impliedUntil,
   leadEmailable,
   memberEmailsOff,
@@ -128,5 +129,15 @@ describe("memberEmailsOff", () => {
     expect(memberEmailsOff({ email: true, new_content: true })).toBe(false);
     expect(memberEmailsOff({ email: false, new_content: true })).toBe(true);
     expect(memberEmailsOff({ email: true, new_content: false })).toBe(true);
+  });
+});
+
+describe("sendingHour", () => {
+  it("sends in the Vancouver daytime only", () => {
+    // 2026-10-01 is before BC stopped changing clocks: UTC-7.
+    expect(sendingHour(new Date("2026-10-01T16:00:00Z"))).toBe(true); // 9:00
+    expect(sendingHour(new Date("2026-10-02T02:59:00Z"))).toBe(true); // 19:59
+    expect(sendingHour(new Date("2026-10-02T03:00:00Z"))).toBe(false); // 20:00
+    expect(sendingHour(new Date("2026-10-01T15:59:00Z"))).toBe(false); // 8:59
   });
 });
