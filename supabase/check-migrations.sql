@@ -49,7 +49,9 @@ with need(mig, kind, tbl, col) as (values
   ('0044','table','coach_suggestions',null),
   ('0045','table','coach_checkins',null),
   ('0050','column','coach_messages','topic'),
-  ('0050','column','coach_messages','theme')
+  ('0050','column','coach_messages','theme'),
+  ('0051','column','email_campaigns','scheduled_for'),
+  ('0051','table','email_templates',null)
 ), found as (
   select n.*, case n.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=n.tbl)

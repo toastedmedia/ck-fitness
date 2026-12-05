@@ -20,8 +20,11 @@ export function CampaignResults({
   rows,
   show,
   deliveryKnown,
+  base,
 }: {
   campaignId: string;
+  /** Where the filter links go (default: the campaign page). */
+  base?: string;
   rows: PersonResult[];
   show: string | undefined;
   /** False until Resend's delivery messages are connected. */
@@ -74,7 +77,7 @@ export function CampaignResults({
         {RESULT_FILTERS.map((f) => (
           <Link
             key={f.key}
-            href={`/admin/emails/${campaignId}?show=${f.key}`}
+            href={`${base ?? `/admin/emails/${campaignId}?`}show=${f.key}`}
             scroll={false}
             aria-current={filter === f.key ? "true" : undefined}
             className={chipCls(filter === f.key)}

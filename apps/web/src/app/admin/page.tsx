@@ -96,7 +96,7 @@ export default async function AdminToday({
         n: att.bounced,
         text: `${att.bounced} email${att.bounced > 1 ? "s" : ""} bounced`,
         sub: "This week · check the addresses",
-        href: "/admin/emails?tab=blasts",
+        href: "/admin/emails/campaigns",
         tone: "navy",
       },
   ].filter(Boolean) as {

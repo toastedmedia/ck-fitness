@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  automationDays,
+  bodyToEditorBlocks,
+  editorBlocksToBody,
   campaignBlocks,
   renderCampaign,
   safeCtaUrl,
@@ -92,5 +95,40 @@ describe("training emails", () => {
     expect(e.html).toContain("You were given this training.");
     expect(e.html).not.toContain("offers and news");
     expect(e.html).toContain("https://app.example.com/programs/winter");
+  });
+});
+
+describe("email editor blocks", () => {
+  it("turns a body into blocks and back without changing it", () => {
+    const body = [
+      "Hi {{name}}, welcome.",
+      "## What you get",
+      "- Two workouts\n- A daily plan",
+      "::offer\nThis week\n50% off\nFor new members\ncode: WIN50",
+      "::cards\n12-Week | Real strength\nMeal plans | Desi food",
+    ].join("\n\n");
+    const blocks = bodyToEditorBlocks(body);
+    expect(blocks.map((b) => b.kind)).toEqual([
+      "text",
+      "title",
+      "list",
+      "offer",
+      "cards",
+    ]);
+    expect(editorBlocksToBody(blocks)).toBe(body);
+  });
+  it("drops empty blocks and keeps text on one line", () => {
+    expect(
+      editorBlocksToBody([
+        { kind: "text", text: "  " },
+        { kind: "list", items: ["", "One"] },
+        { kind: "text", text: "a\nb" },
+      ]),
+    ).toBe("- One\n\na b");
+  });
+  it("counts the day of each automation email", () => {
+    expect(
+      automationDays([{ delay_days: 3 }, { delay_days: 4 }, { delay_days: 0 }]),
+    ).toEqual([3, 7, 7]);
   });
 });

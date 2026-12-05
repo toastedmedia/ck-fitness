@@ -297,3 +297,80 @@ export const TRAINING_ANNOUNCE_DEFAULT = {
   heading: "{{training}} is here",
   body: "Hi {{name}},\n\nWe just added {{training}} to the Chardikala Fitness app and we would love for you to try it.\n\nOpen the app, tap Trainings and start whenever you are ready.",
 };
+
+/* ------------------------------------------------------------------ block editor */
+/** One block in the email editor. The email body is still plain text, so old emails keep working. */
+export type EditorBlock =
+  | { kind: "text"; text: string }
+  | { kind: "title"; text: string }
+  | { kind: "list"; items: string[] }
+  | { kind: "offer"; label: string; big: string; line: string; code: string }
+  | { kind: "cards"; items: { title: string; text: string }[] };
+
+/** Turns an email body into editor blocks (same rules as the email itself). */
+export function bodyToEditorBlocks(body: string): EditorBlock[] {
+  const out: EditorBlock[] = [];
+  for (const b of campaignBlocks(body)) {
+    if (b.type === "p") out.push({ kind: "text", text: b.text });
+    else if (b.type === "h") out.push({ kind: "title", text: b.text });
+    else if (b.type === "ul") out.push({ kind: "list", items: b.items });
+    else if (b.type === "offer")
+      out.push({ kind: "offer", label: b.label, big: b.big, line: b.line, code: b.code });
+    else out.push({ kind: "cards", items: b.items });
+  }
+  return out;
+}
+
+const oneLine = (s: string) => s.replace(/\s*\n\s*/g, " ").trim();
+
+/** Turns editor blocks back into the email body text. Empty blocks are dropped. */
+export function editorBlocksToBody(blocks: EditorBlock[]): string {
+  const parts: string[] = [];
+  for (const b of blocks) {
+    if (b.kind === "text") {
+      const t = oneLine(b.text);
+      if (t)
+        parts.push(
+          t.startsWith("::") || t.startsWith("## ") || t.startsWith("- ")
+            ? ` ${t}`.trim() && `​${t}`
+            : t,
+        );
+    } else if (b.kind === "title") {
+      const t = oneLine(b.text);
+      if (t) parts.push(`## ${t}`);
+    } else if (b.kind === "list") {
+      const items = b.items.map(oneLine).filter(Boolean);
+      if (items.length) parts.push(items.map((i) => `- ${i}`).join("\n"));
+    } else if (b.kind === "offer") {
+      if (b.big.trim() || b.code.trim())
+        parts.push(
+          [
+            "::offer",
+            oneLine(b.label) || "Offer",
+            oneLine(b.big),
+            oneLine(b.line),
+            b.code.trim() ? `code: ${b.code.trim()}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        );
+    } else {
+      const items = b.items
+        .slice(0, 3)
+        .map((i) => ({
+          title: oneLine(i.title).replace(/\|/g, "/"),
+          text: oneLine(i.text),
+        }))
+        .filter((i) => i.title || i.text);
+      if (items.length)
+        parts.push(["::cards", ...items.map((i) => `${i.title} | ${i.text}`)].join("\n"));
+    }
+  }
+  return parts.join("\n\n");
+}
+
+/** Day each step of an automation goes out, counting the waits ("delay_days") one after another. */
+export function automationDays(steps: { delay_days?: number | null }[]): number[] {
+  let day = 0;
+  return steps.map((s) => (day += Math.max(0, Number(s.delay_days) || 0)));
+}

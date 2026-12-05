@@ -8,6 +8,7 @@ import { Flash, H1 } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { imageUrlOf, siteBase, type CampaignRow } from "@/lib/email/campaign";
 import { mailingAddress } from "@/lib/email/mailing";
+import { builderData, localInput } from "@/lib/email/builder";
 import { saveCampaign } from "../../../actions";
 
 export const metadata: Metadata = { title: "Edit email" };
@@ -17,11 +18,11 @@ export default async function EditCampaign({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; step?: string; saved?: string; test?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { supabase } = await requireStaff(OPS);
+  const { supabase, db } = await requireStaff(OPS);
   const { data } = await supabase
     .from("email_campaigns")
     .select("*")
@@ -30,27 +31,30 @@ export default async function EditCampaign({
   if (!data) notFound();
   const c = data as CampaignRow;
   if (c.status !== "draft") redirect(`/admin/emails/${id}`);
-  const [{ data: tags }, { data: trainings }] = await Promise.all([
-    supabase.from("member_tags").select("id,name").order("name"),
-    supabase.from("programs").select("id,title,slug").order("sort_order"),
-  ]);
-  const { data: automations } = await supabase
-    .from("crm_automations")
-    .select("id,name,active")
-    .order("name");
+  const data2 = await builderData(db);
+  const ERR: Record<string, string> = {
+    when: "Pick a day and time at least a few minutes from now.",
+    confirm: "Tick the box to confirm before sending.",
+    send: "The test email did not send. Check the email connection.",
+    save: "Could not save. Try again.",
+  };
   return (
     <>
       <Link
-        href={`/admin/emails/${id}`}
+        href="/admin/emails/campaigns"
         className="text-sm font-bold text-brand underline"
       >
-        ← Back
+        ← Campaigns
       </Link>
-      <H1>Edit email</H1>
+      <H1 sub="Four steps: who gets it, the email, the subject, then send.">{c.name}</H1>
+      {sp.saved ? <Flash>Saved.</Flash> : null}
+      {sp.test ? (
+        <Flash>Test sent to {sp.test}. Check your inbox (and spam).</Flash>
+      ) : null}
       {sp.error ? (
         <Flash bad>
-          Could not save. Add a subject and a message, and keep any picture or GIF under 2
-          MB.
+          {ERR[sp.error] ??
+            "Could not save. Add a subject and a message, and keep any picture or GIF under 2 MB."}
         </Flash>
       ) : null}
       <CampaignForm
@@ -89,11 +93,17 @@ export default async function EditCampaign({
               ? (c.audience.daily_plan?.join(", ") ?? "")
               : DEFAULT_DAILY_PLAN,
         }}
-        tags={tags ?? []}
-        trainings={trainings ?? []}
+        tags={data2.tags}
+        trainings={data2.trainings}
+        templates={data2.templates}
         imageUrl={imageUrlOf(c.image_path)}
         siteUrl={siteBase()}
-        automations={automations ?? []}
+        automations={data2.automations}
+        startStep={Number(sp.step) || 2}
+        canTest
+        scheduledFor={localInput(
+          (c as CampaignRow & { scheduled_for?: string | null }).scheduled_for,
+        )}
         mailingAddress={await mailingAddress(supabase)}
       />
     </>

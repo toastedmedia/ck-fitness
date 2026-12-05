@@ -31,6 +31,7 @@ import {
   STAFF_ROLES,
   type AudienceKey,
   type EmailKey,
+  zonedTime,
 } from "@ck/core";
 import { CONTENT, OPS, SUPPORT, audit, requireStaff } from "@/lib/admin";
 import { processCrmQueue } from "@/lib/crm";
@@ -1545,13 +1546,13 @@ export async function reorderOutline(
 export async function sendTestEmail(formData: FormData): Promise<void> {
   const { user, db } = await requireStaff(OPS);
   const key = str(formData, "key") as EmailKey;
-  if (!(key in EMAIL_LABELS)) redirect("/admin/emails?error=key");
+  if (!(key in EMAIL_LABELS)) redirect("/admin/emails/app?error=key");
   const { data: me } = await db
     .from("profiles")
     .select("email,first_name")
     .eq("user_id", user.id)
     .maybeSingle();
-  if (!me?.email) redirect("/admin/emails?error=noemail");
+  if (!me?.email) redirect("/admin/emails/app?error=noemail");
   const site = (
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.chardikalafitness.com"
   ).replace(/\/$/, "");
@@ -1572,7 +1573,7 @@ export async function sendTestEmail(formData: FormData): Promise<void> {
     text: e.text,
   });
   redirect(
-    `/admin/emails?tab=auto&${ok ? `sent=${encodeURIComponent(me.email)}` : "error=send"}`,
+    `/admin/emails/app?${ok ? `sent=${encodeURIComponent(me.email)}` : "error=send"}`,
   );
 }
 
@@ -1724,6 +1725,10 @@ export async function saveCampaign(id: string, formData: FormData): Promise<void
       redirect(`/admin/emails/${id === "new" ? "new" : `${id}/edit`}?error=image`);
     row.image_path = path;
   } else if (formData.get("remove_image") === "on") row.image_path = null;
+  else if (
+    /^emails\/[\w-]+\.(jpg|png|webp|gif)$/.test(str(formData, "template_image_path", 120))
+  )
+    row.image_path = str(formData, "template_image_path", 120);
   let target = id;
   if (id === "new") {
     const { data, error } = await supabase
@@ -1747,7 +1752,130 @@ export async function saveCampaign(id: string, formData: FormData): Promise<void
     id === "new" ? "campaign.create" : "campaign.update",
     target,
   );
-  redirect(`/admin/emails/${target}?saved=1`);
+  const then = str(formData, "then", 20);
+  const step = Math.min(4, Math.max(1, Number(str(formData, "step", 2)) || 1));
+  const edit = `/admin/emails/${target}/edit`;
+  const { db } = await requireStaff(OPS);
+  if (then === "test") {
+    const sentTo = await testCampaignToMe(target);
+    redirect(
+      `${edit}?step=3&${sentTo ? `test=${encodeURIComponent(sentTo)}` : "error=send"}`,
+    );
+  }
+  if (then === "schedule") {
+    const local = str(formData, "scheduled_local", 20);
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(local);
+    const at = m ? zonedTime(m[1], m[2], "America/Vancouver") : null;
+    if (!at || Number.isNaN(at.getTime()) || at.getTime() < Date.now() + 60_000)
+      redirect(`${edit}?step=4&error=when`);
+    const { error } = await db
+      .from("email_campaigns")
+      .update({ scheduled_for: at.toISOString() })
+      .eq("id", target)
+      .eq("status", "draft");
+    if (error) redirect(`${edit}?step=4&error=save`);
+    await audit(supabase, user.id, "campaign.schedule", target, { at: at.toISOString() });
+    redirect(`/admin/emails/${target}?scheduled=1`);
+  }
+  // Saving or sending takes it off any schedule (ignored before SQL 0051).
+  await db.from("email_campaigns").update({ scheduled_for: null }).eq("id", target);
+  if (then === "send") {
+    if (str(formData, "confirm", 5) !== "yes") redirect(`${edit}?step=4&error=confirm`);
+    await launchCampaign(target);
+  }
+  redirect(`${edit}?saved=1&step=${step}`);
+}
+
+/** Sends the saved campaign to the signed-in owner/admin. Returns their address, or null. */
+async function testCampaignToMe(id: string): Promise<string | null> {
+  const { user, db } = await requireStaff(OPS);
+  const { data } = await db
+    .from("email_campaigns")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  const { data: me } = await db
+    .from("profiles")
+    .select("email,first_name")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!data || !me?.email) return null;
+  const c = data as CampaignRow;
+  const site = siteBase();
+  const e = renderCampaign(
+    { ...toCampaign(c), imageUrl: imageUrlOf(c.image_path) },
+    { name: me.first_name ?? undefined, email: me.email },
+    {
+      siteUrl: site,
+      mailingAddress: await mailingAddress(db),
+      unsubscribeUrl: `${site}/api/email/unsubscribe?c=${usesNewsConsent(c.audience ?? {}) ? "content" : "marketing"}&t=sample`,
+      reason: usesNewsConsent(c.audience ?? {})
+        ? "You are getting this because you get news about trainings and the app."
+        : undefined,
+    },
+  );
+  const ok = await sendRaw({
+    to: me.email,
+    subject: `[TEST] ${e.subject}`,
+    html: e.html,
+    text: e.text,
+  });
+  return ok ? me.email : null;
+}
+
+/** Takes a scheduled campaign off the schedule; it goes back to being a draft. */
+export async function unscheduleCampaign(id: string): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  await db
+    .from("email_campaigns")
+    .update({ scheduled_for: null })
+    .eq("id", id)
+    .eq("status", "draft");
+  await audit(supabase, user.id, "campaign.unschedule", id);
+  redirect(`/admin/emails/${id}?unscheduled=1`);
+}
+
+/** Saves the current design as a reusable template (Email -> Templates). */
+export async function saveEmailTemplate(t: {
+  name: string;
+  subject: string;
+  preheader: string;
+  heading: string;
+  body: string;
+  cta_label: string;
+  cta_url: string;
+  image_path: string | null;
+}): Promise<boolean> {
+  const { supabase, user } = await requireStaff(OPS);
+  const cut = (v: unknown, n: number) =>
+    String(v ?? "")
+      .trim()
+      .slice(0, n);
+  if (!cut(t.body, 6000)) return false;
+  const { error } = await supabase.from("email_templates").insert({
+    name: cut(t.name, 80) || "My template",
+    subject: cut(t.subject, 150),
+    preheader: cut(t.preheader, 150),
+    heading: cut(t.heading, 150),
+    body: cut(t.body, 6000),
+    cta_label: cut(t.cta_label, 40),
+    cta_url: cut(t.cta_url, 500),
+    image_path:
+      t.image_path && /^emails\/[\w-]+\.(jpg|png|webp|gif)$/.test(t.image_path)
+        ? t.image_path
+        : null,
+    created_by: user.id,
+  });
+  if (!error) await audit(supabase, user.id, "email_template.create", "");
+  return !error;
+}
+
+/** Deletes one saved template. */
+export async function deleteEmailTemplate(id: string): Promise<void> {
+  const { supabase, user } = await requireStaff(OPS);
+  await supabase.from("email_templates").delete().eq("id", id);
+  await audit(supabase, user.id, "email_template.delete", id);
+  redirect("/admin/emails/templates?deleted=1");
 }
 
 async function loadCampaign(id: string) {
@@ -1862,7 +1990,7 @@ export async function deleteCampaign(id: string): Promise<void> {
     await supabase.from("email_campaigns").delete().eq("id", id);
     await audit(supabase, user.id, "campaign.delete", id);
   }
-  redirect("/admin/emails");
+  redirect("/admin/emails/campaigns");
 }
 
 export async function duplicateCampaign(id: string): Promise<void> {

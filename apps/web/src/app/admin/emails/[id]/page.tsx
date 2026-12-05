@@ -26,6 +26,7 @@ import {
   resumeCampaign,
   sendCampaignTest,
   setDailyPlan,
+  unscheduleCampaign,
 } from "../../actions";
 
 export const metadata: Metadata = { title: "Email" };
@@ -42,6 +43,8 @@ export default async function CampaignPage({
     error?: string;
     confirm?: string;
     show?: string;
+    scheduled?: string;
+    unscheduled?: string;
   }>;
 }) {
   const { id } = await params;
@@ -135,13 +138,41 @@ export default async function CampaignPage({
   const results = leads && !draft ? await campaignResults(db, id) : null;
   const allowance = leads && sending && !c.paused_at ? await allowanceNow(db, c) : null;
   const waitingNote = results?.find((r) => r.status === "pending" && r.note)?.note;
+  const scheduledFor = draft
+    ? ((c as CampaignRow & { scheduled_for?: string | null }).scheduled_for ?? null)
+    : null;
   return (
     <>
-      <Link href="/admin/emails" className="text-sm font-bold text-brand underline">
-        ← All emails
+      <Link
+        href="/admin/emails/campaigns"
+        className="text-sm font-bold text-brand underline"
+      >
+        ← Campaigns
       </Link>
-      <H1>{c.name}</H1>
+      <H1 sub={`Subject: ${c.subject}`}>{c.name}</H1>
       {sp.saved ? <Flash>Saved.</Flash> : null}
+      {sp.unscheduled ? (
+        <Flash>Taken off the schedule. It is a draft again.</Flash>
+      ) : null}
+      {scheduledFor ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#f6eedc] p-4 text-sm text-[#6f5712]">
+          <b>
+            {sp.scheduled ? "Scheduled. " : ""}It goes out{" "}
+            {new Date(scheduledFor).toLocaleString("en-CA", {
+              timeZone: "America/Vancouver",
+              weekday: "long",
+              month: "short",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            })}{" "}
+            (Vancouver time).
+          </b>
+          <form action={unscheduleCampaign.bind(null, id)} className="ml-auto">
+            <ABtn>Take off the schedule</ABtn>
+          </form>
+        </div>
+      ) : null}
       {sp.test ? (
         <Flash>Test sent to {sp.test}. Check your inbox (and spam).</Flash>
       ) : null}
@@ -251,22 +282,20 @@ export default async function CampaignPage({
           {draft ? (
             <>
               <Link
-                href={`/admin/emails/${id}/edit`}
+                href={`/admin/emails/${id}/edit?step=4`}
+                className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand"
+              >
+                Continue: review and send
+              </Link>
+              <Link
+                href={`/admin/emails/${id}/edit?step=2`}
                 className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
               >
-                Edit
+                Edit the email
               </Link>
               <form action={sendCampaignTest.bind(null, id)}>
                 <ABtn>Send a test to me</ABtn>
               </form>
-              {sp.confirm ? null : (
-                <Link
-                  href={`/admin/emails/${id}?confirm=1`}
-                  className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
-                >
-                  {leads ? "Send to leads…" : "Send to members…"}
-                </Link>
-              )}
             </>
           ) : null}
           {leads && sending ? (
