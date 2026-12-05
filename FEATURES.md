@@ -92,6 +92,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 
 ## Admin portal (`/admin`, 7 places since 2026-12-05: Today, People, Ask Coach, Content, Messages, Money, Settings)
 
+- **Look (design C, every page since 2026-12-05):** navy menu with a gold highlight, white pages; each page opens with its place, a one-line explanation and coloured stat cards, then group tiles or chips as filters and side-by-side panels with charts and rings. Includes the training builder (header card, tab row, outline with lesson pictures), every member profile tab, Leads (stage tiles, board, lead profile card), the campaign page and Ask Coach.
 - **Email (Messages -> Email):** six tabs: Dashboard (sent, delivered, open and click rates, joined the app, unsubscribed, chart, what is running now, inbox health), Campaigns, Automations (each drawn as a flow with the day of every email), Subscribers (leads and app members in one list), Templates (ready-made and saved) and Reports. Create campaign is 4 steps: who gets it, design (templates and a block editor with live preview), subject, then send now, schedule or a few each day, with a timeline of everything that will happen.
 
 - **Members (People -> Members):** group tiles with counts (Everyone, CK Members, Free, New this week, Quiet 7+ days, Setup not finished), search and sort, training progress and last-7-days activity per person; tap a person for a side panel with rings, a quick message, their Ask Coach questions and recent activity, plus Open full profile.
