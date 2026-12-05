@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { resolveMembership } from "@ck/core";
+import { addDays, dayKey, resolveMembership } from "@ck/core";
+import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
 import { MemberImport } from "@/components/admin/MemberImport";
+import { SidePanel } from "@/components/admin/SidePanel";
 import { UsersBulk } from "@/components/admin/UsersBulk";
-import { ABtn, Flash, H1, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
+import { ABtn, Flash, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
 import { SUPPORT, requireStaff } from "@/lib/admin";
+import { readAll } from "@/lib/leads";
 import { addMember, bulkDeleteAccounts, bulkGiveAccess, bulkTag } from "../actions";
+import { MemberPanel } from "./panel";
 
-export const metadata: Metadata = { title: "Users" };
+export const metadata: Metadata = { title: "Members" };
 
 const FILTERS = [
-  ["all", "All"],
-  ["members", "Members"],
-  ["free", "Free"],
-  ["quiet", "Quiet 7+ days"],
-  ["incomplete", "Not finished onboarding"],
+  ["all", "Everyone", "#141B36"],
+  ["members", "CK Members", "#C79A3B"],
+  ["free", "Free", "#2E7FC0"],
+  ["new", "New this week", "#2F8A4E"],
+  ["quiet", "Quiet 7+ days", "#D9578A"],
+  ["incomplete", "Setup not finished", "#D9772A"],
 ] as const;
 
 const SORTS = [
@@ -40,6 +45,8 @@ export default async function AdminUsers({
     skipped?: string;
     failed?: string;
     s?: string;
+    p?: string;
+    sent?: string;
   }>;
 }) {
   const {
@@ -53,10 +60,13 @@ export default async function AdminUsers({
     skipped,
     failed,
     s: sortParam,
+    p: panelId,
+    sent,
   } = await searchParams;
   const filter = FILTERS.some(([k]) => k === f) ? f : "all";
   const sort = SORTS.some(([k]) => k === sortParam) ? sortParam! : "newest";
-  const { db, roles } = await requireStaff(SUPPORT);
+  const ctx = await requireStaff(SUPPORT);
+  const { db, roles } = ctx;
   const isOps = roles.includes("owner") || roles.includes("admin");
   const term = q.trim().replace(/[%,()]/g, "");
   const { data: progList } =
@@ -86,47 +96,18 @@ export default async function AdminUsers({
           title: string;
         }[])
       : [];
-  let tagged: string[] | null = null;
+  let tagged: Set<string> | null = null;
   if (tag && tagsOk) {
     const { data: tm } = await db
       .from("member_tag_map")
       .select("user_id")
       .eq("tag_id", tag)
       .limit(5000);
-    tagged = ((tm ?? []) as { user_id: string }[]).map((x) => x.user_id);
+    tagged = new Set(((tm ?? []) as { user_id: string }[]).map((x) => x.user_id));
   }
 
-  let query = db
-    .from("profiles")
-    .select(
-      "user_id,first_name,last_name,email,phone,onboarding_complete,last_active_at,created_at,coach_access_at",
-    )
-    .order(
-      sort === "name"
-        ? "first_name"
-        : sort === "active" || sort === "inactive"
-          ? "last_active_at"
-          : "created_at",
-      {
-        ascending: sort === "oldest" || sort === "name" || sort === "inactive",
-        // Never-active people go last when sorting by recent activity, first for "least active".
-        nullsFirst: sort === "inactive",
-      },
-    )
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (term)
-    query = query.or(
-      `email.ilike.%${term}%,first_name.ilike.%${term}%,last_name.ilike.%${term}%,phone.ilike.%${term}%`,
-    );
-  if (filter === "incomplete") query = query.eq("onboarding_complete", false);
-  if (tagged)
-    query = query.in(
-      "user_id",
-      tagged.length ? tagged : ["00000000-0000-0000-0000-000000000000"],
-    );
-  const { data } = await query;
-  const all = (data ?? []) as {
+  // Everyone is loaded once (a few thousand rows at most), so the group counts, search and sorting agree.
+  type P = {
     user_id: string;
     first_name: string | null;
     last_name: string | null;
@@ -135,9 +116,99 @@ export default async function AdminUsers({
     onboarding_complete: boolean;
     last_active_at: string | null;
     created_at: string;
-    coach_access_at: string | null;
-  }[];
-  const ids = all.map((r) => r.user_id);
+  };
+  const [everyone, memRows, riskRows, staffRows] = await Promise.all([
+    readAll<P>((a, b) =>
+      db
+        .from("profiles")
+        .select(
+          "user_id,first_name,last_name,email,phone,onboarding_complete,last_active_at,created_at",
+        )
+        .range(a, b),
+    ),
+    readAll<{
+      user_id: string;
+      entitlement: string;
+      status: string;
+      period_end: string | null;
+      cancel_at_period_end: boolean;
+    }>((a, b) =>
+      db
+        .from("memberships")
+        .select("user_id,entitlement,status,period_end,cancel_at_period_end")
+        .range(a, b),
+    ),
+    readAll<{ user_id: string; state: string }>((a, b) =>
+      db.from("risk_states").select("user_id,state").range(a, b),
+    ),
+    db.from("staff_roles").select("user_id").eq("active", true),
+  ]);
+  const mem = new Map(memRows.rows.map((m) => [m.user_id, resolveMembership(m)]));
+  const risk = new Map(riskRows.rows.map((r) => [r.user_id, r.state]));
+  const staff = new Set(
+    ((staffRows.data ?? []) as { user_id: string }[]).map((s) => s.user_id),
+  );
+  const paid = (id: string) => ["active", "grace"].includes(mem.get(id)?.state ?? "none");
+  const quiet = (id: string) =>
+    ["at_risk_7d", "at_risk_14d"].includes(risk.get(id) ?? "");
+  const weekAgoIso = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const isNew = (p: P) => p.created_at >= weekAgoIso;
+  const inGroup = (p: P, g: string) =>
+    g === "members"
+      ? paid(p.user_id)
+      : g === "free"
+        ? !paid(p.user_id)
+        : g === "quiet"
+          ? quiet(p.user_id)
+          : g === "new"
+            ? isNew(p)
+            : g === "incomplete"
+              ? !p.onboarding_complete
+              : true;
+  const lc = term.toLowerCase();
+  const base = everyone.rows.filter(
+    (p) =>
+      (!tagged || tagged.has(p.user_id)) &&
+      (!lc ||
+        [p.email, p.first_name, p.last_name, p.phone, `${p.first_name} ${p.last_name}`]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(lc))),
+  );
+  const counts = Object.fromEntries(
+    FILTERS.map(([k]) => [k, base.filter((p) => inGroup(p, k)).length]),
+  ) as Record<string, number>;
+  const cmp = (a: string | null, b: string | null, nullsFirst: boolean) =>
+    a === b
+      ? 0
+      : a == null
+        ? nullsFirst
+          ? -1
+          : 1
+        : b == null
+          ? nullsFirst
+            ? 1
+            : -1
+          : a < b
+            ? -1
+            : 1;
+  const matched = base
+    .filter((p) => inGroup(p, filter))
+    .sort((a, b) =>
+      sort === "name"
+        ? `${a.first_name ?? ""} ${a.last_name ?? ""}`.localeCompare(
+            `${b.first_name ?? ""} ${b.last_name ?? ""}`,
+          )
+        : sort === "active"
+          ? -cmp(a.last_active_at, b.last_active_at, true)
+          : sort === "inactive"
+            ? cmp(a.last_active_at, b.last_active_at, true)
+            : sort === "oldest"
+              ? cmp(a.created_at, b.created_at, false)
+              : -cmp(a.created_at, b.created_at, false),
+    );
+  const rows = matched.slice(0, 100);
+  const ids = rows.map((r) => r.user_id);
+
   const tagOf = new Map<string, string[]>();
   if (tagsOk && ids.length) {
     const { data: tm } = await db
@@ -151,49 +222,89 @@ export default async function AdminUsers({
         nameById.get(row.tag_id) ?? "",
       ]);
   }
-  const [{ data: ms }, { data: rs }] = await Promise.all([
-    ids.length
-      ? db
-          .from("memberships")
-          .select("user_id,entitlement,status,period_end,cancel_at_period_end")
-          .in("user_id", ids)
-      : { data: [] },
-    ids.length
-      ? db.from("risk_states").select("user_id,state").in("user_id", ids)
-      : { data: [] },
-  ]);
-  const mem = new Map(
-    (
-      (ms ?? []) as {
-        user_id: string;
-        entitlement: string;
-        status: string;
-        period_end: string | null;
-        cancel_at_period_end: boolean;
-      }[]
-    ).map((m) => [m.user_id, resolveMembership(m)]),
+
+  // Current training, its progress, and lessons finished on each of the last 7 days.
+  const [enrolRows, doneRows, lessonRows] = ids.length
+    ? await Promise.all([
+        readAll<{
+          user_id: string;
+          program_id: string;
+          started_at: string | null;
+          programs: { title: string } | null;
+        }>((a, b) =>
+          db
+            .from("program_enrollments")
+            .select("user_id,program_id,started_at,programs(title)")
+            .in("user_id", ids)
+            .range(a, b),
+        ),
+        readAll<{ user_id: string; lesson_id: string; completed_at: string }>((a, b) =>
+          db
+            .from("lesson_progress")
+            .select("user_id,lesson_id,completed_at")
+            .in("user_id", ids)
+            .not("completed_at", "is", null)
+            .range(a, b),
+        ),
+        readAll<{ id: string; program_sections: { program_id: string } | null }>((a, b) =>
+          db
+            .from("lessons")
+            .select("id,program_sections(program_id)")
+            .eq("published", true)
+            .range(a, b),
+        ),
+      ])
+    : [{ rows: [] }, { rows: [] }, { rows: [] }];
+  const programOfLesson = new Map(
+    lessonRows.rows.map((l) => [l.id, l.program_sections?.program_id ?? ""]),
   );
-  const risk = new Map(
-    ((rs ?? []) as { user_id: string; state: string }[]).map((r) => [r.user_id, r.state]),
-  );
-  const paid = (id: string) => ["active", "grace"].includes(mem.get(id)?.state ?? "none");
-  const rows = all
-    .filter((r) =>
-      filter === "members"
-        ? paid(r.user_id)
-        : filter === "free"
-          ? !paid(r.user_id)
-          : filter === "quiet"
-            ? ["at_risk_7d", "at_risk_14d"].includes(risk.get(r.user_id) ?? "")
-            : true,
-    )
-    .slice(0, 100);
-  const ago = (iso: string | null) =>
-    iso
-      ? `${Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000))}d ago`
-      : "never";
+  const lessonsIn = new Map<string, number>();
+  for (const pid of programOfLesson.values())
+    lessonsIn.set(pid, (lessonsIn.get(pid) ?? 0) + 1);
+  const currentOf = new Map<string, { id: string; title: string; at: string }>();
+  for (const e of enrolRows.rows) {
+    const prev = currentOf.get(e.user_id);
+    const at = e.started_at ?? "";
+    if (!prev || at > prev.at)
+      currentOf.set(e.user_id, { id: e.program_id, title: e.programs?.title ?? "", at });
+  }
+  const todayKey = dayKey(new Date());
+  const days = Array.from({ length: 7 }, (_, i) => addDays(todayKey, i - 6));
+  const doneIn = new Map<string, Set<string>>();
+  const perDay = new Map<string, number[]>();
+  for (const d of doneRows.rows) {
+    const pid = programOfLesson.get(d.lesson_id) ?? "";
+    const key = `${d.user_id}|${pid}`;
+    if (!doneIn.has(key)) doneIn.set(key, new Set());
+    doneIn.get(key)!.add(d.lesson_id);
+    const i = days.indexOf(dayKey(new Date(d.completed_at)));
+    if (i >= 0) {
+      const arr = perDay.get(d.user_id) ?? [0, 0, 0, 0, 0, 0, 0];
+      arr[i] += 1;
+      perDay.set(d.user_id, arr);
+    }
+  }
+  const training = (id: string) => {
+    const c = currentOf.get(id);
+    if (!c) return null;
+    const total = lessonsIn.get(c.id) ?? 0;
+    const doneN = doneIn.get(`${id}|${c.id}`)?.size ?? 0;
+    return {
+      title: c.title,
+      pct: total ? Math.min(100, Math.round((doneN / total) * 100)) : 0,
+    };
+  };
+
+  const ago = (iso: string | null) => {
+    if (!iso) return "Never";
+    const d = Math.max(
+      0,
+      Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000),
+    );
+    return d === 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`;
+  };
   const href = (extra: Record<string, string>) =>
-    `/admin/users?${new URLSearchParams({ ...(term ? { q: term } : {}), f: filter, ...(tag ? { tag } : {}), ...(sort !== "newest" ? { s: sort } : {}), ...extra })}`;
+    `/admin/users?${new URLSearchParams({ ...(term ? { q: term } : {}), ...(filter !== "all" ? { f: filter } : {}), ...(tag ? { tag } : {}), ...(sort !== "newest" ? { s: sort } : {}), ...extra })}`;
   const joined = (iso: string) =>
     new Date(iso).toLocaleDateString("en-CA", {
       timeZone: "America/Vancouver",
@@ -201,38 +312,47 @@ export default async function AdminUsers({
       month: "short",
       year: "numeric",
     });
+  const AV = ["#5B4BD6", "#D9578A", "#2F8A4E", "#2E7FC0", "#C79A3B", "#D9772A"];
+  const avColor = (id: string) =>
+    AV[[...id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AV.length];
 
   return (
     <>
-      <H1
-        right={
-          isOps ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/admin/users?view=add"
-                className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-sm font-bold text-on-brand"
-              >
-                + Add member
-              </Link>
-              <Link
-                href="/admin/users?view=import"
-                className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
-              >
-                Import CSV
-              </Link>
-              <a
-                href="/admin/users/export"
-                download
-                className="text-sm font-bold text-brand underline"
-              >
-                Download contacts (CSV)
-              </a>
-            </div>
-          ) : null
-        }
-      >
-        Users
-      </H1>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
+            People
+          </p>
+          <h1 className="font-display text-[26px] leading-tight text-brand">Members</h1>
+          <p className="text-sm text-muted">
+            Everyone with an app account. Pick a group, then tap a person for the full
+            picture.
+          </p>
+        </div>
+        {isOps ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/admin/users/export"
+              download
+              className="inline-flex min-h-10 items-center px-2 text-sm font-bold text-brand underline"
+            >
+              Download CSV
+            </a>
+            <Link
+              href="/admin/users?view=import"
+              className="inline-flex min-h-10 items-center rounded-button border-2 border-line bg-white px-4 text-sm font-bold text-brand"
+            >
+              Import
+            </Link>
+            <Link
+              href="/admin/users?view=add"
+              className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-sm font-bold text-on-brand"
+            >
+              + Add member
+            </Link>
+          </div>
+        ) : null}
+      </div>
       {isOps && view === "add" ? (
         <Panel title="Add a member">
           {error ? <Flash bad>{errors[error] ?? "Something went wrong."}</Flash> : null}
@@ -320,43 +440,64 @@ export default async function AdminUsers({
           <MemberImport programs={programs} />
         </Panel>
       ) : null}
-      <form className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Groups"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+      >
+        {FILTERS.map(([k, l, color]) => {
+          const on = filter === k;
+          return (
+            <Link
+              key={k}
+              href={href({ f: k })}
+              aria-current={on ? "page" : undefined}
+              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
+              style={on ? { background: color } : undefined}
+            >
+              <span
+                className="block font-display text-2xl leading-none"
+                style={on ? undefined : { color }}
+              >
+                {counts[k] ?? 0}
+              </span>
+              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
+                {l}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+      <form className="flex flex-wrap items-center gap-2">
         <input
           name="q"
           defaultValue={q}
           placeholder="Search by name, email or phone"
-          className={`${aInput} flex-1`}
+          aria-label="Search members"
+          className={`${aInput} min-w-56 flex-1`}
         />
-        <input type="hidden" name="f" value={filter} />
-        {sort !== "newest" ? <input type="hidden" name="s" value={sort} /> : null}
+        {filter !== "all" ? <input type="hidden" name="f" value={filter} /> : null}
         {tag ? <input type="hidden" name="tag" value={tag} /> : null}
+        <label className="flex items-center gap-2 text-xs font-bold text-muted">
+          Sort
+          <AutoSubmitSelect
+            name="s"
+            defaultValue={sort}
+            className={`${aInput} !mt-0 w-auto`}
+          >
+            {SORTS.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </AutoSubmitSelect>
+        </label>
         <ABtn variant="primary">Search</ABtn>
+        {term || tag ? (
+          <Link href="/admin/users" className="text-sm font-bold text-brand underline">
+            Clear
+          </Link>
+        ) : null}
       </form>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold text-muted">Sort by:</span>
-        {SORTS.map(([k, l]) => (
-          <Link
-            key={k}
-            href={href({ s: k })}
-            aria-current={sort === k ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border-2 px-3 text-xs font-semibold ${sort === k ? "border-accent-strong bg-accent-strong text-white" : "border-line bg-surface"}`}
-          >
-            {l}
-          </Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map(([k, l]) => (
-          <Link
-            key={k}
-            href={href({ f: k })}
-            aria-current={filter === k ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border-2 px-3 text-xs font-semibold ${filter === k ? "border-brand bg-brand text-on-brand" : "border-line bg-surface"}`}
-          >
-            {l}
-          </Link>
-        ))}
-      </div>
       {bulk ? (
         <Flash
           bad={["none", "notag", "toomany", "confirm", "toomany_delete"].includes(bulk)}
@@ -414,92 +555,151 @@ export default async function AdminUsers({
                       />,
                     ]
                   : []),
-                "Name",
-                "Email",
-                "Phone",
+                "Person",
                 "Plan",
-                "Tags",
-                "Joined",
-                "Onboarding",
+                "Training",
+                "Last 7 days",
                 "Last active",
-                "Status",
+                "Joined",
               ]}
             >
               {rows.map((r) => {
                 const m = mem.get(r.user_id);
                 const st = risk.get(r.user_id) ?? "active";
+                const tr = training(r.user_id);
+                const week = perDay.get(r.user_id) ?? [0, 0, 0, 0, 0, 0, 0];
+                const max = Math.max(1, ...week);
+                const name = `${r.first_name ?? "(no name)"} ${r.last_name ?? ""}`.trim();
+                const open = panelId === r.user_id;
                 return (
-                  <tr key={r.user_id}>
+                  <tr key={r.user_id} className={open ? "bg-page" : "hover:bg-[#f7f8fb]"}>
                     {bulkOn ? (
                       <td className={td}>
                         <input
                           type="checkbox"
                           name="ids"
                           value={r.user_id}
-                          aria-label={`Select ${r.first_name ?? ""} ${r.last_name ?? ""}`}
+                          aria-label={`Select ${name}`}
                           className="size-4 accent-brand"
                         />
                       </td>
                     ) : null}
                     <td className={td}>
                       <Link
-                        className="font-bold text-brand underline"
-                        href={`/admin/users/${r.user_id}`}
+                        href={href({ p: r.user_id })}
+                        scroll={false}
+                        className="flex items-center gap-3"
                       >
-                        {r.first_name ?? "(no name)"} {r.last_name}
+                        <span
+                          className="grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold text-white"
+                          style={{ background: avColor(r.user_id) }}
+                          aria-hidden="true"
+                        >
+                          {(
+                            (r.first_name ?? "?").charAt(0) +
+                            (r.last_name ?? "").charAt(0)
+                          ).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block font-bold text-brand">{name}</span>
+                          <span className="block max-w-56 truncate text-xs text-muted">
+                            {r.email}
+                          </span>
+                          {(tagOf.get(r.user_id) ?? []).length ? (
+                            <span className="mt-1 flex flex-wrap gap-1">
+                              {(tagOf.get(r.user_id) ?? []).map((t) => (
+                                <span
+                                  key={t}
+                                  className="rounded-full bg-page px-2 py-0.5 text-[10px] font-bold text-brand"
+                                >
+                                  {t}
+                                </span>
+                              ))}
+                            </span>
+                          ) : null}
+                        </span>
                       </Link>
                     </td>
-                    <td className={td}>{r.email}</td>
-                    <td className={td}>{r.phone ?? "-"}</td>
                     <td className={td}>
-                      {m && m.state === "active" ? (
-                        <Status tone="ok">
-                          {m.entitlement === "ck_premium" ? "Premium" : "Member"}
-                        </Status>
-                      ) : m && m.state === "grace" ? (
-                        <Status tone="warn">Billing problem</Status>
-                      ) : (
-                        <Status tone="mute">Free</Status>
-                      )}
-                    </td>
-                    <td className={td}>
-                      <div className="flex flex-wrap gap-1">
-                        {(tagOf.get(r.user_id) ?? []).map((t) => (
-                          <span
-                            key={t}
-                            className="rounded-full bg-page px-2 py-0.5 text-[11px] font-bold text-brand"
-                          >
-                            {t}
+                      <div className="flex flex-col items-start gap-1">
+                        {staff.has(r.user_id) ? (
+                          <Status tone="mute">Staff</Status>
+                        ) : m && m.state === "active" ? (
+                          <Status tone="ok">
+                            {m.entitlement === "ck_premium" ? "Premium" : "Member"}
+                          </Status>
+                        ) : m && m.state === "grace" ? (
+                          <Status tone="warn">Billing problem</Status>
+                        ) : (
+                          <Status tone="mute">Free</Status>
+                        )}
+                        {!r.onboarding_complete ? (
+                          <span className="text-[11px] font-bold text-[#D9772A]">
+                            Setup not finished
                           </span>
-                        ))}
+                        ) : st !== "active" ? (
+                          <span
+                            className={`text-[11px] font-bold ${st === "at_risk_14d" ? "text-[#B3261E]" : "text-[#D9578A]"}`}
+                          >
+                            {st.replace("at_risk_", "Quiet ")}
+                          </span>
+                        ) : null}
                       </div>
                     </td>
-                    <td className={`${td} whitespace-nowrap`}>{joined(r.created_at)}</td>
                     <td className={td}>
-                      {r.onboarding_complete ? "Complete" : "Not finished"}
-                    </td>
-                    <td className={td}>{ago(r.last_active_at)}</td>
-                    <td className={td}>
-                      {st === "active" ? (
-                        "-"
+                      {tr ? (
+                        <div className="min-w-40">
+                          <span className="block max-w-56 truncate text-sm">
+                            {tr.title}
+                          </span>
+                          <span className="mt-1 flex items-center gap-2">
+                            <span className="h-2 w-24 overflow-hidden rounded-full bg-[#eceef4]">
+                              <span
+                                className="block h-full rounded-full bg-accent"
+                                style={{ width: `${tr.pct}%` }}
+                              />
+                            </span>
+                            <span className="text-xs text-muted">{tr.pct}%</span>
+                          </span>
+                        </div>
                       ) : (
-                        <Status tone={st === "at_risk_14d" ? "bad" : "warn"}>
-                          {st.replace("at_risk_", "Quiet ")}
-                        </Status>
+                        <span className="text-sm text-muted">Not started</span>
                       )}
+                    </td>
+                    <td className={td}>
+                      <span
+                        className="flex h-7 items-end gap-[3px]"
+                        role="img"
+                        aria-label={`${week.reduce((x, y) => x + y, 0)} lessons finished in the last 7 days`}
+                      >
+                        {week.map((v, i) => (
+                          <span
+                            key={i}
+                            className="w-2 rounded-sm"
+                            style={{
+                              height: v ? `${30 + (v / max) * 70}%` : "3px",
+                              background: v ? "#2F8A4E" : "#e3e6ee",
+                            }}
+                          />
+                        ))}
+                      </span>
+                    </td>
+                    <td className={`${td} whitespace-nowrap`}>{ago(r.last_active_at)}</td>
+                    <td className={`${td} whitespace-nowrap text-muted`}>
+                      {joined(r.created_at)}
                     </td>
                   </tr>
                 );
               })}
             </Table>
             {rows.length === 0 ? (
-              <p className="py-3 text-sm text-muted">No members found.</p>
+              <p className="py-3 text-sm text-muted">No one matches.</p>
             ) : null}
-            {rows.length >= 100 ? (
+            {matched.length > 100 ? (
               <p className="pt-2 text-xs text-muted">
-                Showing the first 100 (
-                {SORTS.find(([k]) => k === sort)?.[1].toLowerCase()}). Use search, filters
-                or tags to narrow the list.
+                Showing 100 of {matched.length} (
+                {SORTS.find(([k]) => k === sort)?.[1].toLowerCase()}). Use search, a group
+                or a tag to narrow the list.
               </p>
             ) : null}
           </Panel>
@@ -519,13 +719,15 @@ export default async function AdminUsers({
           table
         );
       })()}
-      <Panel title="Privacy">
-        <p className="text-sm text-muted">
-          Open a person to see their questionnaire, check-ins, progress and photos.
-          Coaches, admins and owners only see these if the member has chosen to share
-          them, and every view is logged.
-        </p>
-      </Panel>
+      <p className="text-xs text-muted">
+        Tap a person for a quick view. Opening someone&apos;s records is logged.
+      </p>
+      {panelId ? (
+        <SidePanel closeHref={href({})}>
+          {sent ? <Flash>Message sent. They see it in their notifications.</Flash> : null}
+          <MemberPanel ctx={ctx} id={panelId} />
+        </SidePanel>
+      ) : null}
     </>
   );
 }

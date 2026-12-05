@@ -2145,12 +2145,16 @@ export async function sendCoachMessage(
   formData: FormData,
 ): Promise<void> {
   const { supabase, user } = await requireStaff(["owner", "admin", "coach"]);
+  const backTo = str(formData, "back");
   const back =
-    str(formData, "back") === "client"
+    backTo === "client"
       ? `/admin/users/${userId}`
-      : "/admin/accountability";
+      : backTo === "panel"
+        ? `/admin/users?p=${userId}&`
+        : "/admin/accountability";
+  const q = back.endsWith("&") ? "" : "?";
   const message = str(formData, "message", 500);
-  if (!message) redirect(`${back}?error=message`);
+  if (!message) redirect(`${back}${q}error=message`);
   await notifyUser(userId, {
     kind: "coach",
     title: "A message from your CK coach",
@@ -2158,7 +2162,7 @@ export async function sendCoachMessage(
     link: "/notifications",
   });
   await audit(supabase, user.id, "coach.message", userId, { message });
-  redirect(`${back}?sent=1`);
+  redirect(`${back}${q}sent=1`);
 }
 
 /** Owner/admin/support: sends the member the sign-up confirmation email again (only if still unconfirmed). */
