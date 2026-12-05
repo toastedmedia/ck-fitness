@@ -13,7 +13,9 @@ export default async function NutritionLabPage() {
   await requireStaff(OPS);
   return (
     <>
-      <H1>Calorie test</H1>
+      <H1 sub="Compare the AI calorie estimates with weighed meals before members get it.">
+        Calorie test
+      </H1>
       {aiConfigured() ? null : (
         <Flash bad>
           The Claude API key is not set yet. Add ANTHROPIC_API_KEY in Vercel and redeploy.

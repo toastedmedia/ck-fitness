@@ -208,7 +208,7 @@ export function VideoUploader({
   }
 
   return (
-    <div className="md:col-span-2 rounded-xl border-2 border-line p-3">
+    <div className="md:col-span-2 rounded-xl border border-[#dfe3ec] p-3">
       <b className="text-xs text-brand">Lesson video</b>
       <p className="mt-1 text-xs text-muted">
         {attached ? "A video is attached." : "No video yet."} Any length and any file size
@@ -268,7 +268,7 @@ export function VideoUploader({
             <button
               type="button"
               onClick={() => prepare(true)}
-              className="min-h-9 rounded-xl border-2 border-line px-3 font-bold text-brand"
+              className="min-h-9 rounded-xl border border-[#dfe3ec] px-3 font-bold text-brand"
             >
               Prepare all videos
             </button>

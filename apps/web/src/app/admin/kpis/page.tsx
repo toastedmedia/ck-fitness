@@ -217,7 +217,7 @@ export default async function AdminKpis({
 
   return (
     <>
-      <H1>KPIs</H1>
+      <H1 sub="The numbers that show how the business is doing.">KPIs</H1>
       {sp.saved ? <Flash>Saved.</Flash> : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {kpis.map((k) => (

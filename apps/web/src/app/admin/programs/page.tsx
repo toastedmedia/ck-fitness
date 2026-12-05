@@ -107,7 +107,7 @@ export default async function AdminPrograms({
                     name="access_level"
                     defaultValue={p.access_level}
                     aria-label={`Access for ${p.title}`}
-                    className="min-h-9 rounded-lg border-2 border-line bg-surface px-2 text-xs"
+                    className="min-h-9 rounded-lg border border-[#dfe3ec] bg-surface px-2 text-xs"
                   >
                     <option value="free">Free</option>
                     <option value="member">Member</option>

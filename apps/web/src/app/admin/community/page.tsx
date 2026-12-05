@@ -173,7 +173,7 @@ export default async function AdminCommunity({
         <select
           name="days"
           aria-label="Mute length"
-          className="min-h-10 rounded-xl border-2 border-line bg-surface px-2 text-xs"
+          className="min-h-10 rounded-xl border border-[#dfe3ec] bg-surface px-2 text-xs"
         >
           {MUTE_OPTIONS.map(([d, l]) => (
             <option key={d} value={d}>

@@ -143,7 +143,9 @@ export default async function AdminAccountability({
     : 0;
   return (
     <>
-      <H1>Accountability</H1>
+      <H1 sub="Who to call today, who asked for help, and why workouts were missed.">
+        Call list
+      </H1>
       {sp.sent ? (
         <Flash>Message sent. The member sees it in their notifications.</Flash>
       ) : null}
@@ -261,7 +263,7 @@ export default async function AdminAccountability({
                           name="outcome"
                           aria-label={`What happened when you called ${m.name}`}
                           defaultValue="talked"
-                          className="min-h-9 rounded-xl border-2 border-line bg-surface px-2 text-xs"
+                          className="min-h-9 rounded-xl border border-[#dfe3ec] bg-surface px-2 text-xs"
                         >
                           {CALL_OUTCOMES.map(([k, label]) => (
                             <option key={k} value={k}>
@@ -274,7 +276,7 @@ export default async function AdminAccountability({
                           maxLength={500}
                           aria-label={`Note about the call with ${m.name}`}
                           placeholder="Short note (optional)"
-                          className="min-h-9 min-w-48 flex-1 rounded-xl border-2 border-line bg-surface px-2 text-xs"
+                          className="min-h-9 min-w-48 flex-1 rounded-xl border border-[#dfe3ec] bg-surface px-2 text-xs"
                         />
                         <button className="min-h-9 rounded-button bg-brand px-3 text-xs font-bold text-on-brand">
                           Save call

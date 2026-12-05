@@ -5,7 +5,16 @@ import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
 import { MemberImport } from "@/components/admin/MemberImport";
 import { SidePanel } from "@/components/admin/SidePanel";
 import { UsersBulk } from "@/components/admin/UsersBulk";
-import { ABtn, Flash, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
+import {
+  ABtn,
+  Flash,
+  Panel,
+  Status,
+  Table,
+  aInput,
+  td,
+  chipCls,
+} from "@/components/admin/ui";
 import { SUPPORT, requireStaff } from "@/lib/admin";
 import { readAll } from "@/lib/leads";
 import { addMember, bulkDeleteAccounts, bulkGiveAccess, bulkTag } from "../actions";
@@ -340,7 +349,7 @@ export default async function AdminUsers({
             </a>
             <Link
               href="/admin/users?view=import"
-              className="inline-flex min-h-10 items-center rounded-button border-2 border-line bg-white px-4 text-sm font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand"
             >
               Import
             </Link>
@@ -531,7 +540,7 @@ export default async function AdminUsers({
                 tag === t.id ? href({}).replace(/&?tag=[^&]*/, "") : href({ tag: t.id })
               }
               aria-current={tag === t.id ? "page" : undefined}
-              className={`inline-flex min-h-8 items-center rounded-full border-2 px-3 text-xs font-semibold ${tag === t.id ? "border-brand bg-brand text-on-brand" : "border-line bg-surface"}`}
+              className={chipCls(tag === t.id)}
             >
               {t.name}
             </Link>

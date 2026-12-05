@@ -10,6 +10,7 @@ import {
   Tile,
   aInput,
   td,
+  tabCls,
 } from "@/components/admin/ui";
 import { COACH_TOPICS, dashRange } from "@ck/core";
 import { OPS, requireStaff } from "@/lib/admin";
@@ -201,7 +202,7 @@ export default async function AdminCoachPage({
             key={t.key}
             href={t.key === "questions" ? "/admin/coach" : `/admin/coach?tab=${t.key}`}
             aria-current={tab === t.key ? "page" : undefined}
-            className={`shrink-0 border-b-2 px-4 py-2.5 text-sm font-semibold ${tab === t.key ? "border-accent text-brand" : "border-transparent text-muted hover:text-brand"}`}
+            className={tabCls(tab === t.key)}
           >
             {t.label}
           </Link>

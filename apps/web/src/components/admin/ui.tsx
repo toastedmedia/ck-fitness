@@ -1,16 +1,38 @@
 import type { ReactNode } from "react";
+import { PlaceEyebrow } from "./PlaceEyebrow";
 
 export const aInput =
-  "min-h-10 w-full rounded-xl border-2 border-line bg-surface px-3 text-sm";
+  "min-h-10 w-full rounded-xl border border-[#dfe3ec] bg-white px-3 text-sm shadow-[inset_0_1px_2px_rgba(20,27,54,0.04)] focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
 
-export function H1({ children, right }: { children: ReactNode; right?: ReactNode }) {
+/** Page title with the place it belongs to above it (design C). */
+export function H1({
+  children,
+  right,
+  sub,
+}: {
+  children: ReactNode;
+  right?: ReactNode;
+  sub?: ReactNode;
+}) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="font-display text-[26px] leading-tight text-brand">{children}</h1>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <PlaceEyebrow />
+        <h1 className="font-display text-[26px] leading-tight text-brand">{children}</h1>
+        {sub ? <p className="text-sm text-muted">{sub}</p> : null}
+      </div>
       {right}
     </div>
   );
 }
+
+/** Section tabs: a row with a gold underline under the open one. Wrap the links in <nav className={tabBar}>. */
+export const tabBar = "flex gap-1 overflow-x-auto border-b border-[#e6e9f0]";
+export const tabCls = (on: boolean) =>
+  `inline-flex min-h-10 shrink-0 items-center border-b-2 px-4 text-sm font-semibold ${on ? "border-accent text-brand" : "border-transparent text-muted hover:text-brand"}`;
+/** Filter chips: navy when chosen, white with a thin ring otherwise. */
+export const chipCls = (on: boolean) =>
+  `inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-bold ${on ? "bg-brand text-on-brand shadow-sm" : "bg-white text-brand ring-1 ring-[#dfe3ec] hover:ring-brand/40"}`;
 export function Panel({
   title,
   children,
@@ -96,13 +118,13 @@ export function ABtn({
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const v = {
     primary: "bg-brand text-on-brand",
-    ghost: "border-2 border-line text-brand",
-    danger: "border-2 border-danger text-danger",
+    ghost: "border border-[#dfe3ec] bg-white text-brand hover:border-brand/40",
+    danger: "border border-danger bg-white text-danger",
   }[variant];
   return (
     <button
       {...rest}
-      className={`inline-flex min-h-10 items-center justify-center rounded-button px-4 text-xs font-bold disabled:opacity-60 ${v} ${rest.className ?? ""}`}
+      className={`inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-xs font-bold shadow-sm disabled:opacity-60 ${v} ${rest.className ?? ""}`}
     >
       {children}
     </button>
@@ -117,24 +139,24 @@ export function Table({ head, children }: { head: ReactNode[]; children: ReactNo
             {head.map((h, i) => (
               <th
                 key={i}
-                className="border-b border-line px-2 py-2 text-left text-[11px] font-bold uppercase tracking-wider text-muted"
+                className="border-b border-[#e6e9f0] bg-[#f7f8fb] px-2 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-muted first:rounded-l-lg last:rounded-r-lg"
               >
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody className="[&>tr:hover]:bg-[#f9fafc]">{children}</tbody>
       </table>
     </div>
   );
 }
-export const td = "border-b border-line px-2 py-2.5 align-top";
+export const td = "border-b border-[#eef0f5] px-2 py-3 align-top";
 export function Flash({ children, bad }: { children: ReactNode; bad?: boolean }) {
   return (
     <p
       role={bad ? "alert" : "status"}
-      className={`rounded-card p-3 text-sm font-semibold ${bad ? "bg-[#f6dcd7] text-danger" : "bg-success-soft text-success"}`}
+      className={`rounded-xl border-l-4 p-3 text-sm font-semibold ${bad ? "border-danger bg-[#fbeceb] text-danger" : "border-success bg-success-soft text-success"}`}
     >
       {children}
     </p>

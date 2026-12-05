@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { matchesResult, RESULT_FILTERS, resultTotals, type ResultFilter } from "@ck/core";
-import { Panel } from "@/components/admin/ui";
+import { Panel, chipCls } from "@/components/admin/ui";
 import { followUpCampaign } from "@/app/admin/actions";
 import type { PersonResult } from "@/lib/email/results";
 
@@ -77,7 +77,7 @@ export function CampaignResults({
             href={`/admin/emails/${campaignId}?show=${f.key}`}
             scroll={false}
             aria-current={filter === f.key ? "true" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border-2 px-3 text-xs font-bold ${filter === f.key ? "border-brand bg-brand text-on-brand" : "border-line text-brand"}`}
+            className={chipCls(filter === f.key)}
           >
             {f.label} ({rows.filter((r) => matchesResult(r, f.key)).length})
           </Link>

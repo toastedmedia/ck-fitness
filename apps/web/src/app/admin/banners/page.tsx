@@ -170,7 +170,7 @@ export default async function AdminBanners({
             {edit ? (
               <Link
                 href="/admin/banners"
-                className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
               >
                 Cancel
               </Link>
@@ -208,7 +208,7 @@ export default async function AdminBanners({
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href={`/admin/banners?edit=${r.id}`}
-                      className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                      className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
                     >
                       Edit
                     </Link>

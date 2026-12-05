@@ -28,7 +28,7 @@ export default async function AdminTags({
   const tags = (data ?? []) as { id: string; tag_group: string; label: string }[];
   return (
     <>
-      <H1>Categories and tags</H1>
+      <H1 sub="Labels that group trainings for members.">Training tags</H1>
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.error ? (
         <Flash bad>That tag could not be added. It may already exist.</Flash>

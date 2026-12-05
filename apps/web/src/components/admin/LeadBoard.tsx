@@ -149,7 +149,7 @@ export function LeadBoard({
                           <a
                             href={`tel:${c.phone}`}
                             draggable={false}
-                            className="inline-flex min-h-9 items-center rounded-button border-2 border-line px-2.5 text-xs font-bold text-brand"
+                            className="inline-flex min-h-9 items-center rounded-button border border-[#dfe3ec] px-2.5 text-xs font-bold text-brand"
                           >
                             Call
                           </a>
@@ -158,7 +158,7 @@ export function LeadBoard({
                             target="_blank"
                             rel="noopener"
                             draggable={false}
-                            className="inline-flex min-h-9 items-center rounded-button border-2 border-line px-2.5 text-xs font-bold text-brand"
+                            className="inline-flex min-h-9 items-center rounded-button border border-[#dfe3ec] px-2.5 text-xs font-bold text-brand"
                           >
                             WhatsApp
                           </a>

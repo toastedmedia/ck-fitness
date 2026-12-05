@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
 import { EMAIL_LABELS, ALWAYS_SENT, renderEmail, type EmailKey } from "@ck/core";
 import Link from "next/link";
-import { ABtn, Flash, H1, Panel, Status, Table, Tile, td } from "@/components/admin/ui";
+import {
+  ABtn,
+  Flash,
+  H1,
+  Panel,
+  Status,
+  Table,
+  Tile,
+  td,
+  chipCls,
+} from "@/components/admin/ui";
 import { EmailTabs } from "@/components/admin/EmailTabs";
 import { BOOKING_TZ, zonedTime } from "@ck/core";
 import { readAll } from "@/lib/leads";
@@ -159,7 +169,7 @@ export default async function AdminEmails({
                 key={k}
                 href={`/admin/emails?range=${k}`}
                 aria-current={String(days) === k ? "true" : undefined}
-                className={`min-h-9 rounded-full border-2 px-3 py-1.5 text-xs font-bold ${String(days) === k ? "border-brand bg-brand text-on-brand" : "border-line text-brand"}`}
+                className={chipCls(String(days) === k)}
               >
                 {label}
               </Link>
@@ -216,12 +226,12 @@ export default async function AdminEmails({
               name="q"
               defaultValue={sp.q ?? ""}
               placeholder="Search name or subject"
-              className="min-h-10 flex-1 rounded-xl border-2 border-line px-3 text-sm"
+              className="min-h-10 flex-1 rounded-xl border border-[#dfe3ec] px-3 text-sm"
             />
             <select
               name="status"
               defaultValue={status}
-              className="min-h-10 rounded-xl border-2 border-line px-3 text-sm"
+              className="min-h-10 rounded-xl border border-[#dfe3ec] px-3 text-sm"
             >
               {STATUSES.map((st) => (
                 <option key={st} value={st}>

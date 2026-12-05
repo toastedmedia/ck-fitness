@@ -87,7 +87,7 @@ export function BookPanel({
       </div>
 
       {sel ? (
-        <div className="grid gap-2 rounded-xl border-2 border-line p-3">
+        <div className="grid gap-2 rounded-xl border border-[#dfe3ec] p-3">
           <p className="text-sm font-bold text-brand">{dayLabel(sel.day)}</p>
           {sel.booked.length || sel.blocked.length ? (
             <ul className="grid gap-1 text-xs">

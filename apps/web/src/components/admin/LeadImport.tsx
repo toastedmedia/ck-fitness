@@ -14,7 +14,7 @@ import { FilePick } from "@/components/admin/FilePick";
 type Result = { key: string; status: "created" | "updated" | "failed"; note?: string };
 const BATCH = 100;
 const field =
-  "mt-1 min-h-11 w-full rounded-xl border-2 border-line bg-surface px-3 text-sm font-normal";
+  "mt-1 min-h-11 w-full rounded-xl border border-[#dfe3ec] bg-surface px-3 text-sm font-normal";
 
 /** Import leads from a CSV (a Go High Level contacts export works as it is), with tags for everyone. */
 export function LeadImport({ tags }: { tags: string[] }) {
@@ -158,7 +158,7 @@ export function LeadImport({ tags }: { tags: string[] }) {
 
       {parsed && total > 0 ? (
         <>
-          <fieldset className="grid gap-3 rounded-xl border-2 border-line p-3">
+          <fieldset className="grid gap-3 rounded-xl border border-[#dfe3ec] p-3">
             <legend className="px-1 text-sm font-bold text-brand">
               Tags (so you know where these leads came from)
             </legend>
@@ -248,7 +248,7 @@ export function LeadImport({ tags }: { tags: string[] }) {
             </label>
           </div>
 
-          <fieldset className="grid gap-2 rounded-xl border-2 border-line p-3 text-sm">
+          <fieldset className="grid gap-2 rounded-xl border border-[#dfe3ec] p-3 text-sm">
             <legend className="px-1 text-sm font-bold text-brand">
               May we email them? (Canada&apos;s anti-spam law)
             </legend>
@@ -350,7 +350,7 @@ export function LeadImport({ tags }: { tags: string[] }) {
             <button
               type="button"
               onClick={report}
-              className="min-h-10 rounded-xl border-2 border-line px-4 text-sm font-bold text-brand"
+              className="min-h-10 rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
             >
               Download the report (CSV)
             </button>

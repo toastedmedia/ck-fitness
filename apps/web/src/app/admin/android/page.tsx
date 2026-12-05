@@ -35,7 +35,7 @@ export default async function AndroidTestPage() {
     : "";
   return (
     <>
-      <H1>Android test app</H1>
+      <H1 sub="The latest test build for Android phones.">Android test app</H1>
       {build ? (
         <Panel title="Latest test build">
           <p className="text-sm">

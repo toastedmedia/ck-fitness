@@ -11,7 +11,18 @@ import {
 } from "@ck/core";
 import { LineChart } from "@/components/app/charts";
 import { QuickMessage } from "@/components/admin/QuickMessage";
-import { ABtn, Flash, H1, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
+import {
+  ABtn,
+  Flash,
+  H1,
+  Panel,
+  Status,
+  Table,
+  aInput,
+  td,
+  tabBar,
+  tabCls,
+} from "@/components/admin/ui";
 import { audit, SUPPORT, requireStaff } from "@/lib/admin";
 import { listInvoices } from "@/lib/stripe";
 import { NutritionTab } from "./nutrition";
@@ -138,13 +149,13 @@ export default async function AdminClient({
         <Flash>Message sent. The member sees it in their notifications.</Flash>
       ) : null}
       {sp.error ? <Flash bad>{err[sp.error] ?? "Something went wrong."}</Flash> : null}
-      <nav aria-label="Client sections" className="flex flex-wrap gap-2">
+      <nav aria-label="Client sections" className={tabBar}>
         {TABS.map(([t, l]) => (
           <Link
             key={t}
             href={`/admin/users/${id}?tab=${t}`}
             aria-current={tab === t ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center rounded-full border-2 px-4 text-sm font-semibold ${tab === t ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink"}`}
+            className={tabCls(tab === t)}
           >
             {l}
           </Link>
@@ -718,7 +729,7 @@ export default async function AdminClient({
           {o ? (
             <Link
               href={`/admin/users/${id}?tab=questionnaire&edit=1`}
-              className="mt-3 inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+              className="mt-3 inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
             >
               Edit answers
             </Link>
@@ -773,7 +784,7 @@ export default async function AdminClient({
                 <ABtn variant="primary">Save answers</ABtn>
                 <Link
                   href={`/admin/users/${id}?tab=questionnaire`}
-                  className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                  className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
                 >
                   Cancel
                 </Link>

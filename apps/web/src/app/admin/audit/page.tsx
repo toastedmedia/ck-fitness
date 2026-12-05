@@ -30,7 +30,7 @@ export default async function AdminAudit() {
   );
   return (
     <>
-      <H1>Audit log</H1>
+      <H1 sub="Every sensitive action staff take, newest first.">Audit log</H1>
       <Panel>
         <Table head={["When", "Who", "What", "Target", "Details"]}>
           {rows.map((r) => (
