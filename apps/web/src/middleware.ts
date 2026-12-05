@@ -24,8 +24,6 @@ const SITE_PAGES: Record<string, string> = {
   "/links": "/site/links.html",
   "/consult": "/site/consult.html",
   "/book": "/site/consult.html",
-  // The old Hostinger address for the online consultation, and easy spellings of it.
-  "/onlineconsultation": "/site/consult.html",
   "/online-consultation": "/site/consult.html",
   "/consultation": "/site/consult.html",
   // The 30-Day Winter Fitness Challenge has its own page.
@@ -39,6 +37,21 @@ const SITE_PAGES: Record<string, string> = {
   "/programs/chardikala_inperson.html": "/site/programs/inperson.html",
   "/programs/chardikala_onlineprograms.html": "/site/programs/online.html",
 };
+/**
+ * The older website still lives on Hostinger (folders such as /bootcamp, /freetraining,
+ * /nutritionhandout, /onlineclub, /onlineconsultation, /register, /studiotraining). The domain now
+ * points to Vercel, so any address the website does not know is passed through, unchanged, to the
+ * Hostinger copy at LEGACY_SITE_ORIGIN (for example https://old.chardikalafitness.com, a Hostinger
+ * subdomain that serves the same public_html). Visitors keep the chardikalafitness.com address.
+ */
+export function legacyOrigin(): string | null {
+  const v = (process.env.LEGACY_SITE_ORIGIN ?? "").trim().replace(/\/$/, "");
+  return /^https:\/\/[a-z0-9.-]+$/i.test(v) ? v : null;
+}
+/** Until the Hostinger copy is connected, the old consultation address opens our booking page. */
+const LEGACY_FALLBACK: Record<string, string> = {
+  "/onlineconsultation": "/site/consult.html",
+};
 /** Addresses on the website domain that belong to the app (old emails and bookmarks). */
 const APP_PATHS =
   /^\/(signup|login|forgot-password|reset-password|auth|privacy|terms|support|home|onboarding|membership|accountability|profile|progress|notifications|community|nutrition|admin|api|booking|dev)(\/|$)/i;
@@ -51,10 +64,11 @@ export function middleware(request: NextRequest) {
     if (short) return NextResponse.redirect(short, 302);
     const key = path.replace(/\/$/, "").toLowerCase() || "/";
     // Stripe sends Winter Challenge buyers back to "/?paid=1": show them the challenge's thank-you.
+    const legacy = legacyOrigin();
     const page =
       key === "/" && request.nextUrl.searchParams.get("paid") === "1"
         ? WINTER_PAGE
-        : SITE_PAGES[key];
+        : (SITE_PAGES[key] ?? (legacy ? undefined : LEGACY_FALLBACK[key]));
     if (page) {
       const url = request.nextUrl.clone();
       url.pathname = page;
@@ -74,6 +88,9 @@ export function middleware(request: NextRequest) {
         new URL(`${path}${request.nextUrl.search}`, "https://app.chardikalafitness.com"),
         302,
       );
+    // Anything else: the Hostinger folders (same address), or the home page if not connected.
+    if (legacy)
+      return NextResponse.rewrite(new URL(`${path}${request.nextUrl.search}`, legacy));
     return NextResponse.redirect(new URL(`/${request.nextUrl.search}`, request.url), 302);
   }
   return updateSession(request);

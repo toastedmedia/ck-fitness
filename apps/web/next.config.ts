@@ -21,6 +21,23 @@ const nextConfig: NextConfig = {
   // Vercel functions accept up to 4.5 MB per request; images are shrunk in the browser first.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   outputFileTracingRoot: path.join(__dirname, "../.."),
+  // Pictures, scripts and files inside the old Hostinger folders (not handled by middleware):
+  // after our own files and pages, anything else on the website domain comes from Hostinger.
+  async rewrites() {
+    const legacy = (process.env.LEGACY_SITE_ORIGIN ?? "").trim().replace(/\/$/, "");
+    if (!/^https:\/\/[a-z0-9.-]+$/i.test(legacy)) return [];
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [
+        {
+          source: "/:path*",
+          has: [{ type: "host", value: "(www\\.)?chardikalafitness\\.com" }],
+          destination: `${legacy}/:path*`,
+        },
+      ],
+    };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

@@ -25,8 +25,6 @@ describe("website addresses", () => {
       "/programs",
       "/programs/chardikala_inperson.html",
       "/programs/chardikala_onlineprograms.html",
-      "/onlineconsultation",
-      "/OnlineConsultation",
       "/winter-challenge",
     ]) {
       const r = await visit(path);
@@ -39,6 +37,7 @@ describe("website addresses", () => {
     const page = async (p: string) => new URL((await visit(p)).page!).pathname;
     expect(await page("/")).toBe("/site/links.html");
     expect(await page("/winter-challenge")).toBe("/site/index.html");
+    // Before the Hostinger copy is connected, the old consultation address opens our booking page.
     expect(await page("/onlineconsultation")).toBe("/site/consult.html");
     // Stripe's return address for Winter Challenge buyers still shows the thank-you.
     expect(await page("/?paid=1")).toBe("/site/index.html");
@@ -48,6 +47,30 @@ describe("website addresses", () => {
       "https://app.chardikalafitness.com/signup?ref=A",
     );
     expect((await visit("/privacy")).to).toContain("app.chardikalafitness.com/privacy");
+  });
+  it("passes the old Hostinger folders through unchanged once connected", async () => {
+    process.env.LEGACY_SITE_ORIGIN = "https://old.chardikalafitness.com";
+    try {
+      for (const p of [
+        "/bootcamp/",
+        "/freetraining",
+        "/onlineconsultation/index.html?x=1",
+        "/register",
+      ]) {
+        const r = await visit(p);
+        expect(r.to, p).toBeNull();
+        expect(r.page, p).toBe(`https://old.chardikalafitness.com${p}`);
+      }
+      // Our own pages, app paths and short links are unchanged.
+      expect(new URL((await visit("/")).page!).pathname).toBe("/site/links.html");
+      expect(new URL((await visit("/winter-challenge")).page!).pathname).toBe(
+        "/site/index.html",
+      );
+      expect((await visit("/login")).to).toContain("app.chardikalafitness.com/login");
+      expect((await visit("/dm")).status).toBe(302);
+    } finally {
+      delete process.env.LEGACY_SITE_ORIGIN;
+    }
   });
   it("keeps an unknown address on the website", async () => {
     const r = await visit("/something-old?utm_source=x");
