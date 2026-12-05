@@ -1766,7 +1766,7 @@ export async function sendCampaignTest(id: string): Promise<void> {
   const site = siteBase();
   const e = renderCampaign(
     { ...toCampaign(c), imageUrl: imageUrlOf(c.image_path) },
-    { name: me.first_name ?? undefined },
+    { name: me.first_name ?? undefined, email: me.email },
     {
       siteUrl: site,
       mailingAddress: await mailingAddress(db),

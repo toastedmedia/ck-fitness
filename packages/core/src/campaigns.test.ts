@@ -51,6 +51,14 @@ describe("renderCampaign", () => {
     expect(e.html).toContain("Surrey, British Columbia");
     expect(e.html).toContain(`${site}/home`);
   });
+  it("puts her own email into a {{email}} button link", () => {
+    const e = renderCampaign(
+      { ...base, ctaUrl: "/signup?email={{email}}" },
+      { name: "Priya", email: "Priya+1@Mail.com" },
+      { siteUrl: site },
+    );
+    expect(e.html).toContain(`${site}/signup?email=priya%2B1%40mail.com`);
+  });
   it("leaves out the button when the link is not safe", () => {
     const e = renderCampaign({ ...base, ctaUrl: "javascript:x" }, {}, { siteUrl: site });
     expect(e.html).not.toContain("javascript:");

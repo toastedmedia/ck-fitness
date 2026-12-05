@@ -391,7 +391,7 @@ export async function processCampaign(
       const unsub = `${siteBase()}/api/email/unsubscribe?c=${training ? "content" : "marketing"}&t=${encodeURIComponent(signUnsubscribe(uid))}`;
       const e = renderCampaign(
         campaign,
-        { name: p.first_name ?? undefined },
+        { name: p.first_name ?? undefined, email: p.email ?? undefined },
         {
           siteUrl: siteBase(),
           unsubscribeUrl: unsub,
@@ -611,7 +611,7 @@ async function processLeadCampaign(
       const unsub = leadUnsubscribeUrl(id);
       const e = renderCampaign(
         campaign,
-        { name: p.first_name || undefined },
+        { name: p.first_name || undefined, email: p.email || undefined },
         {
           siteUrl: siteBase(),
           unsubscribeUrl: unsub,

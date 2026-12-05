@@ -250,7 +250,10 @@ export async function processAutomations(db: Db, limit = 200) {
         ctaLabel: step.cta_label,
         ctaUrl: step.cta_url,
       },
-      { name: (c.first_name as string) || undefined },
+      {
+        name: (c.first_name as string) || undefined,
+        email: (c.email as string) || undefined,
+      },
       {
         siteUrl: APP(),
         unsubscribeUrl: unsub,

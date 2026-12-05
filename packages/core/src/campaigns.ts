@@ -147,7 +147,7 @@ const fill = (s: string, name: string) => s.replace(/\{\{\s*name\s*\}\}/gi, name
 
 export function renderCampaign(
   c: Campaign,
-  data: { name?: string },
+  data: { name?: string; email?: string },
   opts: {
     siteUrl: string;
     unsubscribeUrl?: string;
@@ -158,7 +158,12 @@ export function renderCampaign(
   },
 ): { subject: string; html: string; text: string } {
   const name = (data.name ?? "").trim() || "there";
-  const url = c.ctaLabel.trim() ? safeCtaUrl(c.ctaUrl, opts.siteUrl) : null;
+  // {{email}} in the button link becomes her own address (for a sign-up link with her email filled in).
+  const ctaUrl = c.ctaUrl.replace(
+    /\{\{\s*email\s*\}\}/gi,
+    encodeURIComponent((data.email ?? "").trim().toLowerCase()),
+  );
+  const url = c.ctaLabel.trim() ? safeCtaUrl(ctaUrl, opts.siteUrl) : null;
   const blocks = campaignBlocks(c.body);
   const parts = blocks.map((x) => blockHtml(x, (t) => esc(fill(t, name))));
   // The picture sits in the middle of the email (after the greeting and first lines), smaller than
