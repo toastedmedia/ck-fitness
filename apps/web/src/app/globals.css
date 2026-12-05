@@ -390,3 +390,23 @@ html[data-native] [data-design="v2"] nav.pill-nav {
   /* The classic app rule above removes the bar's bottom padding; the pill needs it on all sides. */
   padding: 6px;
 }
+
+/* Admin side panel (People -> Members): slides in from the right. */
+@keyframes panel-in {
+  from {
+    transform: translateX(32px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.panel-in {
+  animation: panel-in 0.22s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-in {
+    animation: none;
+  }
+}

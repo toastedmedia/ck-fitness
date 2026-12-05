@@ -9,7 +9,7 @@ export function QuickMessage({
 }: {
   userId: string;
   suggestion?: string;
-  back?: "accountability" | "client";
+  back?: "accountability" | "client" | "panel";
 }) {
   return (
     <form
