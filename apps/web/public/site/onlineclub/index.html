@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chardikala Online Club — Train Live With Chanveer</title>
+<meta name="description" content="Live online fitness club for women. $29/month, 16 sessions, 9am & 4pm PST, free meal prep planning. Train live with Chanveer from anywhere.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#12122a;
+    --navy:#1a1a2e;
+    --navy-soft:#242445;
+    --gold:#c9a84c;
+    --gold-light:#e3c878;
+    --warm-white:#faf8f3;
+    --paper:#f2efe6;
+    --ink:#14141f;
+    --ink-soft:#4a4a5c;
+    --line: rgba(20,20,31,0.1);
+    --line-light: rgba(250,248,243,0.14);
+    --radius: 18px;
+    --max: 1180px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--warm-white);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,h4{font-family:'Fraunces',serif;font-weight:600;line-height:1.08;letter-spacing:-0.01em;}
+  em{font-style:italic;color:var(--gold);}
+  a{color:inherit;text-decoration:none;}
+  img{max-width:100%;display:block;}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px;}
+  .eyebrow{
+    font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;
+    color:var(--gold);display:flex;align-items:center;gap:8px;margin-bottom:14px;
+  }
+  .eyebrow::before{content:"";width:22px;height:2px;background:var(--gold);display:inline-block;}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:16px 28px;border-radius:999px;font-weight:700;font-size:15px;
+    border:none;cursor:pointer;transition:transform .18s ease, box-shadow .18s ease;
+    font-family:'Inter',sans-serif;
+  }
+  .btn-primary{background:var(--gold);color:var(--navy-deep);box-shadow:0 8px 24px rgba(201,168,76,0.35);}
+  .btn-primary:active{transform:scale(0.97);}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(201,168,76,0.45);}
+  .btn-ghost{background:transparent;color:var(--warm-white);border:1.5px solid var(--line-light);}
+  .btn-ghost:hover{border-color:var(--gold);color:var(--gold);}
+  .btn-dark{background:var(--navy-deep);color:var(--warm-white);}
+  .btn-dark:hover{transform:translateY(-2px);}
+  .btn-block{width:100%;}
+
+  /* ===== NAV ===== */
+  header{
+    position:sticky;top:0;z-index:50;background:rgba(18,18,42,0.92);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line-light);
+  }
+  nav{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;max-width:var(--max);margin:0 auto;}
+  .logo{color:var(--warm-white);font-family:'Fraunces',serif;font-weight:700;font-size:19px;letter-spacing:0.01em;}
+  .logo span{color:var(--gold);}
+  .nav-links{display:none;gap:32px;font-size:14px;font-weight:600;color:var(--warm-white);}
+  .nav-cta{display:none;}
+  .nav-cta-mobile .btn{padding:10px 18px;font-size:13px;}
+
+  /* ===== STICKY MOBILE CTA ===== */
+  .sticky-cta{
+    position:fixed;bottom:0;left:0;right:0;z-index:60;
+    background:var(--navy-deep);border-top:1px solid var(--line-light);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;
+  }
+  .sticky-cta .btn{flex:1;padding:14px;font-size:14px;}
+  @media(min-width:1024px){.sticky-cta{display:none;}}
+
+  /* ===== HERO ===== */
+  .hero{
+    background:radial-gradient(120% 100% at 50% 0%, var(--navy-soft) 0%, var(--navy-deep) 60%, var(--navy-deep) 100%);
+    color:var(--warm-white);padding:56px 0 60px;position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:"";position:absolute;right:-20%;top:10%;width:70%;height:70%;
+    background:radial-gradient(circle, rgba(201,168,76,0.18) 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .hero-inner{position:relative;z-index:1;}
+  .hero h1{font-size:clamp(32px,7vw,58px);color:var(--warm-white);max-width:720px;}
+  .hero p.sub{margin-top:18px;font-size:17px;color:rgba(250,248,243,0.78);max-width:520px;line-height:1.6;}
+  .hero-ctas{display:flex;flex-direction:column;gap:12px;margin-top:30px;max-width:340px;}
+  @media(min-width:560px){.hero-ctas{flex-direction:row;max-width:none;}}
+  .trust-row{
+    margin-top:44px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px;
+    border-top:1px solid var(--line-light);padding-top:26px;
+  }
+  .trust-item{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:rgba(250,248,243,0.85);}
+  .trust-item .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex-shrink:0;}
+  @media(min-width:768px){.trust-row{grid-template-columns:repeat(4,auto);gap:36px;}}
+
+  /* rising arc signature */
+  .rise-mark{position:absolute;left:-60px;bottom:-40px;width:260px;height:260px;opacity:0.5;z-index:0;}
+
+  /* hero video */
+  .hero-video{
+    margin:32px auto 0;border-radius:16px;overflow:hidden;position:relative;
+    background:var(--navy-deep);
+    border:1px solid var(--line-light);
+    max-width:300px;
+    aspect-ratio:9/16;
+    box-shadow:0 24px 60px rgba(0,0,0,0.45);
+  }
+  .hero-video iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0;border-radius:16px;}
+
+  /* ===== SOCIAL PROOF STRIP ===== */
+  .proof-strip{background:var(--gold);padding:22px 0;}
+  .proof-inner{display:grid;grid-template-columns:1fr 1fr;gap:18px;text-align:center;}
+  @media(min-width:768px){.proof-inner{grid-template-columns:repeat(4,1fr);}}
+  .proof-num{font-family:'Fraunces',serif;font-weight:700;font-size:26px;color:var(--navy-deep);}
+  .proof-label{font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:rgba(18,18,42,0.7);margin-top:2px;}
+
+  /* ===== SECTION generic ===== */
+  section{padding:64px 0;}
+  .section-title{font-size:clamp(26px,5vw,40px);max-width:640px;}
+  .section-sub{margin-top:14px;font-size:16px;color:var(--ink-soft);max-width:560px;line-height:1.65;}
+  .divider{height:1px;background:var(--line);}
+
+  /* ===== ABOUT ===== */
+  .about{background:var(--warm-white);}
+  .about-grid{display:grid;gap:28px;margin-top:36px;}
+  @media(min-width:900px){.about-grid{grid-template-columns:1fr 1fr;align-items:start;}}
+  .quote-block{
+    background:var(--navy-deep);color:var(--warm-white);border-radius:var(--radius);
+    padding:32px 26px;position:relative;
+  }
+  .quote-block::before{content:"“";font-family:'Fraunces',serif;font-size:64px;color:var(--gold);position:absolute;top:6px;left:20px;opacity:0.5;}
+  .quote-block p{font-family:'Fraunces',serif;font-style:italic;font-size:21px;line-height:1.4;position:relative;z-index:1;padding-top:14px;}
+  .quote-block cite{display:block;margin-top:16px;font-family:'Inter';font-style:normal;font-size:13px;color:var(--gold-light);font-weight:600;}
+
+  /* who this is for */
+  .who-grid{margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(min-width:768px){.who-grid{grid-template-columns:repeat(3,1fr);}}
+  .who-card{
+    background:var(--paper);border-radius:14px;padding:22px 18px;border:1px solid var(--line);
+  }
+  .who-card .ico{width:34px;height:34px;border-radius:9px;background:var(--navy-deep);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'Fraunces',serif;margin-bottom:14px;}
+  .who-card h4{font-size:16px;}
+
+  /* included / not included */
+  .feature-cols{margin-top:36px;display:grid;gap:20px;}
+  @media(min-width:900px){.feature-cols{grid-template-columns:1fr 1fr;}}
+  .feature-card{border-radius:var(--radius);padding:28px 24px;}
+  .feature-card.yes{background:var(--navy-deep);color:var(--warm-white);}
+  .feature-card.no{background:var(--paper);border:1px solid var(--line);}
+  .feature-card h3{font-size:20px;margin-bottom:18px;}
+  .feature-card.yes h3{color:var(--gold-light);}
+  .flist{list-style:none;display:flex;flex-direction:column;gap:13px;}
+  .flist li{display:flex;gap:10px;font-size:14.5px;align-items:flex-start;}
+  .flist .mark{flex-shrink:0;font-weight:800;margin-top:1px;}
+  .feature-card.yes .mark{color:var(--gold);}
+  .feature-card.no .mark{color:#b5473f;}
+  .note-line{margin-top:16px;font-size:13px;color:var(--ink-soft);}
+  .note-line a{text-decoration:underline;font-weight:600;color:var(--ink);}
+
+  /* monthly themes timeline */
+  .themes-scroll{margin-top:36px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .theme-card{
+    background:var(--navy-deep);color:var(--warm-white);
+    border-radius:16px;padding:18px 14px;position:relative;
+  }
+  .theme-card .m{font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);font-weight:700;}
+  .theme-card h4{margin-top:8px;font-size:16px;line-height:1.25;}
+  @media(min-width:640px){.themes-scroll{grid-template-columns:repeat(3,1fr);}.theme-card{padding:22px 18px;}.theme-card h4{font-size:18px;}}
+  @media(min-width:900px){.themes-scroll{grid-template-columns:repeat(6,1fr);}}
+
+  /* weekly schedule */
+  .schedule{margin-top:36px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);}
+  .sched-row{display:grid;grid-template-columns:120px 1fr;border-bottom:1px solid var(--line);}
+  .sched-row:last-child{border-bottom:none;}
+  .sched-row:nth-child(odd){background:var(--paper);}
+  .sched-day{padding:16px;font-weight:700;font-size:13px;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-soft);border-right:1px solid var(--line);display:flex;align-items:center;}
+  .sched-focus{padding:16px;font-size:15px;font-weight:600;display:flex;align-items:center;}
+  .sched-focus .rest{color:var(--ink-soft);font-weight:500;font-style:italic;}
+
+  /* pricing */
+  .pricing{background:var(--navy-deep);color:var(--warm-white);text-align:center;}
+  .pricing .section-title, .pricing .section-sub{color:var(--warm-white);margin-left:auto;margin-right:auto;}
+  .pricing .section-sub{color:rgba(250,248,243,0.7);}
+  .pricing .eyebrow{justify-content:center;margin-left:auto;margin-right:auto;}
+  .price-grid{margin-top:36px;display:grid;gap:20px;justify-content:center;}
+  @media(min-width:860px){.price-grid{grid-template-columns:1fr 1fr;}}
+  .price-grid-single{grid-template-columns:1fr;max-width:420px;margin-left:auto;margin-right:auto;}
+  .price-card{
+    background:var(--navy-soft);border-radius:var(--radius);padding:30px 26px;border:1px solid var(--line-light);position:relative;
+  }
+  .price-card.featured{border:1.5px solid var(--gold);box-shadow:0 20px 50px rgba(0,0,0,0.35);}
+  .badge{
+    position:absolute;top:-13px;left:26px;background:var(--gold);color:var(--navy-deep);
+    font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:6px 14px;border-radius:999px;
+  }
+  .price-region{font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold-light);margin-top:6px;}
+  .price-amount{font-family:'Fraunces',serif;font-size:44px;font-weight:700;margin-top:10px;}
+  .price-amount span{font-size:16px;font-weight:500;color:rgba(250,248,243,0.6);font-family:'Inter';}
+  .price-card ul{margin-top:20px;list-style:none;display:flex;flex-direction:column;gap:10px;}
+  .price-card ul li{font-size:14px;display:flex;gap:8px;color:rgba(250,248,243,0.9);}
+  .price-card ul li::before{content:"✓";color:var(--gold);font-weight:800;}
+  .price-card .btn{margin-top:24px;}
+  .future-price{margin-top:24px;border-top:1px solid var(--line-light);padding-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:13px;color:rgba(250,248,243,0.65);}
+  .lock-badge{margin-top:22px;background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.35);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--gold-light);font-weight:600;text-align:center;}
+
+  /* how it works */
+  .steps{margin-top:36px;display:flex;flex-direction:column;gap:0;}
+  .step{display:flex;gap:18px;padding:18px 0;border-bottom:1px solid var(--line);}
+  .step:last-child{border-bottom:none;}
+  .step-num{font-family:'Fraunces',serif;font-weight:700;font-size:22px;color:var(--gold);flex-shrink:0;width:36px;}
+  .step h4{font-size:16px;}
+  .step p{font-size:14px;color:var(--ink-soft);margin-top:4px;}
+
+  /* faq */
+  .faq{background:var(--paper);}
+  .faq-list{margin-top:32px;}
+  .faq-item{border-bottom:1px solid var(--line);}
+  .faq-q{
+    width:100%;text-align:left;background:none;border:none;padding:20px 4px;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+    font-family:'Inter';font-weight:700;font-size:15.5px;cursor:pointer;color:var(--ink);
+  }
+  .faq-q .plus{font-size:20px;color:var(--gold);transition:transform .2s ease;flex-shrink:0;}
+  .faq-item.open .plus{transform:rotate(45deg);}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .25s ease;}
+  .faq-a p{padding:0 4px 20px;font-size:14.5px;color:var(--ink-soft);line-height:1.65;}
+
+  /* final cta */
+  .final-cta{background:var(--navy-deep);color:var(--warm-white);text-align:center;padding:72px 0 90px;position:relative;overflow:hidden;}
+  .final-cta::before{content:"";position:absolute;top:-30%;left:50%;transform:translateX(-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(201,168,76,0.16),transparent 70%);}
+  .final-cta h2{font-size:clamp(28px,6vw,46px);position:relative;z-index:1;max-width:640px;margin:0 auto;}
+  .final-cta p{margin-top:16px;font-size:16px;color:rgba(250,248,243,0.75);max-width:480px;margin-left:auto;margin-right:auto;position:relative;z-index:1;}
+  .final-cta .btn{margin-top:28px;position:relative;z-index:1;}
+
+  /* footer */
+  footer{background:var(--navy-deep);color:rgba(250,248,243,0.6);padding:36px 0 90px;border-top:1px solid var(--line-light);}
+  @media(min-width:1024px){footer{padding-bottom:36px;}}
+  .footer-top{display:flex;flex-direction:column;gap:18px;}
+  @media(min-width:768px){.footer-top{flex-direction:row;justify-content:space-between;align-items:center;}}
+  .footer-tagline{font-family:'Fraunces',serif;font-style:italic;font-size:15px;color:var(--gold-light);}
+  .footer-links{display:flex;flex-wrap:wrap;gap:18px;font-size:12.5px;}
+  .footer-bottom{margin-top:26px;padding-top:20px;border-top:1px solid var(--line-light);font-size:12px;display:flex;flex-direction:column;gap:6px;}
+  @media(min-width:768px){.footer-bottom{flex-direction:row;justify-content:space-between;}}
+
+  @media(min-width:1024px){
+    .nav-links{display:flex;}
+    .nav-cta{display:block;}
+    .nav-cta-mobile{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <div class="logo">CHARDIKALA <span>CLUB</span></div>
+    <div class="nav-links">
+      <a href="#about">Program</a>
+      <a href="#schedule">Schedule</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-cta"><a href="#pricing" class="btn btn-primary">Join Now</a></div>
+    <div class="nav-cta-mobile"><a href="#pricing" class="btn btn-primary">Join</a></div>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div class="eyebrow">The Chardikala Online Club</div>
+    <h1>Train Live With Chanveer. <em>4x</em> a Week.</h1>
+    <p class="sub">Real coaching. Real community. No gym required. Watch below to see how it works.</p>
+    <div class="hero-video">
+      <iframe src="https://www.youtube.com/embed/ptLZMQ4HReE" title="Chardikala Online Club preview" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    </div>
+    <div class="hero-ctas">
+      <a href="#pricing" class="btn btn-primary">Join the Club — $29/Month</a>
+      <a href="#schedule" class="btn btn-ghost">View the Schedule</a>
+    </div>
+    <div class="trust-row">
+      <div class="trust-item"><span class="dot"></span>16 Sessions / Month</div>
+      <div class="trust-item"><span class="dot"></span>Mon–Thu, 9am &amp; 4pm PST</div>
+      <div class="trust-item"><span class="dot"></span>Free Meal Prep Planning</div>
+      <div class="trust-item"><span class="dot"></span>Beginner Friendly</div>
+    </div>
+  </div>
+</section>
+
+<!-- SOCIAL PROOF STRIP -->
+<div class="proof-strip">
+  <div class="wrap proof-inner">
+    <div><div class="proof-num">5.0★</div><div class="proof-label">Google Rating</div></div>
+    <div><div class="proof-num">4x/Week</div><div class="proof-label">9am &amp; 4pm PST</div></div>
+    <div><div class="proof-num">Founding</div><div class="proof-label">Cohort Now Open</div></div>
+    <div><div class="proof-num">$29</div><div class="proof-label">Per Month, All Access</div></div>
+  </div>
+</div>
+
+<!-- ABOUT / WHAT IS IT -->
+<section class="about" id="about">
+  <div class="wrap">
+    <div class="eyebrow">What This Is</div>
+    <h2 class="section-title">This is not a program you scroll past. This is where you show up.</h2>
+    <div class="about-grid">
+      <div>
+        <p class="section-sub">Your body is not failing you. The method was wrong. Chardikala Club is a live, structured, monthly-themed group membership — built so you never have to figure out fitness alone again. No gym required. No guesswork. Just live coaching, a real schedule, and women training beside you every week.</p>
+        <p class="section-sub" style="margin-top:14px;">This is group coaching, not personal training — and that's the point. You get live instruction, structure, and community at a fraction of the cost of 1:1 work.</p>
+      </div>
+      <div class="quote-block">
+        <p>Strength is not a look. It is a practice. We train for life — not for the gram.</p>
+        <cite>— Chanveer Kaur, Founder, Chardikala Club</cite>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHO THIS IS FOR -->
+<section style="background:var(--warm-white);padding-top:0;">
+  <div class="wrap">
+    <div class="eyebrow">Built For</div>
+    <h2 class="section-title">Chardikala Club was built for real women, with real weeks.</h2>
+    <div class="who-grid">
+      <div class="who-card"><div class="ico">01</div><h4>Busy moms</h4></div>
+      <div class="who-card"><div class="ico">02</div><h4>Beginners starting from zero</h4></div>
+      <div class="who-card"><div class="ico">03</div><h4>Students on a budget</h4></div>
+      <div class="who-card"><div class="ico">04</div><h4>Working professionals</h4></div>
+      <div class="who-card"><div class="ico">05</div><h4>Women who want fat loss done right</h4></div>
+      <div class="who-card"><div class="ico">06</div><h4>Women who want real, lasting strength</h4></div>
+    </div>
+  </div>
+</section>
+
+<!-- INCLUDED / NOT INCLUDED -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Know Exactly What You're Getting</div>
+    <h2 class="section-title">What's included — and what isn't.</h2>
+    <p class="section-sub">We'd rather you know upfront than feel misled later. This is honest, structured group coaching.</p>
+    <div class="feature-cols">
+      <div class="feature-card yes">
+        <h3>Included Every Month</h3>
+        <ul class="flist">
+          <li><span class="mark">✓</span>16 live sessions per month, 4 training days per week</li>
+          <li><span class="mark">✓</span>4 training days a week — 9am &amp; 4pm PST, join whichever fits</li>
+          <li><span class="mark">✓</span>Free meal prep planning, built into your coaching</li>
+          <li><span class="mark">✓</span>Beginner-friendly coaching and modifications</li>
+          <li><span class="mark">✓</span>Built-in recovery — Fri, Sat, Sun off</li>
+        </ul>
+      </div>
+      <div class="feature-card no">
+        <h3>Not Included</h3>
+        <ul class="flist">
+          <li><span class="mark">✕</span>Custom individual workout programming</li>
+          <li><span class="mark">✕</span>One-on-one coaching</li>
+          <li><span class="mark">✕</span>Individual weekly check-ins</li>
+          <li><span class="mark">✕</span>Injury rehabilitation support</li>
+        </ul>
+        <p class="note-line">Need 1:1 attention? <a href="#">Ask about private coaching with Chanveer →</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MONTHLY THEMES -->
+<section style="background:var(--paper);">
+  <div class="wrap">
+    <div class="eyebrow">The Training Calendar</div>
+    <h2 class="section-title">Every month has a purpose. Nothing is random.</h2>
+    <div class="themes-scroll">
+      <div class="theme-card"><div class="m">January</div><h4>Fat Loss Foundation</h4></div>
+      <div class="theme-card"><div class="m">February</div><h4>Strength &amp; Glutes</h4></div>
+      <div class="theme-card"><div class="m">March</div><h4>Core &amp; Posture</h4></div>
+      <div class="theme-card"><div class="m">April</div><h4>Mobility</h4></div>
+      <div class="theme-card"><div class="m">May</div><h4>Hormonal Health</h4></div>
+      <div class="theme-card"><div class="m">June</div><h4>Summer Lean Challenge</h4></div>
+    </div>
+  </div>
+</section>
+
+<!-- WEEKLY SCHEDULE -->
+<section id="schedule">
+  <div class="wrap">
+    <div class="eyebrow">The Weekly Rhythm</div>
+    <h2 class="section-title">4 training days. 2 time slots. 3 days of recovery.</h2>
+    <p class="section-sub">Every training day runs live at 9am and again at 4pm PST (Vancouver time) — same session, join whichever time fits your day.</p>
+    <div class="schedule">
+      <div class="sched-row"><div class="sched-day">Monday</div><div class="sched-focus">Lower Body <span class="rest">· 9am &amp; 4pm PST</span></div></div>
+      <div class="sched-row"><div class="sched-day">Tuesday</div><div class="sched-focus">Upper Body <span class="rest">· 9am &amp; 4pm PST</span></div></div>
+      <div class="sched-row"><div class="sched-day">Wednesday</div><div class="sched-focus">Core + Conditioning <span class="rest">· 9am &amp; 4pm PST</span></div></div>
+      <div class="sched-row"><div class="sched-day">Thursday</div><div class="sched-focus">Full Body Strength <span class="rest">· 9am &amp; 4pm PST</span></div></div>
+      <div class="sched-row"><div class="sched-day">Friday</div><div class="sched-focus"><span class="rest">Recovery</span></div></div>
+      <div class="sched-row"><div class="sched-day">Saturday</div><div class="sched-focus"><span class="rest">Recovery</span></div></div>
+      <div class="sched-row"><div class="sched-day">Sunday</div><div class="sched-focus"><span class="rest">Recovery</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="eyebrow">Founding Member Pricing</div>
+    <h2 class="section-title">One plan. Everything included. $29/month.</h2>
+    <p class="section-sub">A limited number of founding spots are open. Once they're filled, pricing moves to the regular rate — permanently.</p>
+    <div class="price-grid price-grid-single">
+      <div class="price-card featured">
+        <span class="badge">Limited Founding Spots</span>
+        <div class="price-region">Chardikala Online Club</div>
+        <div class="price-amount">$29 <span>CAD/month</span></div>
+        <ul>
+          <li>16 live sessions per month (4/week)</li>
+          <li>9am &amp; 4pm PST, 4 training days a week — pick your time</li>
+          <li>Free meal prep planning, built into your coaching</li>
+          <li>Beginner-friendly, live coaching with Chanveer</li>
+        </ul>
+        <a href="https://buy.stripe.com/eVq5kD0f0abz6WXaU2awo0n" class="btn btn-primary btn-block">Join Now</a>
+      </div>
+    </div>
+    <div class="lock-badge">Founding members keep their launch price for as long as their membership stays active.</div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow">Getting Started</div>
+    <h2 class="section-title">From sign-up to your first live class.</h2>
+    <div class="steps">
+      <div class="step"><div class="step-num">01</div><div><h4>Join online</h4><p>Complete checkout for your founding membership in under two minutes.</p></div></div>
+      <div class="step"><div class="step-num">02</div><div><h4>Get your welcome email</h4><p>Your login details, weekly schedule, and Zoom links land in your inbox instantly.</p></div></div>
+      <div class="step"><div class="step-num">03</div><div><h4>Join the private community</h4><p>Meet the women training alongside you and get accountability from day one.</p></div></div>
+      <div class="step"><div class="step-num">04</div><div><h4>Show up to your first live class</h4><p>Train live with Chanveer — wherever you are, whatever your starting point.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <div class="eyebrow">Questions</div>
+    <h2 class="section-title">Everything you're wondering before you join.</h2>
+    <div class="faq-list">
+
+      <div class="faq-item">
+        <button class="faq-q">Do I need a gym or equipment? <span class="plus">+</span></button>
+        <div class="faq-a"><p>No. Classes are designed to work with minimal or no equipment, so you can train from your living room, a hotel room, or a gym floor — your choice.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">I'm a complete beginner. Will I keep up? <span class="plus">+</span></button>
+        <div class="faq-a"><p>Yes. Every class includes modifications, and Chanveer coaches beginners live, in real time. You are never left to figure it out alone.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Can I cancel anytime? <span class="plus">+</span></button>
+        <div class="faq-a"><p>Yes — there's no long-term contract. You can cancel your membership at any time before your next billing date.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Will classes be recorded if I miss one? <span class="plus">+</span></button>
+        <div class="faq-a"><p>Chardikala Club is built around training live, together. Optional replay access may be available — ask our team for current availability.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">What time zone are the sessions in? <span class="plus">+</span></button>
+        <div class="faq-a"><p>All sessions run on Pacific Time (Vancouver time), live at 9am and again at 4pm PST on your 4 training days — join whichever slot fits your schedule.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">Is meal prep planning really free? <span class="plus">+</span></button>
+        <div class="faq-a"><p>Yes — meal prep planning is built directly into your coaching at no extra cost. It's not a separate product; it comes as part of your membership alongside your 16 monthly live sessions.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">What if I miss a session? <span class="plus">+</span></button>
+        <div class="faq-a"><p>Life happens. Missing one session won't set you back — you'll always have your next scheduled slot, plus the community to keep you accountable.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">How is this different from personal training? <span class="plus">+</span></button>
+        <div class="faq-a"><p>Personal training is individualized programming and 1:1 attention, at a premium price. Chardikala Club is live group coaching — same expert instruction, shared cost, built-in community.</p></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final-cta">
+  <div class="wrap">
+    <h2>Ready to become the strongest version of yourself?</h2>
+    <p>Chardi Kala — high spirit, rising always. Your founding spot is waiting.</p>
+    <a href="#pricing" class="btn btn-primary">Become a Founding Member Today</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-tagline">"Chardi Kala. High spirit. Rising always. In service to others."</div>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Refund Policy</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Chardikala Fitness &amp; Performance. Surrey, BC.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- STICKY MOBILE CTA -->
+<div class="sticky-cta">
+  <a href="#pricing" class="btn btn-primary btn-block">Become a Founding Member</a>
+</div>
+
+<script>
+  document.querySelectorAll('.faq-q').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var item = btn.parentElement;
+      var answer = item.querySelector('.faq-a');
+      var isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach(function(open){
+        if(open !== item){ open.classList.remove('open'); open.querySelector('.faq-a').style.maxHeight = null; }
+      });
+      if(isOpen){
+        item.classList.remove('open'); answer.style.maxHeight = null;
+      } else {
+        item.classList.add('open'); answer.style.maxHeight = answer.scrollHeight + 'px';
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

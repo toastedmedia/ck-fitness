@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outdoor Female Group Bootcamp — CHARDIKALA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:   #FDF9F4;
+  --sand:    #F0EAE0;
+  --white:   #FFFFFF;
+  --navy:    #12183A;
+  --terra:   #C4703A;
+  --terra-l: #FBF0E8;
+  --terra-b: #E8C4A8;
+  --gold:    #B8922A;
+  --gold-l:  #F7F0DE;
+  --gold-b:  #E2CEAD;
+  --muted:   #7A7268;
+  --border:  #E2D9CC;
+  --max:     640px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--navy);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+
+.w{max-width:var(--max);margin:0 auto;padding:0 22px;}
+
+/* NAV */
+.nav{background:var(--white);border-bottom:1px solid var(--border);padding:13px 0;}
+.nav .w{display:flex;align-items:center;justify-content:space-between;}
+.brand-name{font-family:'DM Serif Display',serif;font-size:1.05rem;color:var(--navy);letter-spacing:.06em;}
+.brand-sub{font-size:.52rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;font-weight:500;}
+.nav-btn{background:var(--terra);color:#fff;font-weight:600;font-size:.72rem;padding:9px 15px;border-radius:100px;text-decoration:none;white-space:nowrap;transition:opacity .2s;}
+.nav-btn:hover{opacity:.85;}
+
+/* URGENCY */
+.urgency{background:var(--navy);text-align:center;padding:10px 22px;font-size:.74rem;color:rgba(255,255,255,.65);}
+.urgency strong{color:#C9A84C;}
+
+/* HERO */
+.hero{background:var(--white);border-bottom:1px solid var(--border);padding:52px 0 48px;text-align:center;}
+.hero .w{display:flex;flex-direction:column;align-items:center;}
+.founding-tag{display:inline-flex;align-items:center;gap:7px;background:var(--terra-l);border:1px solid var(--terra-b);border-radius:100px;padding:6px 14px 6px 10px;margin-bottom:22px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--terra);animation:blink 2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+.founding-tag span{font-size:.62rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--terra);}
+.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(2.2rem,8vw,3.4rem);line-height:1.06;color:var(--navy);margin-bottom:14px;}
+.hero h1 em{font-style:italic;color:var(--terra);}
+.hero-sub{font-size:.97rem;color:var(--muted);line-height:1.72;max-width:380px;margin-bottom:28px;}
+.hero-actions{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;max-width:360px;}
+.btn-primary{display:block;text-align:center;background:var(--terra);color:#fff;font-weight:600;font-size:.9rem;padding:14px 20px;border-radius:13px;text-decoration:none;transition:opacity .2s,transform .2s;}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px);}
+.btn-wa{display:flex;align-items:center;justify-content:center;gap:8px;background:#25D366;color:#fff;font-weight:600;font-size:.87rem;padding:13px 20px;border-radius:13px;text-decoration:none;transition:opacity .2s;}
+.btn-wa:hover{opacity:.9;}
+.hero-note{font-size:.7rem;color:var(--muted);margin-top:6px;}
+
+/* STATS */
+.stats{background:var(--sand);border-bottom:1px solid var(--border);padding:24px 0;}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.stat{background:var(--white);padding:18px 14px;text-align:center;}
+.stat-val{font-family:'DM Serif Display',serif;font-size:1.7rem;color:var(--navy);line-height:1;margin-bottom:4px;}
+.stat-lbl{font-size:.68rem;color:var(--muted);font-weight:500;line-height:1.35;}
+
+/* PACKAGES */
+.packages{background:var(--white);border-bottom:1px solid var(--border);padding:48px 0;}
+.eyebrow{font-size:.58rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--terra);margin-bottom:6px;display:block;}
+.sec-title{font-family:'DM Serif Display',serif;font-size:clamp(1.6rem,5vw,2.1rem);color:var(--navy);line-height:1.1;margin-bottom:24px;}
+.sec-title em{font-style:italic;color:var(--terra);}
+
+.pkg-list{display:flex;flex-direction:column;gap:10px;}
+
+/* PACKAGE CARD */
+.pkg-card{border:1.5px solid var(--border);border-radius:16px;overflow:hidden;background:var(--white);transition:box-shadow .22s,border-color .22s;}
+.pkg-card:hover{box-shadow:0 4px 24px rgba(18,24,58,.07);}
+.pkg-card.featured{border-color:var(--terra-b);}
+.pkg-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;}
+.pkg-left{}
+.pkg-sessions{font-size:.6rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--terra);margin-bottom:4px;}
+.pkg-price{font-family:'DM Serif Display',serif;font-size:1.9rem;color:var(--navy);line-height:1;margin-bottom:2px;}
+.pkg-gst{font-size:.7rem;color:var(--muted);}
+.pkg-saving{display:inline-block;margin-top:5px;font-size:.65rem;font-weight:600;color:var(--gold);background:var(--gold-l);border:1px solid var(--gold-b);padding:2px 9px;border-radius:100px;}
+.pkg-btn{flex-shrink:0;display:block;background:var(--terra);color:#fff;font-family:'DM Sans',sans-serif;font-weight:600;font-size:.8rem;padding:11px 18px;border-radius:10px;text-decoration:none;white-space:nowrap;transition:opacity .2s;}
+.pkg-btn:hover{opacity:.88;}
+.pkg-btn.outline{background:transparent;color:var(--navy);border:1.5px solid var(--border);}
+.pkg-btn.outline:hover{border-color:var(--terra);color:var(--terra);}
+
+/* DIVIDER */
+.pkg-divider{height:1px;background:var(--border);margin:0;}
+
+/* PER SESSION */
+.per-session{margin-top:10px;background:var(--cream);border:1.5px solid var(--border);border-radius:14px;overflow:hidden;}
+.per-session-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;}
+.ps-label{font-size:.6rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+.ps-price{font-family:'DM Serif Display',serif;font-size:1.4rem;color:var(--navy);line-height:1;margin-bottom:1px;}
+.ps-note{font-size:.7rem;color:var(--muted);}
+
+/* FOCUS */
+.focus{background:var(--cream);border-bottom:1px solid var(--border);padding:48px 0;}
+.focus-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;}
+.focus-item{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--navy);font-weight:500;display:flex;align-items:center;gap:9px;line-height:1.35;}
+.focus-dot{flex-shrink:0;width:6px;height:6px;border-radius:50%;background:var(--terra);}
+
+/* DETAILS */
+.details{background:var(--navy);padding:48px 0;}
+.details .eyebrow{color:rgba(201,168,76,.65);}
+.details .sec-title{color:#fff;}
+.details-list{display:flex;flex-direction:column;margin-top:20px;}
+.detail-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.08);gap:12px;}
+.detail-row:last-child{border-bottom:none;}
+.detail-label{font-size:.75rem;color:rgba(255,255,255,.45);font-weight:500;flex-shrink:0;}
+.detail-val{font-size:.85rem;color:#fff;font-weight:600;text-align:right;}
+
+/* FINAL CTA */
+.cta{background:var(--terra-l);border-top:1px solid var(--terra-b);padding:52px 0;text-align:center;}
+.cta .w{display:flex;flex-direction:column;align-items:center;}
+.cta h2{font-family:'DM Serif Display',serif;font-size:clamp(1.7rem,6vw,2.4rem);color:var(--navy);line-height:1.1;margin-bottom:10px;}
+.cta h2 em{font-style:italic;color:var(--terra);}
+.cta p{font-size:.88rem;color:var(--muted);line-height:1.7;max-width:340px;margin-bottom:24px;}
+.cta-note{margin-top:12px;font-size:.7rem;color:var(--muted);}
+.cta-note a{color:var(--terra);text-decoration:none;font-weight:600;}
+
+/* FOOTER */
+footer{background:var(--navy);padding:26px 22px;text-align:center;}
+.foot-logo{font-family:'DM Serif Display',serif;font-size:1rem;color:#fff;letter-spacing:.06em;margin-bottom:4px;}
+.foot-tag{font-size:.58rem;color:rgba(255,255,255,.28);letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px;}
+.foot-links{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;}
+.foot-links a{font-size:.65rem;color:rgba(255,255,255,.32);text-decoration:none;}
+.foot-links a:hover{color:rgba(255,255,255,.65);}
+
+/* WA BUBBLE */
+.wa-fixed{position:fixed;bottom:20px;right:20px;z-index:99;background:#25D366;color:#fff;font-size:.72rem;font-weight:600;padding:10px 14px;border-radius:100px;box-shadow:0 4px 18px rgba(37,211,102,.38);text-decoration:none;display:flex;align-items:center;gap:7px;transition:transform .2s;}
+.wa-fixed:hover{transform:scale(1.04);}
+
+/* FADE */
+.fade{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease;}
+.fade.in{opacity:1;transform:none;}
+
+/* TABLET+ */
+@media(min-width:600px){
+  .stats-grid{grid-template-columns:repeat(4,1fr);}
+  .hero-actions{flex-direction:row;justify-content:center;}
+  .focus-grid{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="w">
+    <div>
+      <div class="brand-name">CHARDIKALA</div>
+      <div class="brand-sub">Fitness &amp; Performance</div>
+    </div>
+    <a class="nav-btn" href="#packages">View Packages</a>
+  </div>
+</nav>
+
+<!-- URGENCY -->
+<div class="urgency">
+  <strong>Limited to 10 women per batch.</strong> Spots go fast — register early to secure your place.
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="w">
+    <div class="founding-tag">
+      <div class="live-dot"></div>
+      <span>Registration Open</span>
+    </div>
+    <h1>Outdoor Female<br><em>Group Bootcamp.</em></h1>
+    <p class="hero-sub">Structured outdoor training at Bear Creek Park, Surrey. Maximum 10 women per batch. Coached by Chanveer.</p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="#packages">View Packages ↓</a>
+    </div>
+    <p class="hero-note">Saturday &amp; Sunday mornings · Bear Creek Park, Surrey</p>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats fade">
+  <div class="w">
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-val">10</div>
+        <div class="stat-lbl">Women max per batch</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">1 hr</div>
+        <div class="stat-lbl">Per session</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">Sat &amp; Sun</div>
+        <div class="stat-lbl">Morning sessions</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">$17.5</div>
+        <div class="stat-lbl">Per session + GST</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PACKAGES -->
+<section class="packages fade" id="packages">
+  <div class="w">
+    <span class="eyebrow">Pricing Packages</span>
+    <h2 class="sec-title">Choose your<br><em>session pack.</em></h2>
+
+    <div class="pkg-list">
+
+      <!-- 8 SESSIONS -->
+      <div class="pkg-card">
+        <div class="pkg-inner">
+          <div class="pkg-left">
+            <div class="pkg-sessions">8 Sessions</div>
+            <div class="pkg-price">$160</div>
+            <div class="pkg-gst">+ 5% GST</div>
+            <span class="pkg-saving">$20 Per Session</span>
+
+          </div>
+          <a class="pkg-btn outline" href="https://buy.stripe.com/8x2fZh0f02J7ftt2nwawo0a" target="_blank" rel="noopener">Buy Pack →</a>
+        </div>
+      </div>
+
+      <!-- 10 SESSIONS -->
+      <div class="pkg-card featured">
+        <div class="pkg-inner">
+          <div class="pkg-left">
+            <div class="pkg-sessions">10 Sessions</div>
+            <div class="pkg-price">$190</div>
+            <div class="pkg-gst">+ 5% GST</div>
+            <span class="pkg-saving">$19 Per Session</span>
+          </div>
+          <a class="pkg-btn" href="https://buy.stripe.com/dRm9AT8Lw0AZ3KL4vEawo0b" target="_blank" rel="noopener">Buy Pack →</a>
+        </div>
+      </div>
+
+      <!-- 16 SESSIONS -->
+      <div class="pkg-card featured">
+        <div class="pkg-inner">
+          <div class="pkg-left">
+            <div class="pkg-sessions">16 Sessions</div>
+            <div class="pkg-price">$280</div>
+            <div class="pkg-gst">+ 5% GST</div>
+            <span class="pkg-saving">Recommended ($17.5 Per Session)</span>
+          </div>
+          <a class="pkg-btn" href="https://buy.stripe.com/eVq3cvaTEbfD955e6eawo0c" target="_blank" rel="noopener">Buy Pack →</a>
+        </div>
+      </div>
+
+      <!-- DIVIDER -->
+      <div style="display:flex;align-items:center;gap:10px;padding:4px 0;">
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+        <span style="font-size:.65rem;color:var(--muted);font-weight:500;letter-spacing:.06em;">or pay per session</span>
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+      </div>
+
+      <!-- PER SESSION -->
+      <div class="per-session">
+        <div class="per-session-inner">
+          <div>
+            <div class="ps-label">Drop-In · Single Session</div>
+            <div class="ps-price">$20</div>
+            <div class="ps-note">+ 5% GST · No commitment</div>
+          </div>
+          <a class="pkg-btn outline" href="https://buy.stripe.com/3cI4gzf9U0AZepp0foawo0d" target="_blank" rel="noopener">Pay $20 →</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- TRAINING FOCUS -->
+<section class="focus fade">
+  <div class="w">
+    <span class="eyebrow">Training Focus</span>
+    <h2 class="sec-title">What you'll<br>work on.</h2>
+    <div class="focus-grid">
+      <div class="focus-item"><span class="focus-dot"></span>Glutes &amp; lower body</div>
+      <div class="focus-item"><span class="focus-dot"></span>Core &amp; stability</div>
+      <div class="focus-item"><span class="focus-dot"></span>Full-body strength</div>
+      <div class="focus-item"><span class="focus-dot"></span>Fat-loss conditioning</div>
+      <div class="focus-item"><span class="focus-dot"></span>Stamina &amp; endurance</div>
+      <div class="focus-item"><span class="focus-dot"></span>Speed &amp; agility</div>
+      <div class="focus-item"><span class="focus-dot"></span>Posture &amp; mobility</div>
+      <div class="focus-item"><span class="focus-dot"></span>Running technique</div>
+      <div class="focus-item"><span class="focus-dot"></span>Functional movement</div>
+    </div>
+  </div>
+</section>
+
+<!-- DETAILS -->
+<section class="details fade">
+  <div class="w">
+    <span class="eyebrow">Program Details</span>
+    <h2 class="sec-title">The details,<br><em style="color:#C9A84C;">at a glance.</em></h2>
+    <div class="details-list">
+      <div class="detail-row">
+        <span class="detail-label">Location</span>
+        <span class="detail-val">Bear Creek Park, Surrey</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Schedule</span>
+        <span class="detail-val">Saturday &amp; Sunday mornings</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Timing</span>
+        <span class="detail-val">To be confirmed</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Session length</span>
+        <span class="detail-val">1 hour</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Group size</span>
+        <span class="detail-val">Maximum 10 women</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Payment</span>
+        <span class="detail-val">Full pack payment upfront</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="cta fade">
+  <div class="w">
+    <h2>10 spots.<br><em>Grab yours.</em></h2>
+    <p>Choose your session pack and register now. Chanveer will confirm your spot and share timing details.</p>
+    <a class="btn-primary" href="#packages" style="padding:15px 30px;font-size:.92rem;">View Packages ↑</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-logo">CHARDIKALA</div>
+  <div class="foot-tag">High spirit. Rising always. In service to others.</div>
+  <div class="foot-links">
+    <a href="chardikala_programs_hub.html">All Programs</a>
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms &amp; Conditions</a>
+    <a href="https://www.instagram.com/chardikalafitness" target="_blank">@chardikalafitness</a>
+  </div>
+</footer>
+
+<script>
+var obs=new IntersectionObserver(function(e){e.forEach(function(el){if(el.isIntersecting){el.target.classList.add('in');obs.unobserve(el.target);}});},{threshold:.08});
+document.querySelectorAll('.fade').forEach(function(el){obs.observe(el);});
+</script>
+</body>
+</html>

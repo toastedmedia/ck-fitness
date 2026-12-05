@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Personal Training — CHARDIKALA Fitness & Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* ══════════════════════════════════════
+   TOKENS — mobile-first base
+══════════════════════════════════════ */
+:root {
+  --cream:     #FAF8F4;
+  --cream-mid: #F2EFE8;
+  --navy:      #12183A;
+  --navy-2:    #1E2550;
+  --gold:      #B8922A;
+  --gold-mid:  #C9A84C;
+  --gold-pale: #F5EDD8;
+  --gold-bdr:  #E2CEAD;
+  --body:      #3A3A4A;
+  --muted:     #7A7A8E;
+  --border:    #DDD9CE;
+  --white:     #FFFFFF;
+  --max:       680px;
+
+  /* Mobile-first spacing */
+  --sec-pad: 44px 20px;
+  --hero-pad: 48px 20px 44px;
+}
+
+/* ══════════════════════════════════════
+   RESET
+══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--cream);color:var(--body);overflow-x:hidden;-webkit-font-smoothing:antialiased;line-height:1.7;}
+img{max-width:100%;display:block;}
+a{color:inherit;}
+
+/* ══════════════════════════════════════
+   CENTER WRAPPER
+══════════════════════════════════════ */
+.w{max-width:var(--max);margin:0 auto;padding:0 20px;}
+
+/* ══════════════════════════════════════
+   NAV — sticky, full bleed bg, inner centered
+══════════════════════════════════════ */
+.nav{background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.nav-inner{max-width:var(--max);margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.1rem;color:var(--navy);letter-spacing:.07em;display:block;}
+.nav-tag{font-size:.5rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;font-weight:500;}
+.nav-cta{background:var(--navy);color:var(--white);font-weight:600;font-size:.68rem;letter-spacing:.04em;padding:9px 14px;border-radius:8px;text-decoration:none;white-space:nowrap;transition:background .18s;}
+.nav-cta:hover{background:var(--navy-2);}
+
+/* ══════════════════════════════════════
+   HERO
+══════════════════════════════════════ */
+.hero{background:var(--white);border-bottom:1px solid var(--border);padding:var(--hero-pad);text-align:center;}
+.hero .w{display:flex;flex-direction:column;align-items:center;}
+
+.hero-pill{display:inline-block;font-size:.58rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-bdr);padding:5px 14px;border-radius:100px;margin-bottom:18px;}
+
+.hero h1{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:2.4rem;line-height:1.08;color:var(--navy);margin-bottom:14px;}
+.hero h1 em{font-style:italic;color:var(--gold);}
+
+.hero-body{font-size:.9rem;color:var(--muted);line-height:1.8;max-width:420px;margin-bottom:12px;}
+.hero-body:last-of-type{margin-bottom:24px;}
+
+.hero-btn{background:var(--navy);color:var(--white);font-weight:600;font-size:.86rem;letter-spacing:.03em;padding:13px 26px;border-radius:10px;text-decoration:none;display:inline-block;transition:background .18s;}
+.hero-btn:hover{background:var(--navy-2);}
+
+/* ══════════════════════════════════════
+   INCLUDED STRIP
+══════════════════════════════════════ */
+.included{background:var(--cream-mid);border-bottom:1px solid var(--border);padding:28px 20px;}
+.strip-label{font-size:.56rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:14px;display:block;}
+.inc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.inc-item{display:flex;align-items:flex-start;gap:8px;font-size:.78rem;color:var(--body);font-weight:500;line-height:1.4;}
+.inc-dot{flex-shrink:0;width:5px;height:5px;border-radius:50%;background:var(--gold);margin-top:5px;}
+
+/* ══════════════════════════════════════
+   SHARED SECTION STYLES
+══════════════════════════════════════ */
+.section{padding:var(--sec-pad);}
+.sec-eye{font-size:.56rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:6px;}
+.sec-h{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:1.85rem;line-height:1.1;color:var(--navy);margin-bottom:10px;}
+.sec-h em{font-style:italic;color:var(--gold);}
+.sec-body{font-size:.86rem;color:var(--muted);line-height:1.78;}
+
+/* ══════════════════════════════════════
+   GUIDE — how to choose
+══════════════════════════════════════ */
+.guide{background:var(--white);border-bottom:1px solid var(--border);}
+
+.steps-list{display:flex;flex-direction:column;gap:0;margin-top:20px;}
+.step-row{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-bottom:1px solid var(--cream-mid);}
+.step-row:last-child{border-bottom:none;}
+.step-n{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--white);font-family:'Cormorant Garamond',serif;font-weight:700;font-size:.95rem;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+.step-title{font-weight:600;font-size:.86rem;color:var(--navy);margin-bottom:3px;}
+.step-desc{font-size:.78rem;color:var(--muted);line-height:1.65;}
+
+/* Payment option comparison */
+.pay-compare{display:flex;flex-direction:column;gap:10px;margin-top:22px;}
+.pc-card{border:1.5px solid var(--border);border-radius:12px;overflow:hidden;}
+.pc-card.rec{border-color:var(--gold-bdr);}
+.pc-head{padding:12px 16px;background:var(--cream-mid);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.pc-card.rec .pc-head{background:var(--gold-pale);border-color:var(--gold-bdr);}
+.pc-icon{font-size:.95rem;}
+.pc-name{font-weight:600;font-size:.84rem;color:var(--navy);flex:1;}
+.pc-badge{font-size:.52rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);background:var(--gold-pale);border:1px solid var(--gold-bdr);padding:3px 8px;border-radius:100px;}
+.pc-body{padding:12px 16px;font-size:.78rem;color:var(--muted);line-height:1.68;}
+.pc-body strong{color:var(--navy);}
+
+.commit-note{margin-top:14px;background:var(--gold-pale);border:1px solid var(--gold-bdr);border-radius:10px;padding:13px 15px;font-size:.76rem;color:var(--body);line-height:1.65;}
+.commit-note strong{color:var(--navy);}
+
+/* ══════════════════════════════════════
+   PACKAGES
+══════════════════════════════════════ */
+.packages{background:var(--cream);border-bottom:1px solid var(--border);}
+
+/* Frequency tabs */
+.freq-wrap{margin-bottom:24px;}
+.freq-label-text{font-size:.56rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:block;}
+.freq-tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--white);border:1.5px solid var(--border);border-radius:10px;overflow:hidden;}
+.ftab{padding:10px 4px;font-family:'Plus Jakarta Sans',sans-serif;font-size:.7rem;font-weight:600;color:var(--muted);text-align:center;cursor:pointer;background:none;border:none;border-right:1px solid var(--border);transition:background .15s,color .15s;line-height:1.3;}
+.ftab:last-child{border-right:none;}
+.ftab.on{background:var(--navy);color:var(--white);}
+.ftab:hover:not(.on){background:var(--cream-mid);color:var(--navy);}
+
+/* Package panels */
+.pkg{display:none;flex-direction:column;gap:14px;}
+.pkg.on{display:flex;}
+
+/* Package summary row */
+.pkg-summary{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.pkg-sum-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.pkg-sum-label{font-size:.56rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);}
+.pkg-ps{text-align:right;}
+.pkg-ps-num{font-family:'Cormorant Garamond',serif;font-size:1.6rem;color:var(--navy);line-height:1;}
+.pkg-ps-sub{font-size:.6rem;color:var(--muted);}
+.pkg-sum-name{font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--navy);font-weight:600;}
+.pkg-sum-meta{font-size:.72rem;color:var(--muted);}
+.pkg-sum-divider{height:1px;background:var(--cream-mid);margin:10px 0;}
+
+/* Step 2 label */
+.step2-label{font-size:.56rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:block;}
+
+/* Pay option cards */
+.pay-options{display:flex;flex-direction:column;gap:10px;}
+.po{background:var(--white);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;}
+.po.primary{border-color:var(--navy);}
+.po-top{padding:14px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.po-name{font-weight:600;font-size:.82rem;color:var(--navy);margin-bottom:4px;}
+.po-amount{font-family:'Cormorant Garamond',serif;font-size:1.65rem;color:var(--navy);line-height:1;margin-bottom:2px;}
+.po-cadence{font-size:.68rem;color:var(--muted);}
+.po-badge{font-size:.5rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:100px;white-space:nowrap;flex-shrink:0;margin-top:2px;}
+.po-badge.nb{background:var(--navy);color:var(--white);}
+.po-badge.gb{background:var(--gold-pale);color:var(--gold);border:1px solid var(--gold-bdr);}
+.po-divider{height:1px;background:var(--border);}
+.po-bottom{padding:11px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between;}
+.po-note{font-size:.72rem;color:var(--muted);line-height:1.55;flex:1;}
+.po-note strong{color:var(--navy);}
+.po-btn{flex-shrink:0;background:var(--navy);color:var(--white);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;font-size:.74rem;padding:9px 14px;border-radius:8px;text-decoration:none;white-space:nowrap;transition:background .18s;}
+.po-btn:hover{background:var(--navy-2);}
+.po-btn.ghost{background:transparent;color:var(--navy);border:1.5px solid var(--border);}
+.po-btn.ghost:hover{border-color:var(--navy);background:var(--cream-mid);}
+
+/* Renewal note */
+.renewal-note{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:.76rem;color:var(--muted);line-height:1.65;}
+.renewal-note strong{color:var(--navy);}
+
+/* Not sure nudge */
+.nudge{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;}
+.nudge-icon{font-size:1.1rem;flex-shrink:0;}
+.nudge-title{font-weight:600;font-size:.82rem;color:var(--navy);margin-bottom:3px;}
+.nudge-body{font-size:.74rem;color:var(--muted);line-height:1.6;}
+.nudge-body a{color:var(--gold);font-weight:600;text-decoration:none;}
+
+/* ══════════════════════════════════════
+   POLICY
+══════════════════════════════════════ */
+.policy{background:var(--white);border-bottom:1px solid var(--border);}
+.policy-list{display:flex;flex-direction:column;margin-top:18px;}
+.pol-row{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--cream-mid);}
+.pol-row:last-child{border-bottom:none;}
+.pol-dot{flex-shrink:0;width:5px;height:5px;border-radius:50%;background:var(--gold);margin-top:6px;}
+.pol-text{font-size:.8rem;color:var(--body);line-height:1.65;}
+.pol-text strong{color:var(--navy);}
+
+/* ══════════════════════════════════════
+   FINAL CTA
+══════════════════════════════════════ */
+.final-cta{background:var(--navy);padding:52px 20px;text-align:center;}
+.final-cta .w{display:flex;flex-direction:column;align-items:center;}
+.final-cta h2{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:2rem;color:var(--white);line-height:1.1;margin-bottom:10px;}
+.final-cta h2 em{font-style:italic;color:var(--gold-mid);}
+.final-cta p{font-size:.84rem;color:rgba(255,255,255,.42);line-height:1.75;max-width:320px;margin-bottom:22px;}
+.final-btn{background:var(--gold-mid);color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:.86rem;padding:14px 26px;border-radius:10px;text-decoration:none;transition:background .18s;}
+.final-btn:hover{background:#D4B55A;}
+.final-sub{margin-top:12px;font-size:.64rem;color:rgba(255,255,255,.22);}
+
+/* ══════════════════════════════════════
+   FOOTER
+══════════════════════════════════════ */
+footer{background:var(--white);border-top:1px solid var(--border);padding:22px 20px;text-align:center;}
+.foot-logo{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1rem;color:var(--navy);letter-spacing:.08em;margin-bottom:3px;}
+.foot-tag{font-size:.56rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px;}
+.foot-links{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;}
+.foot-links a{font-size:.62rem;color:var(--muted);text-decoration:none;}
+.foot-links a:hover{color:var(--navy);}
+
+/* ══════════════════════════════════════
+   WA BUBBLE
+══════════════════════════════════════ */
+.wa-bubble{position:fixed;bottom:18px;right:18px;z-index:99;background:#25D366;color:#fff;font-size:.7rem;font-weight:600;padding:10px 13px;border-radius:100px;box-shadow:0 4px 18px rgba(37,211,102,.38);text-decoration:none;display:flex;align-items:center;gap:7px;transition:transform .2s;}
+.wa-bubble:hover{transform:scale(1.04);}
+
+/* ══════════════════════════════════════
+   FADE
+══════════════════════════════════════ */
+.fade{opacity:0;transform:translateY(12px);transition:opacity .48s ease,transform .48s ease;}
+.fade.in{opacity:1;transform:none;}
+
+/* ══════════════════════════════════════
+   DESKTOP ENHANCEMENTS
+   Everything above is mobile — scale up here
+══════════════════════════════════════ */
+@media(min-width:480px){
+  .hero h1{font-size:2.8rem;}
+  .inc-grid{grid-template-columns:repeat(3,1fr);}
+  .pay-compare{flex-direction:row;}
+  .pc-card{flex:1;}
+  .pay-options{flex-direction:row;}
+  .po{flex:1;}
+}
+
+@media(min-width:680px){
+  :root{
+    --sec-pad: 60px 32px;
+    --hero-pad: 68px 32px 60px;
+  }
+  .nav-inner{padding:14px 32px;}
+  .hero h1{font-size:3.2rem;}
+  .sec-h{font-size:2.1rem;}
+  .final-cta{padding:64px 32px;}
+  footer{padding:24px 32px;}
+}
+
+@media(min-width:860px){
+  :root{--sec-pad:72px 40px;--hero-pad:80px 40px 72px;}
+  .nav-inner{padding:15px 40px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ NAV ══ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div>
+      <span class="nav-logo">CHARDIKALA</span>
+      <span class="nav-tag">Fitness &amp; Performance</span>
+    </div>
+    <a class="nav-cta" href="#packages">View Packages ↓</a>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+  <div class="w">
+    <span class="hero-pill">1-on-1 Studio Personal Training · Surrey, BC</span>
+    <h1>Train With<br><em>Full Attention.</em></h1>
+    <p class="hero-body">CHARDIKALA is a private personal training studio in Surrey built for people who are serious about results. Every client trains directly with Chanveer — no floor coaches, no handoffs, no generic plans. Your program is built around your goals, your body, and your life from day one.</p>
+    <p class="hero-body">All packages include personalized strength programming, live form correction every session, weekly progress reviews, and a fully customized diet chart with Indian and Western meal options. Minimum commitment is 2 months, then renew monthly at the same rate.</p>
+    <a class="hero-btn" href="#packages">Choose Your Package ↓</a>
+  </div>
+</section>
+
+<!-- ══ INCLUDED ══ -->
+<div class="included fade">
+  <div class="w">
+    <span class="strip-label">Everything included in every package</span>
+    <div class="inc-grid">
+      <div class="inc-item"><span class="inc-dot"></span>Personalized strength &amp; conditioning program</div>
+      <div class="inc-item"><span class="inc-dot"></span>Live form correction every session</div>
+      <div class="inc-item"><span class="inc-dot"></span>Weekly progress review with Chanveer</div>
+      <div class="inc-item"><span class="inc-dot"></span>Customized diet chart &amp; calorie structure</div>
+      <div class="inc-item"><span class="inc-dot"></span>Indian &amp; Western meal options</div>
+      <div class="inc-item"><span class="inc-dot"></span>Lifestyle &amp; recovery recommendations</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HOW TO CHOOSE ══ -->
+<section class="section guide fade">
+  <div class="w">
+    <span class="sec-eye">Before You Choose</span>
+    <h2 class="sec-h">Two decisions.<br><em>That's it.</em></h2>
+    <p class="sec-body">Pick your weekly session frequency, then pick how you want to pay. Same program either way — only the payment timing changes.</p>
+
+    <div class="steps-list">
+      <div class="step-row">
+        <div class="step-n">1</div>
+        <div>
+          <div class="step-title">Pick your weekly frequency</div>
+          <div class="step-desc">Choose how many sessions per week — 1, 2, 3, or 4. More sessions per week means a lower per-session rate. Frequency is confirmed with Chanveer before you start and stays the same each month.</div>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-n">2</div>
+        <div>
+          <div class="step-title">Pick your payment option</div>
+          <div class="step-desc">Both options cover the exact same program. Full 4-week payment is charged every 4 weeks — simpler and lower total cost. Biweekly installment splits each 4-week block into 2 smaller charges every 2 weeks, with a $10 installment fee per charge for the flexibility.</div>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-n">3</div>
+        <div>
+          <div class="step-title">Pay — Chanveer will reach out</div>
+          <div class="step-desc">Your first payment confirms your spot. Chanveer will message you on WhatsApp to lock in your schedule and start date. All future payments are automatic — no manual follow-up needed on either side.</div>
+        </div>
+      </div>
+    </div>
+
+    <p style="font-size:.56rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:24px 0 10px;">Payment options explained</p>
+    <div class="pay-compare">
+      <div class="pc-card rec">
+        <div class="pc-head"><span class="pc-icon">📅</span><span class="pc-name">Full 4-Week Payment</span><span class="pc-badge">Recommended</span></div>
+        <div class="pc-body">Pay the full 4-week amount upfront. Stripe charges you again every 4 weeks automatically. <strong>2 payments total</strong> over the 2-month minimum, then month-to-month after that. Simpler and saves you the $10 installment fee.</div>
+      </div>
+      <div class="pc-card">
+        <div class="pc-head"><span class="pc-icon">🗓️</span><span class="pc-name">Biweekly Installment</span></div>
+        <div class="pc-body">Split each 4-week block into 2 smaller charges every 2 weeks. <strong>$10 installment fee per charge.</strong> 4 payments total over the 2-month minimum. Same program — just smaller amounts for payment flexibility. Does not reduce the 2-month commitment.</div>
+      </div>
+    </div>
+
+    <div class="commit-note">
+      <strong>Minimum commitment is 2 months.</strong> After that, your subscription continues month to month at the same rate until you cancel. First payment is due before your first session. All payments are automatic through Stripe — no manual renewals needed.
+    </div>
+  </div>
+</section>
+
+<!-- ══ PACKAGES ══ -->
+<section class="section packages fade" id="packages">
+  <div class="w">
+    <span class="sec-eye">Studio Training Packages</span>
+    <h2 class="sec-h">Pick your<br><em>frequency &amp; payment.</em></h2>
+    <p class="sec-body" style="margin-bottom:22px;">All prices include 5% GST. Select your weekly sessions below, then choose how you want to pay.</p>
+
+    <!-- STEP 1: Frequency -->
+    <div class="freq-wrap">
+      <span class="freq-label-text">Step 1 — Sessions per week</span>
+      <div class="freq-tabs" role="tablist">
+        <button class="ftab on" onclick="showPkg(0,this)" role="tab">1× / wk</button>
+        <button class="ftab" onclick="showPkg(1,this)" role="tab">2× / wk</button>
+        <button class="ftab" onclick="showPkg(2,this)" role="tab">3× / wk</button>
+        <button class="ftab" onclick="showPkg(3,this)" role="tab">4× / wk</button>
+      </div>
+    </div>
+
+    <!-- ── 1×/week ── -->
+    <div class="pkg on" id="pkg-0">
+      <div class="pkg-summary">
+        <div class="pkg-sum-top">
+          <div>
+            <div class="pkg-sum-label">1 Session Per Week</div>
+            <div class="pkg-sum-name">4 sessions · every 4 weeks</div>
+          </div>
+          <div class="pkg-ps">
+            <div class="pkg-ps-num">$40</div>
+            <div class="pkg-ps-sub">per session<br>before tax</div>
+          </div>
+        </div>
+        <div class="pkg-sum-divider"></div>
+        <div class="pkg-sum-meta">2-month minimum · then monthly · private studio · Surrey</div>
+      </div>
+      <span class="step2-label">Step 2 — Choose your payment option</span>
+      <div class="pay-options">
+        <div class="po primary">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Full 4-Week Payment</div>
+              <div class="po-amount">$168</div>
+              <div class="po-cadence">every 4 weeks · 2 payments minimum</div>
+            </div>
+            <span class="po-badge nb">Recommended</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">Auto-charged every 4 weeks. <strong>Minimum 2 payments</strong>, then month to month.</div>
+            <a class="po-btn" href="https://buy.stripe.com/eVqfZh0f02J70yzfaiawo0o" target="_blank" rel="noopener">Pay $168 →</a>
+          </div>
+        </div>
+        <div class="po">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Biweekly Installment</div>
+              <div class="po-amount">$94</div>
+              <div class="po-cadence">every 2 weeks · 4 payments minimum</div>
+            </div>
+            <span class="po-badge gb">Flexible</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">$84 + <strong>$10 installment fee</strong> per charge. 4 payments over 2 months.</div>
+            <a class="po-btn ghost" href="https://buy.stripe.com/00weVdf9UdnL0yz5zIawo0s" target="_blank" rel="noopener">Pay $94 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 2×/week ── -->
+    <div class="pkg" id="pkg-1">
+      <div class="pkg-summary">
+        <div class="pkg-sum-top">
+          <div>
+            <div class="pkg-sum-label">2 Sessions Per Week</div>
+            <div class="pkg-sum-name">8 sessions · every 4 weeks</div>
+          </div>
+          <div class="pkg-ps">
+            <div class="pkg-ps-num">$36.50</div>
+            <div class="pkg-ps-sub">per session<br>before tax</div>
+          </div>
+        </div>
+        <div class="pkg-sum-divider"></div>
+        <div class="pkg-sum-meta">2-month minimum · then monthly · private studio · Surrey</div>
+      </div>
+      <span class="step2-label">Step 2 — Choose your payment option</span>
+      <div class="pay-options">
+        <div class="po primary">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Full 4-Week Payment</div>
+              <div class="po-amount">$306.60</div>
+              <div class="po-cadence">every 4 weeks · 2 payments minimum</div>
+            </div>
+            <span class="po-badge nb">Recommended</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">Auto-charged every 4 weeks. <strong>Minimum 2 payments</strong>, then month to month.</div>
+            <a class="po-btn" href="https://buy.stripe.com/00wdR96Doabz8119PYawo0p" target="_blank" rel="noopener">Pay $306.60 →</a>
+          </div>
+        </div>
+        <div class="po">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Biweekly Installment</div>
+              <div class="po-amount">$163.30</div>
+              <div class="po-cadence">every 2 weeks · 4 payments minimum</div>
+            </div>
+            <span class="po-badge gb">Flexible</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">$153.30 + <strong>$10 installment fee</strong> per charge. 4 payments over 2 months.</div>
+            <a class="po-btn ghost" href="https://buy.stripe.com/cNi7sLf9U5Vj5STgemawo0t" target="_blank" rel="noopener">Pay $163.30 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 3×/week ── -->
+    <div class="pkg" id="pkg-2">
+      <div class="pkg-summary">
+        <div class="pkg-sum-top">
+          <div>
+            <div class="pkg-sum-label">3 Sessions Per Week</div>
+            <div class="pkg-sum-name">12 sessions · every 4 weeks</div>
+          </div>
+          <div class="pkg-ps">
+            <div class="pkg-ps-num">$35</div>
+            <div class="pkg-ps-sub">per session<br>before tax</div>
+          </div>
+        </div>
+        <div class="pkg-sum-divider"></div>
+        <div class="pkg-sum-meta">2-month minimum · then monthly · private studio · Surrey</div>
+      </div>
+      <span class="step2-label">Step 2 — Choose your payment option</span>
+      <div class="pay-options">
+        <div class="po primary">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Full 4-Week Payment</div>
+              <div class="po-amount">$441</div>
+              <div class="po-cadence">every 4 weeks · 2 payments minimum</div>
+            </div>
+            <span class="po-badge nb">Recommended</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">Auto-charged every 4 weeks. <strong>Minimum 2 payments</strong>, then month to month.</div>
+            <a class="po-btn" href="https://buy.stripe.com/8x2cN57Hs0AZdlle6eawo0q" target="_blank" rel="noopener">Pay $441 →</a>
+          </div>
+        </div>
+        <div class="po">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Biweekly Installment</div>
+              <div class="po-amount">$230.50</div>
+              <div class="po-cadence">every 2 weeks · 4 payments minimum</div>
+            </div>
+            <span class="po-badge gb">Flexible</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">$220.50 + <strong>$10 installment fee</strong> per charge. 4 payments over 2 months.</div>
+            <a class="po-btn ghost" href="https://buy.stripe.com/bJe00j7HserP6WX6DMawo0u" target="_blank" rel="noopener">Pay $230.50 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 4×/week ── -->
+    <div class="pkg" id="pkg-3">
+      <div class="pkg-summary">
+        <div class="pkg-sum-top">
+          <div>
+            <div class="pkg-sum-label">4 Sessions Per Week</div>
+            <div class="pkg-sum-name">16 sessions · every 4 weeks</div>
+          </div>
+          <div class="pkg-ps">
+            <div class="pkg-ps-num">$30</div>
+            <div class="pkg-ps-sub">per session<br>before tax</div>
+          </div>
+        </div>
+        <div class="pkg-sum-divider"></div>
+        <div class="pkg-sum-meta">2-month minimum · then monthly · private studio · Surrey</div>
+      </div>
+      <span class="step2-label">Step 2 — Choose your payment option</span>
+      <div class="pay-options">
+        <div class="po primary">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Full 4-Week Payment</div>
+              <div class="po-amount">$504</div>
+              <div class="po-cadence">every 4 weeks · 2 payments minimum</div>
+            </div>
+            <span class="po-badge nb">Recommended</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">Auto-charged every 4 weeks. <strong>Minimum 2 payments</strong>, then month to month.</div>
+            <a class="po-btn" href="https://buy.stripe.com/7sY9ATd1McjH2GH5zIawo0r" target="_blank" rel="noopener">Pay $504 →</a>
+          </div>
+        </div>
+        <div class="po">
+          <div class="po-top">
+            <div>
+              <div class="po-name">Biweekly Installment</div>
+              <div class="po-amount">$262</div>
+              <div class="po-cadence">every 2 weeks · 4 payments minimum</div>
+            </div>
+            <span class="po-badge gb">Flexible</span>
+          </div>
+          <div class="po-divider"></div>
+          <div class="po-bottom">
+            <div class="po-note">$252 + <strong>$10 installment fee</strong> per charge. 4 payments over 2 months.</div>
+            <a class="po-btn ghost" href="https://buy.stripe.com/28E3cv3rc1F35STfaiawo0v" target="_blank" rel="noopener">Pay $262 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- After commitment -->
+    <div class="renewal-note" style="margin-top:4px;">
+      <strong>After your 2-month minimum:</strong> Your subscription continues automatically on a monthly basis at the same rate. Cancel anytime after the minimum by messaging Chanveer before your next billing cycle.
+    </div>
+
+    <!-- Not sure nudge -->
+    <div class="nudge" style="margin-top:10px;">
+      <div class="nudge-icon">💬</div>
+      <div>
+        <div class="nudge-title">Not sure which frequency to pick?</div>
+        <div class="nudge-body">Message Chanveer before booking — she'll help you decide based on your goals, schedule, and fitness level. <a href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%27m%20looking%20at%20the%20studio%20training%20packages%20and%20I%27m%20not%20sure%20which%20frequency%20is%20right%20for%20me.%20Can%20you%20help%3F" target="_blank" rel="noopener">Message Chanveer →</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ POLICY ══ -->
+<section class="section policy fade">
+  <div class="w">
+    <span class="sec-eye">Booking &amp; Cancellation Policy</span>
+    <h2 class="sec-h">What you need<br>to know.</h2>
+    <div class="policy-list">
+      <div class="pol-row"><span class="pol-dot"></span><span class="pol-text"><strong>Minimum 2-month commitment.</strong> First payment is required before your first session. After 2 months, your subscription renews monthly until you cancel.</span></div>
+      <div class="pol-row"><span class="pol-dot"></span><span class="pol-text">Weekly session frequency must be confirmed with Chanveer before starting. Changes to frequency are only allowed before the next 4-week cycle begins.</span></div>
+      <div class="pol-row"><span class="pol-dot"></span><span class="pol-text"><strong>Minimum 24-hour notice required for rescheduling.</strong> Cancellations with less than 24 hours notice are counted as completed sessions and charged in full.</span></div>
+      <div class="pol-row"><span class="pol-dot"></span><span class="pol-text"><strong>No-shows are charged in full.</strong> Health emergencies may be rescheduled with proper advance communication to Chanveer.</span></div>
+      <div class="pol-row"><span class="pol-dot"></span><span class="pol-text">The biweekly installment option is for <strong>payment flexibility only</strong> and does not cancel or reduce the 2-month commitment. All 4 installment payments are required during the minimum period.</span></div>
+      <div class="pol-row"><span class="pol-dot"></span><span class="pol-text">All payments are processed automatically through Stripe. No manual renewals or payment follow-ups are needed after initial setup.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FINAL CTA ══ -->
+<section class="final-cta fade">
+  <div class="w">
+    <h2>Ready to start<br><em>your first 2 months?</em></h2>
+    <p>Choose your frequency and pay to confirm your spot. Chanveer will be in touch to lock in your schedule.</p>
+    <a class="final-btn" href="#packages">Choose My Package ↑</a>
+    <p class="final-sub">Questions? WhatsApp Chanveer at (778) 939-5310</p>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="foot-logo">CHARDIKALA</div>
+  <div class="foot-tag">High spirit. Rising always. In service to others.</div>
+  <div class="foot-links">
+    <a href="chardikala_programs_hub.html">All Programs</a>
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms &amp; Conditions</a>
+    <a href="https://www.instagram.com/chardikalafitness" target="_blank">@chardikalafitness</a>
+  </div>
+</footer>
+
+<!-- ══ WA BUBBLE ══ -->
+<a class="wa-bubble" href="https://wa.me/17789395310?text=Hi%20Chanveer!%20I%27m%20looking%20at%20the%20studio%20training%20packages%20and%20have%20a%20question." target="_blank" rel="noopener">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  Ask Chanveer
+</a>
+
+<script>
+function showPkg(idx, btn) {
+  document.querySelectorAll('.ftab').forEach(function(t){ t.classList.remove('on'); });
+  document.querySelectorAll('.pkg').forEach(function(p){ p.classList.remove('on'); });
+  btn.classList.add('on');
+  document.getElementById('pkg-' + idx).classList.add('on');
+}
+var obs = new IntersectionObserver(function(entries){
+  entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); obs.unobserve(e.target); } });
+},{threshold:.07});
+document.querySelectorAll('.fade').forEach(function(el){ obs.observe(el); });
+</script>
+</body>
+</html>

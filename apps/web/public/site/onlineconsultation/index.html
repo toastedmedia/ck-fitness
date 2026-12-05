@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHARDIKALA — Online Coaching Consultation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:              #F2EDE3;
+    --bg-card:         #FAF7F2;
+    --bg-header:       #EDE5D8;
+    --bg-input:        #FFFFFF;
+    --navy:            #1C1C2E;
+    --navy-mid:        #34344E;
+    --text-dark:       #1C1C2E;
+    --text-mid:        #3D3A52;
+    --text-muted:      #8A8599;
+    --gold:            #A07830;
+    --gold-hover:      #8A6625;
+    --gold-light:      #C9A84C;
+    --gold-faint:      rgba(160,120,48,0.08);
+    --gold-faint2:     rgba(160,120,48,0.13);
+    --border:          rgba(160,120,48,0.25);
+    --border-subtle:   rgba(28,28,46,0.09);
+    --border-focus:    rgba(160,120,48,0.6);
+    --radius:          5px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-dark);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 40% at 0% 0%, rgba(160,120,48,0.05) 0%, transparent 55%),
+      radial-gradient(ellipse 60% 50% at 100% 100%, rgba(160,120,48,0.04) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── PROGRESS BAR ─── */
+  .progress-bar-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding: 10px 0 8px;
+    background: linear-gradient(to bottom, var(--bg) 70%, transparent);
+  }
+  .progress-track {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .progress-line {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .progress-text {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  /* ─── HEADER ─── */
+  .site-header {
+    position: relative;
+    z-index: 10;
+    padding: 28px 40px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .header-divider { width: 1px; height: 26px; background: var(--border); }
+  .brand-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--gold);
+  }
+  .brand-sub {
+    font-size: 11px; font-weight: 400;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    position: relative; z-index: 1;
+    max-width: 860px; margin: 0 auto;
+    padding: 52px 40px 44px;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 18px;
+    opacity: 0; animation: fadeUp 0.6s ease 0.1s forwards;
+  }
+  .hero-eyebrow::before {
+    content: ''; display: block; width: 24px; height: 1px;
+    background: var(--gold); opacity: 0.6;
+  }
+  .hero h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(40px, 6.5vw, 68px);
+    font-weight: 600; line-height: 1.04; letter-spacing: -0.01em;
+    color: var(--navy); margin-bottom: 18px;
+    opacity: 0; animation: fadeUp 0.6s ease 0.2s forwards;
+  }
+  .hero h1 em { font-style: italic; color: var(--gold); }
+  .hero-sub {
+    font-size: 16px; font-weight: 300; line-height: 1.75;
+    color: var(--text-mid); max-width: 520px; margin-bottom: 28px;
+    opacity: 0; animation: fadeUp 0.6s ease 0.3s forwards;
+  }
+  .hero-badges {
+    display: flex; flex-wrap: wrap; gap: 9px;
+    opacity: 0; animation: fadeUp 0.6s ease 0.4s forwards;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.03em;
+    color: var(--text-mid); background: var(--bg-card);
+    border: 1px solid var(--border); padding: 6px 14px; border-radius: 100px;
+  }
+  .badge::before { content: '✓'; color: var(--gold); font-size: 10px; font-weight: 700; }
+
+  /* ─── FORM WRAPPER ─── */
+  .form-wrap {
+    position: relative; z-index: 1;
+    max-width: 860px; margin: 0 auto;
+    padding: 0 40px 80px;
+  }
+
+  /* ─── SECTION BLOCKS ─── */
+  .form-section {
+    margin-bottom: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(28,28,46,0.06);
+    opacity: 0; animation: fadeUp 0.5s ease forwards;
+  }
+  .form-section:nth-child(1) { animation-delay: 0.05s; }
+  .form-section:nth-child(2) { animation-delay: 0.1s; }
+  .form-section:nth-child(3) { animation-delay: 0.15s; }
+  .form-section:nth-child(4) { animation-delay: 0.2s; }
+  .form-section:nth-child(5) { animation-delay: 0.25s; }
+  .form-section:nth-child(6) { animation-delay: 0.3s; }
+  .form-section:nth-child(7) { animation-delay: 0.35s; }
+  .form-section:nth-child(8) { animation-delay: 0.4s; }
+
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 26px;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px; font-weight: 700;
+    color: var(--gold); letter-spacing: 0.08em; min-width: 26px;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--navy);
+  }
+  .section-body {
+    padding: 26px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  }
+  .section-body.single-col { grid-template-columns: 1fr; }
+  .section-body.three-col  { grid-template-columns: 1fr 1fr 1fr; }
+
+  /* ─── FIELDS ─── */
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--navy-mid);
+  }
+  .field-required::after { content: ' *'; color: var(--gold); }
+
+  input[type="text"], input[type="email"], input[type="tel"],
+  input[type="number"], select, textarea {
+    background: var(--bg-input);
+    border: 1px solid rgba(28,28,46,0.15);
+    border-radius: var(--radius);
+    color: var(--text-dark);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 400;
+    padding: 11px 15px; width: 100%;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  input[type="text"]::placeholder, input[type="email"]::placeholder,
+  input[type="tel"]::placeholder, input[type="number"]::placeholder,
+  textarea::placeholder { color: rgba(28,28,46,0.3); }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px rgba(160,120,48,0.1);
+  }
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23A07830' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+    background-color: var(--bg-input); padding-right: 36px;
+  }
+  select option { background: #fff; color: var(--text-dark); }
+  textarea { resize: vertical; min-height: 88px; line-height: 1.6; }
+
+  /* ─── CHECKBOX GROUPS ─── */
+  .checkbox-group { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 2px; }
+  .check-option {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 7px 13px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 100px;
+    transition: all 0.18s ease; user-select: none;
+  }
+  .check-option:hover { background: var(--gold-faint2); border-color: var(--gold-light); }
+  .check-option input[type="checkbox"] { display: none; }
+  .check-dot {
+    width: 14px; height: 14px;
+    border: 1.5px solid rgba(28,28,46,0.3);
+    border-radius: 3px; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0; transition: all 0.18s ease;
+  }
+  .check-option input:checked ~ .check-dot { background: var(--gold); border-color: var(--gold); }
+  .check-option input:checked ~ .check-dot::after {
+    content: ''; display: block; width: 5px; height: 3px;
+    border-left: 1.5px solid #fff; border-bottom: 1.5px solid #fff;
+    transform: rotate(-45deg) translateY(-1px);
+  }
+  .check-option input:checked ~ .check-label { color: var(--gold-hover); font-weight: 500; }
+  .check-label { font-size: 13px; font-weight: 400; color: var(--text-mid); transition: color 0.18s; }
+
+  /* ─── RADIO GROUPS ─── */
+  .radio-group { display: flex; flex-wrap: wrap; gap: 9px; }
+  .radio-option {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 7px 15px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 100px;
+    transition: all 0.18s ease; user-select: none;
+  }
+  .radio-option:hover { background: var(--gold-faint2); border-color: var(--gold-light); }
+  .radio-option input[type="radio"] { display: none; }
+  .radio-dot {
+    width: 14px; height: 14px;
+    border: 1.5px solid rgba(28,28,46,0.3);
+    border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0; transition: all 0.18s ease;
+  }
+  .radio-option input:checked ~ .radio-dot { border-color: var(--gold); }
+  .radio-option input:checked ~ .radio-dot::after {
+    content: ''; display: block; width: 6px; height: 6px;
+    background: var(--gold); border-radius: 50%;
+  }
+  .radio-option input:checked ~ .radio-label { color: var(--gold-hover); font-weight: 500; }
+  .radio-label { font-size: 13px; font-weight: 400; color: var(--text-mid); transition: color 0.18s; }
+
+  /* ─── OTHER INLINE ─── */
+  .other-input-wrap {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 13px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 100px;
+  }
+  .other-input-wrap .check-dot {
+    border: 1.5px solid rgba(28,28,46,0.25);
+    border-radius: 3px; width: 14px; height: 14px; flex-shrink: 0;
+  }
+  .other-field {
+    background: transparent !important; border: none !important;
+    padding: 0 !important; width: 120px; font-size: 13px;
+    color: var(--text-mid); outline: none; box-shadow: none !important;
+  }
+  .other-field::placeholder { color: rgba(28,28,46,0.3); }
+
+  /* ─── SUBMIT ─── */
+  .submit-section {
+    margin-top: 8px; padding: 36px;
+    background: var(--navy); border-radius: 10px;
+    box-shadow: 0 4px 24px rgba(28,28,46,0.14);
+    opacity: 0; animation: fadeUp 0.5s ease 0.45s forwards;
+  }
+  .submit-label {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--gold-light); margin-bottom: 10px;
+  }
+  .submit-heading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px; font-weight: 600;
+    color: #FAF7F2; margin-bottom: 10px; line-height: 1.2;
+  }
+  .submit-sub {
+    font-size: 14px; font-weight: 300;
+    color: rgba(250,247,242,0.7);
+    margin-bottom: 28px; max-width: 480px; line-height: 1.7;
+  }
+  .whatsapp-btn {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: var(--gold-light); color: var(--navy);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600; letter-spacing: 0.03em;
+    padding: 15px 30px; border-radius: var(--radius);
+    border: none; cursor: pointer; text-decoration: none;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(201,168,76,0.3);
+  }
+  .whatsapp-btn:hover { background: #ddc05a; transform: translateY(-2px); box-shadow: 0 8px 28px rgba(201,168,76,0.4); }
+  .whatsapp-btn:active { transform: translateY(0); }
+  .whatsapp-icon { width: 20px; height: 20px; flex-shrink: 0; }
+  .privacy-note {
+    margin-top: 18px; font-size: 12px; font-weight: 300;
+    color: rgba(250,247,242,0.5);
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .privacy-note::before { content: '🔒'; font-size: 11px; margin-top: 1px; }
+
+  /* ─── FOOTER ─── */
+  .site-footer {
+    position: relative; z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 26px 40px; max-width: 860px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .footer-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold);
+  }
+  .footer-note { font-size: 11px; font-weight: 300; color: var(--text-muted); font-style: italic; }
+  .field-hint { font-size: 11px; font-weight: 300; color: var(--text-muted); margin-top: 2px; font-style: italic; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 640px) {
+    .site-header, .site-footer { padding-left: 20px; padding-right: 20px; }
+    .hero { padding: 36px 20px 32px; }
+    .form-wrap { padding: 0 20px 60px; }
+    .progress-track { padding: 0 20px; }
+    .section-body { grid-template-columns: 1fr; padding: 20px; }
+    .section-body.three-col { grid-template-columns: 1fr 1fr; }
+    .section-header { padding: 16px 20px; }
+    .submit-section { padding: 26px 22px; }
+  }
+  @media (max-width: 400px) { .section-body.three-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="progress-bar-wrap">
+  <div class="progress-track">
+    <div class="progress-line"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">0 of 8 sections</div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="brand-name">Chardikala</div>
+  <div class="header-divider"></div>
+  <div class="brand-sub">Fitness &amp; Performance</div>
+</header>
+
+<section class="hero">
+  <div class="hero-eyebrow">Online Coaching Consultation</div>
+  <h1>Let's build something<br><em>built for you.</em></h1>
+  <p class="hero-sub">This form takes about 5 minutes. The more honestly you answer, the better I can coach you. Your body is not failing you — the method was wrong. Let's find the right one.</p>
+  <div class="hero-badges">
+    <span class="badge">Completely confidential</span>
+    <span class="badge">Research-backed coaching</span>
+    <span class="badge">Built for women</span>
+  </div>
+</section>
+
+<div class="form-wrap">
+
+  <!-- 01 -->
+  <div class="form-section" data-section="1">
+    <div class="section-header"><span class="section-num">01</span><span class="section-title">Personal Information</span></div>
+    <div class="section-body">
+      <div class="field"><label class="field-required" for="fullName">Full Name</label><input type="text" id="fullName" name="fullName" placeholder="Your full name" required></div>
+      <div class="field"><label class="field-required" for="age">Current Age</label><input type="number" id="age" name="age" placeholder="e.g. 28" min="16" max="99" required></div>
+      <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="" disabled selected>Select</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option></select></div>
+      <div class="field"><label class="field-required" for="city">City &amp; Country</label><input type="text" id="city" name="city" placeholder="e.g. Surrey, Canada" required></div>
+      <div class="field"><label class="field-required" for="email">Email Address</label><input type="email" id="email" name="email" placeholder="you@email.com" required></div>
+      <div class="field"><label class="field-required" for="phone">Phone / WhatsApp Number</label><input type="tel" id="phone" name="phone" placeholder="+1 778 000 0000" required></div>
+    </div>
+  </div>
+
+  <!-- 02 -->
+  <div class="form-section" data-section="2">
+    <div class="section-header"><span class="section-num">02</span><span class="section-title">Goals &amp; Expectations</span></div>
+    <div class="section-body single-col">
+      <div class="field">
+        <label>What are your main fitness goals? <span style="font-size:10px;text-transform:none;letter-spacing:0;color:var(--text-muted);font-weight:400">(select all that apply)</span></label>
+        <div class="checkbox-group">
+          <label class="check-option"><input type="checkbox" name="goals" value="Fat Loss"><span class="check-dot"></span><span class="check-label">Fat Loss</span></label>
+          <label class="check-option"><input type="checkbox" name="goals" value="Muscle Gain / Body Toning"><span class="check-dot"></span><span class="check-label">Muscle Gain / Body Toning</span></label>
+          <label class="check-option"><input type="checkbox" name="goals" value="Strength Building"><span class="check-dot"></span><span class="check-label">Strength Building</span></label>
+          <label class="check-option"><input type="checkbox" name="goals" value="Postpartum Recovery"><span class="check-dot"></span><span class="check-label">Postpartum Recovery</span></label>
+          <label class="check-option"><input type="checkbox" name="goals" value="Improve Energy / Stamina"><span class="check-dot"></span><span class="check-label">Improve Energy / Stamina</span></label>
+          <div class="other-input-wrap"><span class="check-dot"></span><span class="check-label" style="margin-right:4px">Other:</span><input type="text" class="other-field" name="goals_other" placeholder="Tell me more…"></div>
+        </div>
+      </div>
+      <div class="field"><label for="successVision">In the next 8–12 weeks, what results would make you feel successful?</label><textarea id="successVision" name="successVision" placeholder="Not just how you look — how you feel and what you can do." rows="4"></textarea></div>
+    </div>
+  </div>
+
+  <!-- 03 -->
+  <div class="form-section" data-section="3">
+    <div class="section-header"><span class="section-num">03</span><span class="section-title">Current Fitness Routine</span></div>
+    <div class="section-body">
+      <div class="field"><label for="daysActive">How many days a week are you currently active?</label><select id="daysActive" name="daysActive"><option value="" disabled selected>Select</option><option>0 days — not currently active</option><option>1–2 days</option><option>3–4 days</option><option>5–6 days</option><option>Every day</option></select></div>
+      <div class="field"><label for="workoutTypes">What kind of workouts are you doing?</label><input type="text" id="workoutTypes" name="workoutTypes" placeholder="Gym, home workouts, running, yoga…"></div>
+      <div class="field full"><label for="experience">What experience do you have in workouts / training?</label><textarea id="experience" name="experience" placeholder="Complete beginner, trained before, played sports, gym classes…" rows="3"></textarea></div>
+      <div class="field full">
+        <label>What equipment do you have access to? <span style="font-size:10px;text-transform:none;letter-spacing:0;color:var(--text-muted);font-weight:400">(select all that apply)</span></label>
+        <div class="checkbox-group">
+          <label class="check-option"><input type="checkbox" name="equipment" value="Gym Access"><span class="check-dot"></span><span class="check-label">Gym Access</span></label>
+          <label class="check-option"><input type="checkbox" name="equipment" value="Dumbbells"><span class="check-dot"></span><span class="check-label">Dumbbells</span></label>
+          <label class="check-option"><input type="checkbox" name="equipment" value="Resistance Bands"><span class="check-dot"></span><span class="check-label">Resistance Bands</span></label>
+          <label class="check-option"><input type="checkbox" name="equipment" value="Yoga Mat"><span class="check-dot"></span><span class="check-label">Yoga Mat</span></label>
+          <label class="check-option"><input type="checkbox" name="equipment" value="Treadmill / Bike"><span class="check-dot"></span><span class="check-label">Treadmill / Bike</span></label>
+          <label class="check-option"><input type="checkbox" name="equipment" value="None"><span class="check-dot"></span><span class="check-label">None</span></label>
+          <div class="other-input-wrap"><span class="check-dot"></span><span class="check-label" style="margin-right:4px">Other:</span><input type="text" class="other-field" name="equipment_other" placeholder="e.g. pull-up bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 -->
+  <div class="form-section" data-section="4">
+    <div class="section-header"><span class="section-num">04</span><span class="section-title">Medical &amp; Injury History</span></div>
+    <div class="section-body single-col">
+      <div class="field"><label for="injuries">Do you have any current or past injuries?</label><textarea id="injuries" name="injuries" placeholder="Describe the injury, area of the body, and when it occurred. Write 'None' if not applicable." rows="3"></textarea></div>
+      <div class="field"><label for="chronicPain">Any chronic pain, stiffness, or movement limitations?</label><textarea id="chronicPain" name="chronicPain" placeholder="Lower back, knees, hips, shoulders… anything that limits movement. Write 'None' if not applicable." rows="3"></textarea></div>
+      <div class="field"><label for="medications">Are you currently taking any medications?</label><input type="text" id="medications" name="medications" placeholder="List medications or write 'None'"><span class="field-hint">This helps me understand how your body may respond to training.</span></div>
+      <div class="field"><label for="surgery">Have you ever had surgery or a C-section / delivery?</label><textarea id="surgery" name="surgery" placeholder="Type, approximate year, and recovery notes. Write 'None' if not applicable." rows="3"></textarea></div>
+    </div>
+  </div>
+
+  <!-- 05 -->
+  <div class="form-section" data-section="5">
+    <div class="section-header"><span class="section-num">05</span><span class="section-title">Lifestyle &amp; Schedule</span></div>
+    <div class="section-body">
+      <div class="field full"><label for="dailyRoutine">What's your daily routine like?</label><textarea id="dailyRoutine" name="dailyRoutine" placeholder="Job, kids, screen time, a typical day — helps me build a plan that fits your life." rows="3"></textarea></div>
+      <div class="field"><label for="sleep">How many hours do you sleep at night?</label><select id="sleep" name="sleep"><option value="" disabled selected>Select</option><option>Less than 5 hours</option><option>5–6 hours</option><option>6–7 hours</option><option>7–8 hours</option><option>8+ hours</option></select></div>
+      <div class="field"><label>How would you rate your current stress level?</label><div class="radio-group"><label class="radio-option"><input type="radio" name="stressLevel" value="Low"><span class="radio-dot"></span><span class="radio-label">Low</span></label><label class="radio-option"><input type="radio" name="stressLevel" value="Moderate"><span class="radio-dot"></span><span class="radio-label">Moderate</span></label><label class="radio-option"><input type="radio" name="stressLevel" value="High"><span class="radio-dot"></span><span class="radio-label">High</span></label></div></div>
+    </div>
+  </div>
+
+  <!-- 06 -->
+  <div class="form-section" data-section="6">
+    <div class="section-header"><span class="section-num">06</span><span class="section-title">Diet &amp; Nutrition</span></div>
+    <div class="section-body three-col">
+      <div class="field"><label for="weight">Current Weight</label><input type="text" id="weight" name="weight" placeholder="e.g. 65 kg / 143 lbs"></div>
+      <div class="field"><label for="height">Height</label><input type="text" id="height" name="height" placeholder="e.g. 163 cm / 5'4&quot;"></div>
+      <div class="field"><label for="bodyFat">Body Fat % <span style="font-size:9px;color:var(--text-muted);text-transform:none;font-weight:400">(if known)</span></label><input type="text" id="bodyFat" name="bodyFat" placeholder="e.g. 26% or Unknown"></div>
+      <div class="field full"><label for="currentDiet">Do you follow any specific diet currently?</label><input type="text" id="currentDiet" name="currentDiet" placeholder="Keto, Intermittent Fasting, calorie tracking, no specific diet…"></div>
+      <div class="field full">
+        <label>Diet Preference</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="dietPref" value="Vegetarian"><span class="radio-dot"></span><span class="radio-label">Vegetarian</span></label>
+          <label class="radio-option"><input type="radio" name="dietPref" value="Non-Vegetarian (Chicken Only)"><span class="radio-dot"></span><span class="radio-label">Non-Veg (Chicken Only)</span></label>
+          <label class="radio-option"><input type="radio" name="dietPref" value="Eggs OK"><span class="radio-dot"></span><span class="radio-label">Eggs OK</span></label>
+          <label class="radio-option"><input type="radio" name="dietPref" value="Vegan"><span class="radio-dot"></span><span class="radio-label">Vegan</span></label>
+          <label class="radio-option"><input type="radio" name="dietPref" value="No Preference"><span class="radio-dot"></span><span class="radio-label">No Preference</span></label>
+        </div>
+      </div>
+      <div class="field"><label for="allergies">Food Allergies or Intolerances</label><input type="text" id="allergies" name="allergies" placeholder="Gluten, dairy, nuts… or None"></div>
+      <div class="field"><label for="dislikes">Any strong food dislikes?</label><input type="text" id="dislikes" name="dislikes" placeholder="Foods you'd never eat"></div>
+      <div class="field"><label for="mealsPerDay">Meals / Snacks Per Day</label><select id="mealsPerDay" name="mealsPerDay"><option value="" disabled selected>Select</option><option>1–2 meals</option><option>3 meals</option><option>3 meals + snacks</option><option>4–5 smaller meals</option><option>Varies / no pattern</option></select></div>
+      <div class="field"><label for="cooking">Cook or Pre-Made?</label><select id="cooking" name="cooking"><option value="" disabled selected>Select</option><option>I cook most of my meals</option><option>Mix of cooking and buying</option><option>Mostly buy pre-made / takeout</option></select></div>
+      <div class="field full">
+        <label>Daily Water Intake</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="water" value="Very low (less than 1L)"><span class="radio-dot"></span><span class="radio-label">Very low (&lt;1L)</span></label>
+          <label class="radio-option"><input type="radio" name="water" value="Moderate (1–2L)"><span class="radio-dot"></span><span class="radio-label">Moderate (1–2L)</span></label>
+          <label class="radio-option"><input type="radio" name="water" value="Good (2–3L)"><span class="radio-dot"></span><span class="radio-label">Good (2–3L)</span></label>
+          <label class="radio-option"><input type="radio" name="water" value="High (3L+)"><span class="radio-dot"></span><span class="radio-label">High (3L+)</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 07 -->
+  <div class="form-section" data-section="7">
+    <div class="section-header"><span class="section-num">07</span><span class="section-title">Support &amp; Accountability</span></div>
+    <div class="section-body">
+      <div class="field full">
+        <label>Are you ready to commit to 8 or 12 weeks of structured training &amp; nutrition?</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="commitment" value="Yes — 8 weeks"><span class="radio-dot"></span><span class="radio-label">Yes — 8 weeks</span></label>
+          <label class="radio-option"><input type="radio" name="commitment" value="Yes — 12 weeks"><span class="radio-dot"></span><span class="radio-label">Yes — 12 weeks</span></label>
+          <label class="radio-option"><input type="radio" name="commitment" value="I need to discuss this first"><span class="radio-dot"></span><span class="radio-label">I need to discuss first</span></label>
+        </div>
+      </div>
+      <div class="field"><label for="timePerDay">Time Available Per Day for Workouts</label><select id="timePerDay" name="timePerDay"><option value="" disabled selected>Select</option><option>Less than 30 minutes</option><option>30–45 minutes</option><option>45–60 minutes</option><option>60–90 minutes</option><option>90 minutes+</option></select></div>
+      <div class="field"><label>Home or Gym Training?</label><div class="radio-group"><label class="radio-option"><input type="radio" name="trainingEnv" value="Home"><span class="radio-dot"></span><span class="radio-label">Home</span></label><label class="radio-option"><input type="radio" name="trainingEnv" value="Gym"><span class="radio-dot"></span><span class="radio-label">Gym</span></label><label class="radio-option"><input type="radio" name="trainingEnv" value="Both / Flexible"><span class="radio-dot"></span><span class="radio-label">Both / Flexible</span></label></div></div>
+      <div class="field full">
+        <label>Personalized Meal Plan or Just Guidance?</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="mealPlan" value="Full personalized meal plan"><span class="radio-dot"></span><span class="radio-label">Full personalized meal plan</span></label>
+          <label class="radio-option"><input type="radio" name="mealPlan" value="Nutrition guidance only"><span class="radio-dot"></span><span class="radio-label">Guidance only</span></label>
+          <label class="radio-option"><input type="radio" name="mealPlan" value="Not sure yet"><span class="radio-dot"></span><span class="radio-label">Not sure yet</span></label>
+        </div>
+        <span class="field-hint">A fully personalized meal plan comes with an extra charge.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 08 -->
+  <div class="form-section" data-section="8">
+    <div class="section-header"><span class="section-num">08</span><span class="section-title">Final Notes</span></div>
+    <div class="section-body single-col">
+      <div class="field"><label for="finalNotes">Anything else I should know to coach you better?</label><textarea id="finalNotes" name="finalNotes" placeholder="Lifestyle, mindset, past coaches, fears, what hasn't worked — anything you want me to know." rows="5"></textarea></div>
+    </div>
+  </div>
+
+  <!-- SUBMIT -->
+  <div class="submit-section">
+    <div class="submit-label">You're almost done</div>
+    <div class="submit-heading">Send your form directly to Chanveer on WhatsApp</div>
+    <p class="submit-sub">Once you click below, your answers will be compiled and opened in WhatsApp — ready to send straight to Chanveer. No emails, no waiting. Just a real conversation.</p>
+    <a href="#" class="whatsapp-btn" onclick="sendToWhatsApp(event)">
+      <svg class="whatsapp-icon" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Send to Chanveer on WhatsApp
+    </a>
+    <p class="privacy-note">Your information is personal and will only be used by Chanveer to build your coaching plan. It will never be shared.</p>
+  </div>
+
+</div>
+
+<footer class="site-footer">
+  <div class="footer-brand">Chardikala Fitness &amp; Performance</div>
+  <div class="footer-note">Chardi Kala — High spirit. Rising always. In service to others.</div>
+</footer>
+
+<script>
+  function updateProgress() {
+    const sections = document.querySelectorAll('.form-section');
+    let filled = 0;
+    sections.forEach(section => {
+      const inputs = section.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"], input[type="number"], select, textarea');
+      const selected = section.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked');
+      let has = selected.length > 0;
+      inputs.forEach(i => { if (i.value.trim()) has = true; });
+      if (has) filled++;
+    });
+    const pct = Math.round((filled / sections.length) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = filled + ' of ' + sections.length + ' sections';
+  }
+  document.addEventListener('input', updateProgress);
+  document.addEventListener('change', updateProgress);
+
+  function sendToWhatsApp(e) {
+    e.preventDefault();
+    const get = id => (document.getElementById(id) ? document.getElementById(id).value.trim() : '');
+    const getChecked = name => {
+      const checked = [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(el => el.value);
+      const other = document.querySelector(`input[name="${name}_other"]`);
+      if (other && other.value.trim()) checked.push('Other: ' + other.value.trim());
+      return checked.length ? checked.join(', ') : '—';
+    };
+    const getRadio = name => { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : '—'; };
+
+    const lines = [
+      '🌟 *CHARDIKALA — COACHING CONSULTATION FORM*', '',
+      '*01 — PERSONAL INFORMATION*',
+      `Name: ${get('fullName') || '—'}`, `Age: ${get('age') || '—'}`, `Gender: ${get('gender') || '—'}`,
+      `Location: ${get('city') || '—'}`, `Email: ${get('email') || '—'}`, `Phone/WhatsApp: ${get('phone') || '—'}`, '',
+      '*02 — GOALS & EXPECTATIONS*',
+      `Goals: ${getChecked('goals')}`, `Success vision: ${get('successVision') || '—'}`, '',
+      '*03 — CURRENT FITNESS ROUTINE*',
+      `Active days/week: ${get('daysActive') || '—'}`, `Workout types: ${get('workoutTypes') || '—'}`,
+      `Experience: ${get('experience') || '—'}`, `Equipment: ${getChecked('equipment')}`, '',
+      '*04 — MEDICAL & INJURY HISTORY*',
+      `Injuries: ${get('injuries') || '—'}`, `Chronic pain: ${get('chronicPain') || '—'}`,
+      `Medications: ${get('medications') || '—'}`, `Surgery/delivery: ${get('surgery') || '—'}`, '',
+      '*05 — LIFESTYLE & SCHEDULE*',
+      `Daily routine: ${get('dailyRoutine') || '—'}`, `Sleep: ${get('sleep') || '—'}`, `Stress: ${getRadio('stressLevel')}`, '',
+      '*06 — DIET & NUTRITION*',
+      `Weight: ${get('weight') || '—'}`, `Height: ${get('height') || '—'}`, `Body fat: ${get('bodyFat') || '—'}`,
+      `Current diet: ${get('currentDiet') || '—'}`, `Preference: ${getRadio('dietPref')}`,
+      `Allergies: ${get('allergies') || '—'}`, `Dislikes: ${get('dislikes') || '—'}`,
+      `Meals/day: ${get('mealsPerDay') || '—'}`, `Cooking: ${get('cooking') || '—'}`, `Water: ${getRadio('water')}`, '',
+      '*07 — SUPPORT & ACCOUNTABILITY*',
+      `Commitment: ${getRadio('commitment')}`, `Time/day: ${get('timePerDay') || '—'}`,
+      `Training env: ${getRadio('trainingEnv')}`, `Meal plan: ${getRadio('mealPlan')}`, '',
+      '*08 — FINAL NOTES*', `Notes: ${get('finalNotes') || '—'}`, '',
+      '_Sent via CHARDIKALA Online Consultation Form_'
+    ];
+    window.open(`https://wa.me/17789395310?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+  }
+</script>
+</body>
+</html>
