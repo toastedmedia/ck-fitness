@@ -157,7 +157,7 @@ export default async function AdminMealPlans({
             {edit ? (
               <Link
                 href="/admin/meal-plans"
-                className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
               >
                 Cancel
               </Link>
@@ -212,7 +212,7 @@ export default async function AdminMealPlans({
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href={`/admin/meal-plans?edit=${r.id}`}
-                      className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                      className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
                     >
                       Edit
                     </Link>

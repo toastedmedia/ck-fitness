@@ -252,7 +252,7 @@ export default async function CampaignPage({
             <>
               <Link
                 href={`/admin/emails/${id}/edit`}
-                className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
               >
                 Edit
               </Link>
@@ -305,7 +305,7 @@ export default async function CampaignPage({
               <ABtn variant="primary">Yes, send now</ABtn>
               <Link
                 href={`/admin/emails/${id}`}
-                className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
               >
                 Cancel
               </Link>

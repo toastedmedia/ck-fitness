@@ -742,7 +742,7 @@ export default async function EditProgram({
                       ))}
                     </select>
                   </label>
-                  <fieldset className="rounded-xl border-2 border-line p-3 md:col-span-2">
+                  <fieldset className="rounded-xl border border-[#dfe3ec] p-3 md:col-span-2">
                     <legend className="px-1 text-xs font-bold text-brand">
                       Who can see this training
                     </legend>
@@ -880,7 +880,7 @@ export default async function EditProgram({
                             {list.map((t) => (
                               <label
                                 key={t.id}
-                                className="inline-flex min-h-9 cursor-pointer items-center rounded-full border-2 border-line bg-surface px-3 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+                                className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-[#dfe3ec] bg-surface px-3 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
                               >
                                 <input
                                   type="checkbox"
@@ -1009,7 +1009,7 @@ export default async function EditProgram({
                     <ABtn variant="primary">Save settings</ABtn>
                     <button
                       formAction={applyLearningToAll.bind(null, id)}
-                      className="min-h-10 rounded-xl border-2 border-line px-4 text-sm font-bold text-brand"
+                      className="min-h-10 rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
                     >
                       Apply these switches to all trainings
                     </button>
@@ -1277,7 +1277,7 @@ export default async function EditProgram({
                   </Link>
                   <Link
                     href={`/admin/emails/new?mode=lacks&training=${id}`}
-                    className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
+                    className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
                   >
                     Email people who do NOT have it
                   </Link>
@@ -1365,7 +1365,7 @@ export default async function EditProgram({
                       <button
                         name="mode"
                         value="test"
-                        className="min-h-10 rounded-xl border-2 border-line px-4 text-sm font-bold text-brand"
+                        className="min-h-10 rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
                       >
                         Send a test to me
                       </button>
@@ -1433,7 +1433,7 @@ export default async function EditProgram({
                   </form>
                   <a
                     href={`/admin/programs/${id}/progress`}
-                    className="inline-flex min-h-10 items-center rounded-xl border-2 border-line px-4 text-sm font-bold text-brand"
+                    className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
                   >
                     Download CSV
                   </a>
@@ -1820,7 +1820,7 @@ function LessonForm({
           <button
             name="intent"
             value="save"
-            className="min-h-11 rounded-button border-2 border-line px-5 text-sm font-bold text-brand"
+            className="min-h-11 rounded-button border border-[#dfe3ec] px-5 text-sm font-bold text-brand"
           >
             Save
           </button>
@@ -1828,7 +1828,7 @@ function LessonForm({
             <button
               name="intent"
               value="unpublish"
-              className="min-h-11 rounded-button border-2 border-line px-5 text-sm font-bold text-brand"
+              className="min-h-11 rounded-button border border-[#dfe3ec] px-5 text-sm font-bold text-brand"
             >
               Save and unpublish
             </button>

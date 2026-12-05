@@ -19,6 +19,8 @@ import {
   Tile,
   aInput,
   td,
+  tabBar,
+  tabCls,
 } from "@/components/admin/ui";
 import { LeadBoard, type BoardCard } from "@/components/admin/LeadBoard";
 import { LeadModal } from "@/components/admin/LeadModal";
@@ -172,19 +174,19 @@ export default async function LeadsPage({
           <div className="flex flex-wrap gap-2">
             <Link
               href="/admin/leads/import"
-              className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
             >
               Import CSV
             </Link>
             <a
               href={`/admin/leads/export${sp.tag ? `?tag=${sp.tag}` : ""}`}
-              className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
             >
               Export CSV
             </a>
             <Link
               href="/admin/calendar"
-              className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
             >
               Calendar
             </Link>
@@ -310,13 +312,13 @@ export default async function LeadsPage({
         <ABtn variant="primary">Filter</ABtn>
       </form>
 
-      <div className="flex gap-1 text-sm" role="tablist" aria-label="View">
+      <nav className={tabBar} aria-label="View">
         {(["board", "list"] as const).map((v) => (
           <Link
             key={v}
             href={`/admin/leads?${new URLSearchParams({ ...(sp.q ? { q: sp.q } : {}), ...(sp.tag ? { tag: sp.tag } : {}), ...(sp.source ? { source: sp.source } : {}), view: v }).toString()}`}
             aria-current={view === v ? "page" : undefined}
-            className={`rounded-full px-4 py-1.5 font-bold ${view === v ? "bg-brand text-on-brand" : "border-2 border-line text-brand"}`}
+            className={tabCls(view === v)}
           >
             {v === "board" ? "Pipeline" : "List"}
           </Link>
@@ -324,7 +326,7 @@ export default async function LeadsPage({
         <span className="ml-auto self-center text-xs text-muted">
           {list.length} of {all.length} contacts
         </span>
-      </div>
+      </nav>
 
       {view === "board" ? (
         <LeadBoard
@@ -337,7 +339,7 @@ export default async function LeadsPage({
           <form action={bulkLeads} className="grid gap-3">
             <input type="hidden" name="back" value={here} />
             <input type="hidden" name="all_ids" value={list.map((c) => c.id).join(",")} />
-            <div className="sticky top-0 z-10 grid gap-2 rounded-xl border-2 border-line bg-surface p-3 sm:grid-cols-[auto_1fr_auto]">
+            <div className="sticky top-0 z-10 grid gap-2 rounded-xl border border-[#dfe3ec] bg-surface p-3 sm:grid-cols-[auto_1fr_auto]">
               <fieldset className="flex flex-wrap items-center gap-3 text-sm">
                 <legend className="sr-only">Which people</legend>
                 <label className="flex items-center gap-1.5">

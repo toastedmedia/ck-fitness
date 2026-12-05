@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { tabBar, tabCls } from "@/components/admin/ui";
 
 const TABS = [
   ["overview", "Overview", "/admin/emails"],
@@ -10,13 +11,13 @@ const TABS = [
 /** One place for every email: the same tabs on each Emails page. */
 export function EmailTabs({ on }: { on: (typeof TABS)[number][0] }) {
   return (
-    <nav className="flex flex-wrap gap-2" aria-label="Email sections">
+    <nav className={tabBar} aria-label="Email sections">
       {TABS.map(([key, label, href]) => (
         <Link
           key={key}
           href={href}
           aria-current={on === key ? "page" : undefined}
-          className={`min-h-10 rounded-full border-2 px-4 py-2 text-xs font-bold ${on === key ? "border-brand bg-brand text-on-brand" : "border-line text-brand"}`}
+          className={tabCls(on === key)}
         >
           {label}
         </Link>

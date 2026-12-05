@@ -30,7 +30,7 @@ export default async function AdminSettings({
   const text = (k: string, d = "") => String(s.get(k) ?? d);
   return (
     <>
-      <H1>Settings</H1>
+      <H1 sub="App-wide settings. Changes apply straight away.">Settings</H1>
       {sp.saved ? <Flash>Saved. Changes apply straight away.</Flash> : null}
       {sp.error ? <Flash bad>That did not save. Please try again.</Flash> : null}
       <form action={saveSettings} className="flex flex-col gap-4">

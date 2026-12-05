@@ -7,7 +7,7 @@ import {
   type AccessLevel,
   type Units,
 } from "@ck/core";
-import { ABtn, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
+import { ABtn, Panel, Status, Table, aInput, td, chipCls } from "@/components/admin/ui";
 import {
   addMemberTag,
   giveAccessToUser,
@@ -775,7 +775,7 @@ export async function ActivityTab({
             key={k}
             href={`/admin/users/${id}?tab=activity&kind=${k}`}
             aria-current={kind === k ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-full border-2 px-3 text-xs font-semibold ${kind === k ? "border-brand bg-brand text-on-brand" : "border-line bg-surface"}`}
+            className={chipCls(kind === k)}
           >
             {label}
           </a>

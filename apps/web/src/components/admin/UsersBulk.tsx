@@ -52,9 +52,9 @@ export function UsersBulk({
   }, []);
 
   const btn =
-    "min-h-10 rounded-xl border-2 border-line bg-surface px-3 text-xs font-bold text-brand hover:bg-page";
+    "min-h-10 rounded-xl border border-[#dfe3ec] bg-surface px-3 text-xs font-bold text-brand hover:bg-page";
   const field =
-    "min-h-10 rounded-xl border-2 border-line bg-surface px-2 text-sm font-normal";
+    "min-h-10 rounded-xl border border-[#dfe3ec] bg-surface px-2 text-sm font-normal";
   return (
     <form ref={form} className="flex flex-col gap-3">
       <input type="hidden" name="back" value={back} />

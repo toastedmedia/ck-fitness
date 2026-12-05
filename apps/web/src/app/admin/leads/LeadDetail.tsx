@@ -261,7 +261,7 @@ export async function LeadDetail({
               href={`https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(`Hi ${c.first_name || "there"}, this is Chanveer from Chardikala Fitness.`)}`}
               target="_blank"
               rel="noopener"
-              className="inline-flex min-h-11 items-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
+              className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
             >
               WhatsApp
             </a>
@@ -270,21 +270,21 @@ export async function LeadDetail({
         {c.email ? (
           <a
             href={`mailto:${c.email}`}
-            className="inline-flex min-h-11 items-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
+            className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
           >
             Email
           </a>
         ) : null}
         <a
           href="#book-consult"
-          className="inline-flex min-h-11 items-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
+          className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
         >
           Book a consult
         </a>
         {c.user_id ? (
           <Link
             href={`/admin/users/${c.user_id}`}
-            className="inline-flex min-h-11 items-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
+            className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
           >
             App account →
           </Link>
@@ -328,7 +328,7 @@ export async function LeadDetail({
                 {ACTIVITY_KINDS.map((k, i) => (
                   <label
                     key={k.key}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-line px-3 py-1 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#dfe3ec] px-3 py-1 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand"
                   >
                     <input
                       type="radio"

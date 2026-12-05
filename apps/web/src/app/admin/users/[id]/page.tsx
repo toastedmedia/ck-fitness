@@ -10,11 +10,21 @@ import {
   type Units,
 } from "@ck/core";
 import { LineChart } from "@/components/app/charts";
-import { QuickMessage } from "@/components/admin/QuickMessage";
-import { ABtn, Flash, H1, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
+import {
+  ABtn,
+  Flash,
+  Panel,
+  Status,
+  Table,
+  aInput,
+  td,
+  tabBar,
+  tabCls,
+} from "@/components/admin/ui";
 import { audit, SUPPORT, requireStaff } from "@/lib/admin";
 import { listInvoices } from "@/lib/stripe";
 import { NutritionTab } from "./nutrition";
+import { MemberHero, MemberOverview } from "./overview";
 import { ActivityTab, GiveAccess, MemberTags, ProgramsTab } from "./sections";
 import {
   addClientNote,
@@ -128,23 +138,21 @@ export default async function AdminClient({
         href="/admin/users"
         className="inline-flex min-h-9 items-center gap-1 text-sm font-bold text-brand underline"
       >
-        <span aria-hidden="true">&larr;</span> All users
+        <span aria-hidden="true">&larr;</span> All members
       </Link>
-      <H1>
-        {p.first_name} {p.last_name}
-      </H1>
+      <MemberHero db={db} id={id} p={p} />
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.sent ? (
         <Flash>Message sent. The member sees it in their notifications.</Flash>
       ) : null}
       {sp.error ? <Flash bad>{err[sp.error] ?? "Something went wrong."}</Flash> : null}
-      <nav aria-label="Client sections" className="flex flex-wrap gap-2">
+      <nav aria-label="Client sections" className={tabBar}>
         {TABS.map(([t, l]) => (
           <Link
             key={t}
             href={`/admin/users/${id}?tab=${t}`}
             aria-current={tab === t ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center rounded-full border-2 px-4 text-sm font-semibold ${tab === t ? "border-brand bg-brand text-on-brand" : "border-line bg-surface text-ink"}`}
+            className={tabCls(tab === t)}
           >
             {l}
           </Link>
@@ -233,76 +241,22 @@ export default async function AdminClient({
     const confirmedAt = authUser?.user
       ? (authUser.user.email_confirmed_at ?? null)
       : undefined;
-    const [
-      { data: m },
-      { data: risk },
-      { data: enr },
-      { data: staff },
-      { data: tickets },
-      { data: plan },
-    ] = await Promise.all([
+    const [{ data: m }, { data: staff }, { data: plan }] = await Promise.all([
       db.from("memberships").select("*").eq("user_id", id).maybeSingle(),
-      db.from("risk_states").select("state").eq("user_id", id).maybeSingle(),
-      db.from("program_enrollments").select("status,programs(title)").eq("user_id", id),
       db.from("staff_roles").select("role").eq("user_id", id).eq("active", true),
-      db
-        .from("support_requests")
-        .select("id,category,message,status,created_at")
-        .eq("user_id", id)
-        .order("created_at", { ascending: false })
-        .limit(5),
       db
         .from("accountability_plans")
         .select("weekly_target_workouts,preferred_days")
         .eq("user_id", id)
         .maybeSingle(),
     ]);
-    // Counts only (no health values), so staff can see engagement even when records are not shared.
-    const since14 = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
-    const [wk, wc, hl, dc, lw] = await Promise.all([
-      db
-        .from("scheduled_actions")
-        .select("status")
-        .eq("user_id", id)
-        .eq("action_type", "workout")
-        .gte("scheduled_for", since14),
-      db
-        .from("weekly_checkins")
-        .select("week_start")
-        .eq("user_id", id)
-        .order("week_start", { ascending: false })
-        .limit(8),
-      db
-        .from("habit_logs")
-        .select("log_date,habit_type")
-        .eq("user_id", id)
-        .gte("log_date", since14),
-      db
-        .from("daily_checkins")
-        .select("check_date")
-        .eq("user_id", id)
-        .gte("check_date", since14),
-      db
-        .from("weigh_ins")
-        .select("log_date")
-        .eq("user_id", id)
-        .order("log_date", { ascending: false })
-        .limit(1),
-    ]);
-    const workoutRows = (wk.data ?? []) as { status: string }[];
-    const habitRows = (hl.data ?? []) as { log_date: string; habit_type: string }[];
-    const waterDays = new Set(
-      habitRows.filter((h) => h.habit_type === "water_ml").map((h) => h.log_date),
-    ).size;
-    const stepDays = new Set(
-      habitRows.filter((h) => h.habit_type === "steps").map((h) => h.log_date),
-    ).size;
     const res = resolveMembership(m);
     const theirRoles = ((staff ?? []) as { role: string }[]).map((r) => r.role);
     const invoices =
       isOps && m?.provider_customer_id
         ? await listInvoices({ customerId: m.provider_customer_id, limit: 6 })
         : null;
+    if (canSeeRecords) await audit(supabase, me.id, "client_record.view", id, { tab });
     return (
       <>
         {head}
@@ -317,195 +271,111 @@ export default async function AdminClient({
             </form>
           </Panel>
         ) : null}
-        {canSeeRecords ? (
-          <Panel title="Send a quick message">
-            <p className="text-xs text-muted">
-              Shows in the member&apos;s notifications in the app (and as a push
-              notification once push is on).
-            </p>
-            <QuickMessage userId={id} back="client" />
+        <MemberOverview
+          db={db}
+          id={id}
+          units={units}
+          canSeeRecords={canSeeRecords}
+          canMessage={canSeeRecords}
+        />
+        <h2 className="mt-4 font-display text-xl text-brand">Account</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel title="Contact details">
+            {isOps ? (
+              <form
+                action={updateClientContact.bind(null, id)}
+                className="grid gap-3 sm:grid-cols-2"
+              >
+                <label className={lab}>
+                  First name
+                  <input
+                    name="first_name"
+                    defaultValue={p.first_name ?? ""}
+                    required
+                    className={aInput}
+                  />
+                </label>
+                <label className={lab}>
+                  Last name
+                  <input
+                    name="last_name"
+                    defaultValue={p.last_name ?? ""}
+                    required
+                    className={aInput}
+                  />
+                </label>
+                <label className={lab}>
+                  Email
+                  <input
+                    name="email"
+                    type="email"
+                    defaultValue={p.email ?? ""}
+                    required
+                    className={aInput}
+                  />
+                </label>
+                <label className={lab}>
+                  Phone
+                  <input
+                    name="phone"
+                    type="tel"
+                    defaultValue={p.phone ?? ""}
+                    className={aInput}
+                  />
+                </label>
+                <div className="sm:col-span-2 flex items-center gap-3">
+                  <ABtn variant="primary">Save contact details</ABtn>
+                  <span className="text-xs text-muted">
+                    Every change is recorded in the audit log.
+                  </span>
+                </div>
+              </form>
+            ) : (
+              <dl className="grid gap-2 text-sm md:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-muted">Email</dt>
+                  <dd>{p.email}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">Phone</dt>
+                  <dd>{p.phone ?? "-"}</dd>
+                </div>
+              </dl>
+            )}
           </Panel>
-        ) : null}
-        <MemberTags userId={id} db={db} canEdit={isOps} />
-        <Panel title="Contact details">
-          {isOps ? (
-            <form
-              action={updateClientContact.bind(null, id)}
-              className="grid gap-3 md:grid-cols-2"
-            >
-              <label className={lab}>
-                First name
-                <input
-                  name="first_name"
-                  defaultValue={p.first_name ?? ""}
-                  required
-                  className={aInput}
-                />
-              </label>
-              <label className={lab}>
-                Last name
-                <input
-                  name="last_name"
-                  defaultValue={p.last_name ?? ""}
-                  required
-                  className={aInput}
-                />
-              </label>
-              <label className={lab}>
-                Email
-                <input
-                  name="email"
-                  type="email"
-                  defaultValue={p.email ?? ""}
-                  required
-                  className={aInput}
-                />
-              </label>
-              <label className={lab}>
-                Phone
-                <input
-                  name="phone"
-                  type="tel"
-                  defaultValue={p.phone ?? ""}
-                  className={aInput}
-                />
-              </label>
-              <div className="md:col-span-2 flex items-center gap-3">
-                <ABtn variant="primary">Save contact details</ABtn>
-                <span className="text-xs text-muted">
-                  Every change is recorded in the audit log.
-                </span>
-              </div>
-            </form>
-          ) : (
-            <dl className="grid gap-2 text-sm md:grid-cols-2">
-              <div>
-                <dt className="text-xs text-muted">Email</dt>
-                <dd>{p.email}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Phone</dt>
-                <dd>{p.phone ?? "-"}</dd>
-              </div>
-            </dl>
-          )}
-        </Panel>
-        <Panel title="Summary">
-          <dl className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-2">
-            <div>
-              <dt className="text-xs text-muted">Joined</dt>
-              <dd>
-                {new Date(p.created_at).toLocaleDateString("en-CA", {
-                  timeZone: "America/Vancouver",
-                })}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Last active</dt>
-              <dd>
-                {p.last_active_at
-                  ? new Date(p.last_active_at).toLocaleDateString("en-CA", {
-                      timeZone: "America/Vancouver",
-                    })
-                  : "Never"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Onboarding</dt>
-              <dd>{p.onboarding_complete ? "Complete" : "Not finished"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Weekly target</dt>
-              <dd>{plan?.weekly_target_workouts ?? "-"} workouts</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Inactivity</dt>
-              <dd>
-                {risk && risk.state !== "active" ? (
-                  <Status tone="warn">{risk.state.replace("at_risk_", "Quiet ")}</Status>
-                ) : (
-                  "Active"
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Terms accepted</dt>
-              <dd>
-                {p.terms_accepted_at
-                  ? `${new Date(p.terms_accepted_at).toLocaleDateString("en-CA", { timeZone: "America/Vancouver" })} (${p.terms_version ?? "?"})`
-                  : "Not recorded"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Who can see their records</dt>
-              <dd>Owners, admins and coaches (every view is logged)</dd>
-            </div>
-            {p.referral_code ? (
-              <div className="md:col-span-2">
-                <dt className="text-xs text-muted">Referrals</dt>
-                <dd>
-                  {referredCount} {referredCount === 1 ? "friend has" : "friends have"}{" "}
-                  joined with their link
-                  {referrer ? `. Joined through ${referrer}` : ""}.
-                </dd>
-              </div>
-            ) : null}
-            <div className="md:col-span-2">
-              <dt className="text-xs text-muted">Trainings</dt>
-              <dd>
-                {(
-                  (enr ?? []) as unknown as {
-                    status: string;
-                    programs: { title: string } | null;
-                  }[]
-                )
-                  .map((e) => `${e.programs?.title} (${e.status})`)
-                  .join(", ") || "None started"}
-              </dd>
-            </div>
-          </dl>
-        </Panel>
-        <Panel title="Activity (last 14 days)">
-          <dl className="grid gap-x-6 gap-y-2 text-sm md:grid-cols-3">
-            <div>
-              <dt className="text-xs text-muted">Workouts completed</dt>
-              <dd>
-                {workoutRows.filter((w) => w.status === "completed").length} of{" "}
-                {
-                  workoutRows.filter(
-                    (w) => w.status === "completed" || w.status === "planned",
-                  ).length
-                }{" "}
-                planned
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Weekly check-ins done</dt>
-              <dd>{(wc.data ?? []).length} (last 8 weeks)</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Daily check-ins</dt>
-              <dd>{(dc.data ?? []).length}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Days with water logged</dt>
-              <dd>{waterDays}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Days with steps logged</dt>
-              <dd>{stepDays}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Last weigh-in</dt>
-              <dd>{lw.data?.[0]?.log_date ?? "-"}</dd>
-            </div>
-          </dl>
-          <p className="mt-2 text-xs text-muted">
-            {shared
-              ? "She shares her records, so the details are under Questionnaire, Check-ins and Progress."
-              : "These are counts only. The answers and numbers stay private until she chooses to share them with her coach."}
-          </p>
-        </Panel>
+          <div className="grid content-start gap-4">
+            <MemberTags userId={id} db={db} canEdit={isOps} />
+            <Panel title="Account facts">
+              <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-muted">Weekly target</dt>
+                  <dd>{plan?.weekly_target_workouts ?? "-"} workouts</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">Terms accepted</dt>
+                  <dd>
+                    {p.terms_accepted_at
+                      ? `${new Date(p.terms_accepted_at).toLocaleDateString("en-CA", { timeZone: "America/Vancouver" })} (${p.terms_version ?? "?"})`
+                      : "Not recorded"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">Referrals</dt>
+                  <dd>
+                    {p.referral_code
+                      ? `${referredCount} ${referredCount === 1 ? "friend" : "friends"} joined with their link`
+                      : "-"}
+                    {referrer ? `. Joined through ${referrer}` : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">Who can see their records</dt>
+                  <dd>Owners, admins and coaches (every view is logged)</dd>
+                </div>
+              </dl>
+            </Panel>
+          </div>
+        </div>
         <Panel title="Membership and billing">
           <p className="text-sm">
             Plan:{" "}
@@ -617,24 +487,6 @@ export default async function AdminClient({
             </div>
           </Panel>
         ) : null}
-        <Panel title="Recent support messages">
-          {(
-            (tickets ?? []) as {
-              id: string;
-              category: string;
-              message: string;
-              status: string;
-            }[]
-          ).map((t) => (
-            <p key={t.id} className="border-b border-line py-2 text-sm">
-              <Status tone="mute">{t.category}</Status> {t.message.slice(0, 160)}{" "}
-              <span className="text-muted">({t.status})</span>
-            </p>
-          ))}
-          {(tickets ?? []).length === 0 ? (
-            <p className="text-sm text-muted">None.</p>
-          ) : null}
-        </Panel>
       </>
     );
   }
@@ -718,7 +570,7 @@ export default async function AdminClient({
           {o ? (
             <Link
               href={`/admin/users/${id}?tab=questionnaire&edit=1`}
-              className="mt-3 inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+              className="mt-3 inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
             >
               Edit answers
             </Link>
@@ -773,7 +625,7 @@ export default async function AdminClient({
                 <ABtn variant="primary">Save answers</ABtn>
                 <Link
                   href={`/admin/users/${id}?tab=questionnaire`}
-                  className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                  className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
                 >
                   Cancel
                 </Link>

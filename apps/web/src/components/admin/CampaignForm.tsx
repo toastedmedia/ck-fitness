@@ -204,7 +204,7 @@ export function CampaignForm({
                     cta_url: p.ctaUrl,
                   }));
                 }}
-                className="min-h-10 rounded-full border-2 border-line px-3 text-xs font-bold text-brand"
+                className="min-h-10 rounded-full border border-[#dfe3ec] px-3 text-xs font-bold text-brand"
               >
                 {p.label}
               </button>
@@ -269,7 +269,7 @@ export function CampaignForm({
                     body: `${o.body.trimEnd()}${o.body.trim() ? "\n\n" : ""}${snippet}`,
                   }))
                 }
-                className="min-h-10 rounded-full border-2 border-line px-3 text-xs font-bold text-brand"
+                className="min-h-10 rounded-full border border-[#dfe3ec] px-3 text-xs font-bold text-brand"
               >
                 {label}
               </button>
@@ -362,7 +362,7 @@ export function CampaignForm({
             ) : null}
           </Field>
         </div>
-        <fieldset className="grid gap-3 rounded-xl border-2 border-line p-3">
+        <fieldset className="grid gap-3 rounded-xl border border-[#dfe3ec] p-3">
           <legend className="px-1 text-sm font-bold text-brand">Who gets it</legend>
           <input type="hidden" name="audience_kind" value={v.kind ?? "members"} />
           {v.fromCampaign ? (

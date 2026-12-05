@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BOOKING_TZ, WEEKDAYS, dayKey, dayLabel, timeLabel } from "@ck/core";
-import { ABtn, Flash, H1, Panel, Status, Tile, aInput } from "@/components/admin/ui";
+import {
+  ABtn,
+  Flash,
+  H1,
+  Panel,
+  Status,
+  Tile,
+  aInput,
+  tabBar,
+  tabCls,
+} from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin";
 import { APP_URL, calendarFeedToken, freeSlots, type BookingRow } from "@/lib/bookings";
 import { CRM_ROLES, contactName } from "@/lib/leads";
@@ -136,7 +146,7 @@ export default async function CalendarPage({
   const t12 = (hhmm: string) => timeLabel(`2026-01-01T${hhmm}:00Z`, "UTC");
 
   const tabs = (
-    <div className="flex gap-1 text-sm">
+    <nav aria-label="Calendar sections" className={tabBar}>
       {[
         ["Bookings", "/admin/calendar"],
         ["Hours and settings", "/admin/calendar?view=settings"],
@@ -147,12 +157,12 @@ export default async function CalendarPage({
           aria-current={
             (label === "Hours and settings") === settingsView ? "page" : undefined
           }
-          className={`rounded-full px-4 py-1.5 font-bold ${(label === "Hours and settings") === settingsView ? "bg-brand text-on-brand" : "border-2 border-line text-brand"}`}
+          className={tabCls((label === "Hours and settings") === settingsView)}
         >
           {label}
         </Link>
       ))}
-    </div>
+    </nav>
   );
 
   return (
@@ -161,7 +171,7 @@ export default async function CalendarPage({
         right={
           <Link
             href="/admin/leads"
-            className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+            className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
           >
             Leads
           </Link>
@@ -315,7 +325,7 @@ export default async function CalendarPage({
                               href={`https://wa.me/${digits(b.phone)}`}
                               target="_blank"
                               rel="noopener"
-                              className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-3 text-xs font-bold text-brand"
+                              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-3 text-xs font-bold text-brand"
                             >
                               WhatsApp
                             </a>
@@ -643,7 +653,7 @@ export default async function CalendarPage({
                   {WEEKDAYS.map((name, wd) => (
                     <label
                       key={name}
-                      className="inline-flex cursor-pointer items-center rounded-full border-2 border-line px-3 py-1 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand"
+                      className="inline-flex cursor-pointer items-center rounded-full border border-[#dfe3ec] px-3 py-1 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand"
                     >
                       <input
                         type="checkbox"
@@ -804,7 +814,7 @@ export default async function CalendarPage({
                   </form>
                   <a
                     href="/api/google/connect"
-                    className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+                    className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
                   >
                     Connect again
                   </a>
