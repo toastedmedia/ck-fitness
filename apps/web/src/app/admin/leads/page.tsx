@@ -183,12 +183,6 @@ export default async function LeadsPage({
               Export CSV
             </a>
             <Link
-              href="/admin/leads/automations"
-              className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
-            >
-              Automations
-            </Link>
-            <Link
               href="/admin/calendar"
               className="inline-flex min-h-10 items-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
             >

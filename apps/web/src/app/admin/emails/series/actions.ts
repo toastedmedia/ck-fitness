@@ -25,7 +25,7 @@ export async function saveAutomation(id: string, formData: FormData): Promise<vo
   const { db, user, supabase } = await staff();
   const type = str(formData, "trigger_type", 20);
   if (!AUTOMATION_TRIGGERS.some((t) => t.key === type))
-    redirect(`/admin/leads/automations/${id}?error=trigger`);
+    redirect(`/admin/emails/series/${id}?error=trigger`);
   const value =
     type === "tag_added"
       ? str(formData, "trigger_tag", 40)
@@ -35,11 +35,11 @@ export async function saveAutomation(id: string, formData: FormData): Promise<vo
           ? str(formData, "trigger_source", 40)
           : "";
   if (type === "tag_added" && !/^[0-9a-f-]{36}$/.test(value))
-    redirect(`/admin/leads/automations/${id}?error=tag`);
+    redirect(`/admin/emails/series/${id}?error=tag`);
   if (type === "stage" && !isStage(value))
-    redirect(`/admin/leads/automations/${id}?error=stage`);
+    redirect(`/admin/emails/series/${id}?error=stage`);
   if (type === "new_lead" && value && !CRM_SOURCES.some((s) => s.key === value))
-    redirect(`/admin/leads/automations/${id}?error=trigger`);
+    redirect(`/admin/emails/series/${id}?error=trigger`);
   const steps = cleanSteps(
     Array.from({ length: 10 }, (_, i) => ({
       delay_days: Number(formData.get(`s${i}_delay`) ?? 0),
@@ -51,7 +51,7 @@ export async function saveAutomation(id: string, formData: FormData): Promise<vo
       skip_if: str(formData, `s${i}_skip`, 10) as "" | "joined" | "member",
     })),
   );
-  if (!steps.length) redirect(`/admin/leads/automations/${id}?error=steps`);
+  if (!steps.length) redirect(`/admin/emails/series/${id}?error=steps`);
   const row = {
     name: str(formData, "name", 100) || "Untitled automation",
     active: formData.get("active") === "on",
@@ -71,21 +71,21 @@ export async function saveAutomation(id: string, formData: FormData): Promise<vo
       .insert({ ...row, created_by: user.id })
       .select("id")
       .single();
-    if (error || !data) redirect("/admin/leads/automations?error=save");
+    if (error || !data) redirect("/admin/emails/series?error=save");
     saved = data.id as string;
   } else {
     const { error } = await db.from("crm_automations").update(row).eq("id", id);
-    if (error) redirect(`/admin/leads/automations/${id}?error=save`);
+    if (error) redirect(`/admin/emails/series/${id}?error=save`);
   }
   await audit(supabase, user.id, "crm.automation_save", saved, { active: row.active });
-  redirect(`/admin/leads/automations/${saved}?saved=1`);
+  redirect(`/admin/emails/series/${saved}?saved=1`);
 }
 
 export async function deleteAutomation(id: string): Promise<void> {
   const { db, user, supabase } = await staff();
   await db.from("crm_automations").delete().eq("id", id);
   await audit(supabase, user.id, "crm.automation_delete", id);
-  redirect("/admin/leads/automations?deleted=1");
+  redirect("/admin/emails/series?deleted=1");
 }
 
 /** Put everyone who ALREADY has the trigger tag or stage into the series (it only catches new ones otherwise). */
@@ -96,7 +96,7 @@ export async function enrollExisting(id: string): Promise<void> {
     .select("*")
     .eq("id", id)
     .maybeSingle();
-  if (!a || !a.active) redirect(`/admin/leads/automations/${id}?error=inactive`);
+  if (!a || !a.active) redirect(`/admin/emails/series/${id}?error=inactive`);
   let ids: string[] = [];
   if (a.trigger_type === "tag_added") {
     const { rows } = await readAll<{ contact_id: string }>((x, y) =>
@@ -120,7 +120,7 @@ export async function enrollExisting(id: string): Promise<void> {
     ids = rows.map((r) => r.id);
   }
   await triggerAutomations(db, a.trigger_type, a.trigger_value, ids);
-  redirect(`/admin/leads/automations/${id}?enrolled=${ids.length}`);
+  redirect(`/admin/emails/series/${id}?enrolled=${ids.length}`);
 }
 
 /** Sends one step to the signed-in staff member, to check it. */
@@ -132,7 +132,7 @@ export async function testStep(id: string, step: number): Promise<void> {
     .eq("id", id)
     .maybeSingle();
   const s = (a?.steps as ReturnType<typeof cleanSteps> | undefined)?.[step];
-  if (!s || !user.email) redirect(`/admin/leads/automations/${id}?error=test`);
+  if (!s || !user.email) redirect(`/admin/emails/series/${id}?error=test`);
   const site = (
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.chardikalafitness.com"
   ).replace(/\/$/, "");
@@ -156,6 +156,6 @@ export async function testStep(id: string, step: number): Promise<void> {
   );
   const ok = await sendRaw({ to: user.email, ...mail });
   redirect(
-    `/admin/leads/automations/${id}?${ok ? `test=${encodeURIComponent(user.email)}` : "error=test"}`,
+    `/admin/emails/series/${id}?${ok ? `test=${encodeURIComponent(user.email)}` : "error=test"}`,
   );
 }
