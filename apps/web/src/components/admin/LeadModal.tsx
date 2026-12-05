@@ -42,9 +42,9 @@ export function LeadModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="lead-title"
-        className="relative h-full w-full max-w-5xl overflow-y-auto bg-page shadow-2xl"
+        className="panel-in relative h-full w-full max-w-5xl overflow-y-auto bg-[#f7f8fb] shadow-2xl"
       >
-        <div className="sticky top-0 z-10 flex justify-end bg-page/95 px-4 pt-3 backdrop-blur">
+        <div className="sticky top-0 z-10 flex justify-end bg-[#f7f8fb]/95 px-4 pt-3 backdrop-blur">
           <button
             ref={closeRef}
             type="button"

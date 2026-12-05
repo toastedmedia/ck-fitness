@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PUSH_RULE_INFO, PUSH_RULE_KEYS } from "@ck/core";
-import { ABtn, Flash, H1, Panel, Table, Tile, aInput, td } from "@/components/admin/ui";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
+import { ABtn, Flash, H1, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { loadAllAppStatus } from "@/lib/app-status";
 import { loadPushSettings } from "@/lib/push-settings";
@@ -39,19 +40,27 @@ export default async function PushAutomations({
         )
     : { data: [] };
 
+  const onCount = PUSH_RULE_KEYS.filter((k) => settings.rules[k].on).length;
+  const pct = (n: number) =>
+    status.length ? `${Math.round((n / status.length) * 100)}% of app members` : "–";
+  const pushOn = count((r) => r.push_state === "on");
+  const healthOn = count((r) => r.health_state === "on");
+
   return (
     <>
-      <H1>Automatic pushes</H1>
-      <p className="text-sm text-muted">
-        Reminders the app sends on its own, at each member&apos;s own local time. Each one
-        goes to her phone (if she allowed notifications) and into her notification list in
-        the app. Members can switch groups off in Profile → Notifications. Want to send
-        one push to everyone right now? Use{" "}
-        <Link href="/admin/notifications" className="font-bold text-brand underline">
-          Push notifications
-        </Link>
-        .
-      </p>
+      <H1
+        sub="Reminders the app sends on its own at each member's local time, and how often it asks her again to turn on notifications and Apple Health."
+        right={
+          <Link
+            href="/admin/notifications"
+            className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+          >
+            Send one push now
+          </Link>
+        }
+      >
+        Automatic pushes
+      </H1>
       {sp.saved ? <Flash>Saved. Changes apply from the next hourly run.</Flash> : null}
       {sp.test ? (
         <Flash bad={sp.phones === "0"}>
@@ -61,62 +70,83 @@ export default async function PushAutomations({
         </Flash>
       ) : null}
 
-      <Panel title="Who has turned things on (reported by the iPhone app)">
-        {
-          <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Tile
-                value={status.length}
-                label="Members seen in the app since this started"
-              />
-              <Tile
-                value={count((r) => r.push_state === "on")}
-                label="Notifications on"
-              />
-              <Tile
-                value={blocked.length}
-                label="Notifications blocked (asked again every few days)"
-              />
-              <Tile
-                value={count((r) => r.health_state === "on")}
-                label="Apple Health connected"
-              />
-            </div>
-            {blocked.length ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm font-bold text-brand">
-                  Members with notifications blocked ({blocked.length}): a quick call or
-                  WhatsApp helps
-                </summary>
-                <Table head={["Name", "Phone", "Asked"]}>
-                  {(
-                    (names ?? []) as {
-                      user_id: string;
-                      first_name: string | null;
-                      last_name: string | null;
-                      phone: string | null;
-                    }[]
-                  ).map((n) => (
-                    <tr key={n.user_id}>
-                      <td className={td}>
-                        <Link href={`/admin/users/${n.user_id}`} className="underline">
-                          {[n.first_name, n.last_name].filter(Boolean).join(" ") ||
-                            "Member"}
-                        </Link>
-                      </td>
-                      <td className={td}>{n.phone ?? "-"}</td>
-                      <td className={td}>
-                        {blocked.find((b) => b.user_id === n.user_id)?.push_asks ?? 0}{" "}
-                        times
-                      </td>
-                    </tr>
-                  ))}
-                </Table>
-              </details>
-            ) : null}
-          </>
-        }
-      </Panel>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <StatCard
+          icon={STAT_ICONS.users}
+          color="#141B36"
+          label="Members seen in the app"
+          value={status.length}
+          note={<span className="text-muted">reported by the iPhone app</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.bolt}
+          color="#2F8A4E"
+          label="Notifications on"
+          value={pushOn}
+          note={<span className="text-muted">{pct(pushOn)}</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.stop}
+          color="#D9578A"
+          label="Notifications blocked"
+          value={blocked.length}
+          note={<span className="text-muted">asked again every few days</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.user}
+          color="#2E7FC0"
+          label="Apple Health connected"
+          value={healthOn}
+          note={<span className="text-muted">{pct(healthOn)}</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.clock}
+          color="#C79A3B"
+          label="Automatic pushes on"
+          value={`${onCount} of ${PUSH_RULE_KEYS.length}`}
+          note={
+            <span className="text-muted">at most {settings.maxPerDay} a day each</span>
+          }
+        />
+      </div>
+      <p className="rounded-xl bg-page p-3 text-xs text-muted">
+        Each reminder goes to her phone (if she allowed notifications) and into her
+        notification list in the app. Members can switch groups off in Profile →
+        Notifications.
+      </p>
+
+      {blocked.length ? (
+        <Panel title="Members with notifications blocked">
+          <details>
+            <summary className="cursor-pointer text-sm font-bold text-brand">
+              Show the {blocked.length} member{blocked.length === 1 ? "" : "s"}: a quick
+              call or WhatsApp helps
+            </summary>
+            <Table head={["Name", "Phone", "Asked"]}>
+              {(
+                (names ?? []) as {
+                  user_id: string;
+                  first_name: string | null;
+                  last_name: string | null;
+                  phone: string | null;
+                }[]
+              ).map((n) => (
+                <tr key={n.user_id}>
+                  <td className={td}>
+                    <Link href={`/admin/users/${n.user_id}`} className="underline">
+                      {[n.first_name, n.last_name].filter(Boolean).join(" ") || "Member"}
+                    </Link>
+                  </td>
+                  <td className={td}>{n.phone ?? "-"}</td>
+                  <td className={td}>
+                    {blocked.find((b) => b.user_id === n.user_id)?.push_asks ?? 0} times
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </details>
+        </Panel>
+      ) : null}
 
       <form action={savePushAutomations} className="flex flex-col gap-4">
         <Panel title="Asking members to turn things on">
@@ -126,7 +156,7 @@ export default async function PushAutomations({
             Settings. The same popup asks to connect Apple Health (app 1.0.2 and later).
             Never both in one visit, always with &quot;Not now&quot;.
           </p>
-          <div className="grid max-w-xl gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             <label className="text-xs font-bold text-brand">
               Ask again every (days)
               <input
@@ -171,23 +201,28 @@ export default async function PushAutomations({
             <code>{"{{next_link}}"}</code> opens that lesson. Keep titles short: about 40
             characters show on the lock screen.
           </p>
-          <div className="flex flex-col gap-4">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             {PUSH_RULE_KEYS.map((key) => {
               const r = settings.rules[key];
               const info = PUSH_RULE_INFO[key];
               return (
-                <fieldset key={key} className="rounded-card border border-line p-4">
-                  <legend className="px-1 text-sm font-bold text-brand">
-                    {info.label}
-                  </legend>
-                  <label className="flex items-center gap-2 text-sm font-semibold">
+                <fieldset
+                  key={key}
+                  className={`rounded-2xl p-4 ring-1 ${r.on ? "bg-white ring-[#dfe3ec]" : "bg-page ring-[#eef0f5]"}`}
+                >
+                  <legend className="sr-only">{info.label}</legend>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-display text-base text-brand">{info.label}</h3>
+                    <Status tone={r.on ? "ok" : "mute"}>{r.on ? "On" : "Off"}</Status>
+                  </div>
+                  <label className="mt-2 inline-flex items-center gap-2 rounded-full bg-page px-3 py-1.5 text-sm font-semibold">
                     <input
                       type="checkbox"
                       name={`${key}.on`}
                       defaultChecked={r.on}
                       className="size-4 accent-brand"
                     />
-                    On
+                    Send this push
                   </label>
                   <p className="mt-1 text-xs text-muted">
                     {info.when}. {info.skip}
@@ -267,15 +302,20 @@ export default async function PushAutomations({
                         />
                       </label>
                     ) : null}
-                    <label className="text-xs font-bold text-brand">
-                      Opens this page (starts with /)
-                      <input
-                        name={`${key}.link`}
-                        defaultValue={r.link}
-                        maxLength={200}
-                        className={aInput}
-                      />
-                    </label>
+                    <details>
+                      <summary className="cursor-pointer text-xs font-bold text-muted">
+                        Page it opens: {r.link || "notifications list"}
+                      </summary>
+                      <label className="mt-2 block text-xs font-bold text-brand">
+                        Opens this page (starts with /)
+                        <input
+                          name={`${key}.link`}
+                          defaultValue={r.link}
+                          maxLength={200}
+                          className={aInput}
+                        />
+                      </label>
+                    </details>
                   </div>
                   <div className="mt-2">
                     <ABtn formAction={testPushAutomation.bind(null, key)}>
@@ -287,8 +327,11 @@ export default async function PushAutomations({
             })}
           </div>
         </Panel>
-        <div>
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-[0_2px_14px_rgba(20,27,54,0.12)] ring-1 ring-[#eef0f5] backdrop-blur">
           <ABtn variant="primary">Save automatic pushes</ABtn>
+          <span className="text-xs text-muted">
+            Saves every card on this page. Changes apply from the next hourly run.
+          </span>
         </div>
       </form>
     </>

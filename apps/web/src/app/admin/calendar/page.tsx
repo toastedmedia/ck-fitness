@@ -7,11 +7,12 @@ import {
   H1,
   Panel,
   Status,
-  Tile,
   aInput,
+  chipCls,
   tabBar,
   tabCls,
 } from "@/components/admin/ui";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { requireStaff } from "@/lib/admin";
 import { APP_URL, calendarFeedToken, freeSlots, type BookingRow } from "@/lib/bookings";
 import { CRM_ROLES, contactName } from "@/lib/leads";
@@ -54,6 +55,24 @@ const ERRORS: Record<string, string> = {
     "The Google sign-in took too long or came from another browser. Try Connect again.",
   google: "Google did not connect.",
 };
+const AV = ["#5B4BD6", "#D9578A", "#2F8A4E", "#2E7FC0", "#C79A3B", "#D9772A"];
+function Avatar({ name }: { name: string }) {
+  const parts = name.trim().split(/\s+/);
+  const ini = ((parts[0] ?? "?").charAt(0) + (parts[1] ?? "").charAt(0)).toUpperCase();
+  const color = AV[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % AV.length];
+  return (
+    <span
+      className="grid size-10 shrink-0 place-items-center rounded-full text-xs font-bold text-white"
+      style={{ background: color }}
+      aria-hidden="true"
+    >
+      {ini || "?"}
+    </span>
+  );
+}
+const CAL_ICON = "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4";
+const ghostLink =
+  "inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40";
 const SAVED: Record<string, string> = {
   booked: "Booked. It is in the calendar and the lead is in Leads.",
   status: "Updated.",
@@ -134,6 +153,17 @@ export default async function CalendarPage({
     start_time: string;
     end_time: string;
   }[];
+  // Last 30 days, for the "done / no-show" card.
+  const { data: recentRows } = settingsView
+    ? { data: [] }
+    : await db
+        .from("bookings")
+        .select("status")
+        .gte("starts_at", new Date(now.getTime() - 30 * 86400000).toISOString())
+        .lte("starts_at", now.toISOString());
+  const recent = (recentRows ?? []) as { status: string }[];
+  const doneCount = recent.filter((r) => r.status === "completed").length;
+  const noShowCount = recent.filter((r) => r.status === "no_show").length;
   const feed = calendarFeedToken();
   const google = settingsView ? await readLink(db) : null;
   const feedUrl = feed ? `${APP_URL}/api/booking/feed/${feed}.ics` : null;
@@ -168,29 +198,36 @@ export default async function CalendarPage({
   return (
     <>
       <H1
+        sub={
+          <>
+            Free consultations booked on{" "}
+            <a
+              className="font-bold underline"
+              href="https://chardikalafitness.com/consult"
+              target="_blank"
+              rel="noopener"
+            >
+              chardikalafitness.com/consult
+            </a>{" "}
+            and the ones you add here. All times are Pacific (Vancouver).
+          </>
+        }
         right={
-          <Link
-            href="/admin/leads"
-            className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
-          >
-            Leads
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/leads" className={ghostLink}>
+              Leads
+            </Link>
+            <a
+              href={settingsView ? "/admin/calendar#book" : "#book"}
+              className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand shadow-sm"
+            >
+              + Add a booking
+            </a>
+          </div>
         }
       >
         Calendar
       </H1>
-      <p className="text-sm text-muted">
-        Free consultations booked on{" "}
-        <a
-          className="font-bold underline"
-          href="https://chardikalafitness.com/consult"
-          target="_blank"
-          rel="noopener"
-        >
-          chardikalafitness.com/consult
-        </a>{" "}
-        and the ones you add here. All times are Pacific (Vancouver).
-      </p>
       {!st.ready ? (
         <Flash bad>
           The calendar is not ready yet. Run the latest database update (0036).
@@ -218,41 +255,68 @@ export default async function CalendarPage({
 
       {!settingsView ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <Tile
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              icon={STAT_ICONS.clock}
+              color="#D9772A"
+              label="Today"
               value={
                 upcoming.filter((b) => dayKey(new Date(b.starts_at), TZ) === today).length
               }
-              label="Today"
+              note={<span className="text-muted">Consultations still to come</span>}
+              href="/admin/calendar"
             />
-            <Tile value={upcoming.length} label="Upcoming (60 days)" />
-            <Tile
-              value={st.row.enabled ? openSlots : "Off"}
+            <StatCard
+              icon={CAL_ICON}
+              color="#5B4BD6"
+              label="Upcoming (60 days)"
+              value={upcoming.length}
+              href="/admin/calendar"
+            />
+            <StatCard
+              icon={STAT_ICONS.open}
+              color="#2E7FC0"
               label={`Open times (next ${st.row.max_days_ahead} days)`}
+              value={st.row.enabled ? openSlots : "Off"}
+              note={
+                <span className="text-muted">
+                  {st.row.enabled
+                    ? "Free times people can book"
+                    : "Online booking is switched off"}
+                </span>
+              }
+              href="/admin/calendar?view=settings"
+            />
+            <StatCard
+              icon={STAT_ICONS.user}
+              color="#2F8A4E"
+              label="Done in the last 30 days"
+              value={doneCount}
+              note={
+                <span className={noShowCount ? "text-danger" : "text-muted"}>
+                  {noShowCount} no-show{noShowCount === 1 ? "" : "s"}
+                </span>
+              }
+              href="/admin/calendar?past=1"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm">
+          <nav aria-label="Which bookings" className="flex flex-wrap items-center gap-2">
             <Link
-              className={`font-bold ${past ? "underline" : "text-brand"}`}
+              className={chipCls(!past)}
+              aria-current={!past ? "page" : undefined}
               href="/admin/calendar"
             >
               Upcoming
             </Link>
-            ·
             <Link
-              className={`font-bold ${past ? "text-brand" : "underline"}`}
+              className={chipCls(past)}
+              aria-current={past ? "page" : undefined}
               href="/admin/calendar?past=1"
             >
               Past 30 days
             </Link>
-            <a
-              href="#book"
-              className="ml-auto inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
-            >
-              + Add a booking
-            </a>
-          </div>
+          </nav>
 
           {!byDay.size ? (
             <Panel>
@@ -278,16 +342,17 @@ export default async function CalendarPage({
                   return (
                     <li
                       key={b.id}
-                      className={`rounded-xl border border-line p-3 ${live ? "" : "opacity-75"}`}
+                      className={`rounded-xl border border-[#eef0f5] p-3 ${live ? "border-l-4 border-l-[#2F8A4E]" : "opacity-75"}`}
                     >
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <b className="text-lg tabular-nums text-brand">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <b className="min-w-20 rounded-lg bg-page px-2 py-1 text-center text-base tabular-nums text-brand">
                           {timeLabel(b.starts_at, TZ)}
                         </b>
+                        <Avatar name={contactName(b)} />
                         {b.contact_id ? (
                           <Link
                             href={`/admin/leads/${b.contact_id}`}
-                            className="font-bold text-brand underline"
+                            className="font-bold text-brand hover:underline"
                           >
                             {contactName(b)}
                           </Link>
@@ -317,7 +382,7 @@ export default async function CalendarPage({
                           <>
                             <a
                               href={`tel:${b.phone}`}
-                              className="inline-flex min-h-10 items-center rounded-button bg-brand px-3 text-xs font-bold text-on-brand"
+                              className="inline-flex min-h-10 items-center rounded-xl bg-brand px-3 text-xs font-bold text-on-brand shadow-sm"
                             >
                               Call {b.phone}
                             </a>
@@ -325,7 +390,7 @@ export default async function CalendarPage({
                               href={`https://wa.me/${digits(b.phone)}`}
                               target="_blank"
                               rel="noopener"
-                              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-3 text-xs font-bold text-brand"
+                              className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-3 text-xs font-bold text-brand shadow-sm"
                             >
                               WhatsApp
                             </a>
@@ -525,331 +590,332 @@ export default async function CalendarPage({
         </>
       ) : (
         <>
-          <Panel title="Online booking">
-            <form action={saveBookingSettings} className="grid gap-3 sm:grid-cols-2">
-              <label className="flex items-center gap-2 text-sm font-bold text-brand sm:col-span-2">
-                <input
-                  type="checkbox"
-                  name="enabled"
-                  defaultChecked={st.row.enabled}
-                  className="h-5 w-5"
-                />
-                Take bookings on the website (chardikalafitness.com/consult)
-              </label>
-              <p className="-mt-2 text-xs text-muted sm:col-span-2">
-                While this is off, the website keeps showing the old booking calendar.
-              </p>
-              <label className="text-xs font-bold text-brand">
-                Length of a consultation (minutes)
-                <input
-                  type="number"
-                  name="slot_minutes"
-                  min={5}
-                  max={240}
-                  step={5}
-                  defaultValue={st.row.slot_minutes}
-                  className={field}
-                />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                Free minutes after each consultation
-                <input
-                  type="number"
-                  name="buffer_minutes"
-                  min={0}
-                  max={120}
-                  step={5}
-                  defaultValue={st.row.buffer_minutes}
-                  className={field}
-                />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                Book at least this many hours ahead
-                <input
-                  type="number"
-                  name="notice_hours"
-                  min={0}
-                  max={168}
-                  defaultValue={Math.round(st.row.min_notice_minutes / 60)}
-                  className={field}
-                />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                Show this many days ahead
-                <input
-                  type="number"
-                  name="max_days_ahead"
-                  min={1}
-                  max={120}
-                  defaultValue={st.row.max_days_ahead}
-                  className={field}
-                />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                Name of the call
-                <input
-                  name="title"
-                  maxLength={120}
-                  defaultValue={st.row.title}
-                  className={field}
-                />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                How you meet
-                <input
-                  name="location"
-                  maxLength={200}
-                  defaultValue={st.row.location}
-                  className={field}
-                />
-              </label>
-              <label className="text-xs font-bold text-brand sm:col-span-2">
-                Email these people about each new booking (up to 5, separated by commas)
-                <input
-                  name="notify_emails"
-                  maxLength={500}
-                  defaultValue={st.row.notify_emails}
-                  placeholder="chanveer@gmail.com, kv@gmail.com"
-                  className={field}
-                />
-              </label>
-              <div>
-                <ABtn variant="primary">Save settings</ABtn>
-              </div>
-            </form>
-          </Panel>
-
-          <Panel title="Weekly opening hours">
-            {WEEKDAYS.map((name, wd) => {
-              const list = windows.filter((w) => w.weekday === wd);
-              return (
-                <div
-                  key={name}
-                  className="flex flex-wrap items-center gap-2 border-b border-line py-2 last:border-0"
-                >
-                  <b className="w-24 text-sm text-brand">{name}</b>
-                  {list.length ? (
-                    list.map((w) => (
-                      <form key={w.id} action={removeWindow.bind(null, w.id)}>
-                        <button
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full bg-page px-3 text-xs font-bold text-brand"
-                          aria-label={`Remove ${name} ${t12(w.start_time)} to ${t12(w.end_time)}`}
-                        >
-                          {t12(w.start_time)} – {t12(w.end_time)}{" "}
-                          <span aria-hidden="true">×</span>
-                        </button>
-                      </form>
-                    ))
-                  ) : (
-                    <span className="text-xs text-muted">Closed</span>
-                  )}
-                </div>
-              );
-            })}
-            <form action={addWindow} className="mt-4 grid gap-3">
-              <fieldset>
-                <legend className="text-xs font-bold text-brand">Add hours on</legend>
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {WEEKDAYS.map((name, wd) => (
-                    <label
-                      key={name}
-                      className="inline-flex cursor-pointer items-center rounded-full border border-[#dfe3ec] px-3 py-1 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand"
-                    >
-                      <input
-                        type="checkbox"
-                        name="weekday"
-                        value={wd}
-                        className="sr-only"
-                      />
-                      {name.slice(0, 3)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="text-xs font-bold text-brand">
-                  From
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel title="Online booking">
+              <form action={saveBookingSettings} className="grid gap-3 sm:grid-cols-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-brand sm:col-span-2">
                   <input
-                    type="time"
-                    name="start"
-                    required
-                    step={300}
-                    defaultValue="18:00"
+                    type="checkbox"
+                    name="enabled"
+                    defaultChecked={st.row.enabled}
+                    className="h-5 w-5"
+                  />
+                  Take bookings on the website (chardikalafitness.com/consult)
+                </label>
+                <p className="-mt-2 text-xs text-muted sm:col-span-2">
+                  While this is off, the website keeps showing the old booking calendar.
+                </p>
+                <label className="text-xs font-bold text-brand">
+                  Length of a consultation (minutes)
+                  <input
+                    type="number"
+                    name="slot_minutes"
+                    min={5}
+                    max={240}
+                    step={5}
+                    defaultValue={st.row.slot_minutes}
                     className={field}
                   />
                 </label>
                 <label className="text-xs font-bold text-brand">
-                  To
+                  Free minutes after each consultation
                   <input
-                    type="time"
-                    name="end"
-                    required
-                    step={300}
-                    defaultValue="20:00"
+                    type="number"
+                    name="buffer_minutes"
+                    min={0}
+                    max={120}
+                    step={5}
+                    defaultValue={st.row.buffer_minutes}
                     className={field}
                   />
                 </label>
-                <ABtn variant="primary">Add hours</ABtn>
-              </div>
-              <p className="text-xs text-muted">
-                Add several blocks for one day (for example 9–11 am and 6–8 pm).
-              </p>
-            </form>
-          </Panel>
+                <label className="text-xs font-bold text-brand">
+                  Book at least this many hours ahead
+                  <input
+                    type="number"
+                    name="notice_hours"
+                    min={0}
+                    max={168}
+                    defaultValue={Math.round(st.row.min_notice_minutes / 60)}
+                    className={field}
+                  />
+                </label>
+                <label className="text-xs font-bold text-brand">
+                  Show this many days ahead
+                  <input
+                    type="number"
+                    name="max_days_ahead"
+                    min={1}
+                    max={120}
+                    defaultValue={st.row.max_days_ahead}
+                    className={field}
+                  />
+                </label>
+                <label className="text-xs font-bold text-brand">
+                  Name of the call
+                  <input
+                    name="title"
+                    maxLength={120}
+                    defaultValue={st.row.title}
+                    className={field}
+                  />
+                </label>
+                <label className="text-xs font-bold text-brand">
+                  How you meet
+                  <input
+                    name="location"
+                    maxLength={200}
+                    defaultValue={st.row.location}
+                    className={field}
+                  />
+                </label>
+                <label className="text-xs font-bold text-brand sm:col-span-2">
+                  Email these people about each new booking (up to 5, separated by commas)
+                  <input
+                    name="notify_emails"
+                    maxLength={500}
+                    defaultValue={st.row.notify_emails}
+                    placeholder="chanveer@gmail.com, kv@gmail.com"
+                    className={field}
+                  />
+                </label>
+                <div>
+                  <ABtn variant="primary">Save settings</ABtn>
+                </div>
+              </form>
+            </Panel>
 
-          <Panel title="Days off and busy times">
-            <ul className="grid gap-1.5">
-              {st.blocks.map((b) => (
-                <li key={b.id} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span>
-                    {new Date(b.starts_at).toLocaleString("en-CA", {
-                      timeZone: TZ,
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                    {" → "}
-                    {new Date(b.ends_at).toLocaleString("en-CA", {
-                      timeZone: TZ,
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                    {b.reason ? ` · ${b.reason}` : ""}
-                  </span>
-                  <form action={removeBlock.bind(null, b.id)}>
-                    <button className="text-xs text-danger underline">Remove</button>
-                  </form>
-                </li>
-              ))}
-              {!st.blocks.length ? <li className="text-xs text-muted">None.</li> : null}
-            </ul>
-            <form action={addBlock} className="mt-3 grid gap-2 sm:grid-cols-2">
-              <label className="text-xs font-bold text-brand">
-                First day
-                <input type="date" name="from" required min={today} className={field} />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                Last day (blank = same day)
-                <input type="date" name="to" min={today} className={field} />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                From time (blank = whole day)
-                <input type="time" name="from_time" step={300} className={field} />
-              </label>
-              <label className="text-xs font-bold text-brand">
-                To time
-                <input type="time" name="to_time" step={300} className={field} />
-              </label>
-              <label className="text-xs font-bold text-brand sm:col-span-2">
-                Reason (only you see it)
-                <input
-                  name="reason"
-                  maxLength={200}
-                  placeholder="Holiday, family event…"
-                  className={field}
-                />
-              </label>
-              <div>
-                <ABtn variant="primary">Block these times</ABtn>
-              </div>
-            </form>
-          </Panel>
+            <Panel title="Weekly opening hours">
+              {WEEKDAYS.map((name, wd) => {
+                const list = windows.filter((w) => w.weekday === wd);
+                return (
+                  <div
+                    key={name}
+                    className="flex flex-wrap items-center gap-2 border-b border-line py-2 last:border-0"
+                  >
+                    <b className="w-24 text-sm text-brand">{name}</b>
+                    {list.length ? (
+                      list.map((w) => (
+                        <form key={w.id} action={removeWindow.bind(null, w.id)}>
+                          <button
+                            className="inline-flex min-h-8 items-center gap-1 rounded-full bg-page px-3 text-xs font-bold text-brand"
+                            aria-label={`Remove ${name} ${t12(w.start_time)} to ${t12(w.end_time)}`}
+                          >
+                            {t12(w.start_time)} – {t12(w.end_time)}{" "}
+                            <span aria-hidden="true">×</span>
+                          </button>
+                        </form>
+                      ))
+                    ) : (
+                      <span className="text-xs text-muted">Closed</span>
+                    )}
+                  </div>
+                );
+              })}
+              <form action={addWindow} className="mt-4 grid gap-3">
+                <fieldset>
+                  <legend className="text-xs font-bold text-brand">Add hours on</legend>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {WEEKDAYS.map((name, wd) => (
+                      <label
+                        key={name}
+                        className="inline-flex cursor-pointer items-center rounded-full border border-[#dfe3ec] px-3 py-1 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand"
+                      >
+                        <input
+                          type="checkbox"
+                          name="weekday"
+                          value={wd}
+                          className="sr-only"
+                        />
+                        {name.slice(0, 3)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="text-xs font-bold text-brand">
+                    From
+                    <input
+                      type="time"
+                      name="start"
+                      required
+                      step={300}
+                      defaultValue="18:00"
+                      className={field}
+                    />
+                  </label>
+                  <label className="text-xs font-bold text-brand">
+                    To
+                    <input
+                      type="time"
+                      name="end"
+                      required
+                      step={300}
+                      defaultValue="20:00"
+                      className={field}
+                    />
+                  </label>
+                  <ABtn variant="primary">Add hours</ABtn>
+                </div>
+                <p className="text-xs text-muted">
+                  Add several blocks for one day (for example 9–11 am and 6–8 pm).
+                </p>
+              </form>
+            </Panel>
+          </div>
 
-          <Panel title="Google Calendar (two-way)">
-            {google ? (
-              <>
-                <p className="text-sm">
-                  <Status tone={google.last_error ? "bad" : "ok"}>
-                    {google.last_error ? "Needs attention" : "Connected"}
-                  </Status>{" "}
-                  <b>{google.email || "Google account"}</b>
-                  {google.last_ok_at ? (
-                    <span className="text-xs text-muted">
-                      {" "}
-                      · last worked{" "}
-                      {new Date(google.last_ok_at).toLocaleString("en-CA", {
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Panel title="Days off and busy times">
+              <ul className="grid gap-1.5">
+                {st.blocks.map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span>
+                      {new Date(b.starts_at).toLocaleString("en-CA", {
                         timeZone: TZ,
                         month: "short",
                         day: "numeric",
                         hour: "numeric",
                         minute: "2-digit",
                       })}
+                      {" → "}
+                      {new Date(b.ends_at).toLocaleString("en-CA", {
+                        timeZone: TZ,
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                      {b.reason ? ` · ${b.reason}` : ""}
                     </span>
+                    <form action={removeBlock.bind(null, b.id)}>
+                      <button className="text-xs text-danger underline">Remove</button>
+                    </form>
+                  </li>
+                ))}
+                {!st.blocks.length ? <li className="text-xs text-muted">None.</li> : null}
+              </ul>
+              <form action={addBlock} className="mt-3 grid gap-2 sm:grid-cols-2">
+                <label className="text-xs font-bold text-brand">
+                  First day
+                  <input type="date" name="from" required min={today} className={field} />
+                </label>
+                <label className="text-xs font-bold text-brand">
+                  Last day (blank = same day)
+                  <input type="date" name="to" min={today} className={field} />
+                </label>
+                <label className="text-xs font-bold text-brand">
+                  From time (blank = whole day)
+                  <input type="time" name="from_time" step={300} className={field} />
+                </label>
+                <label className="text-xs font-bold text-brand">
+                  To time
+                  <input type="time" name="to_time" step={300} className={field} />
+                </label>
+                <label className="text-xs font-bold text-brand sm:col-span-2">
+                  Reason (only you see it)
+                  <input
+                    name="reason"
+                    maxLength={200}
+                    placeholder="Holiday, family event…"
+                    className={field}
+                  />
+                </label>
+                <div>
+                  <ABtn variant="primary">Block these times</ABtn>
+                </div>
+              </form>
+            </Panel>
+
+            <Panel title="Google Calendar (two-way)">
+              {google ? (
+                <>
+                  <p className="text-sm">
+                    <Status tone={google.last_error ? "bad" : "ok"}>
+                      {google.last_error ? "Needs attention" : "Connected"}
+                    </Status>{" "}
+                    <b>{google.email || "Google account"}</b>
+                    {google.last_ok_at ? (
+                      <span className="text-xs text-muted">
+                        {" "}
+                        · last worked{" "}
+                        {new Date(google.last_ok_at).toLocaleString("en-CA", {
+                          timeZone: TZ,
+                          month: "short",
+                          day: "numeric",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    ) : null}
+                  </p>
+                  {google.last_error ? (
+                    <p className="mt-1 text-sm text-danger">{google.last_error}</p>
                   ) : null}
-                </p>
-                {google.last_error ? (
-                  <p className="mt-1 text-sm text-danger">{google.last_error}</p>
-                ) : null}
-                <ul className="mt-2 list-disc pl-5 text-sm">
-                  <li>
-                    Every new, moved or cancelled consultation is added to, moved in or
-                    removed from this calendar at once.
-                  </li>
-                  <li>
-                    Busy times in this calendar are hidden from the booking page (when the
-                    box below is ticked).
-                  </li>
-                </ul>
-                <form
-                  action={googleBlockBusy}
-                  className="mt-3 flex flex-wrap items-center gap-2"
-                >
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      name="block_busy"
-                      defaultChecked={google.block_busy}
-                      className="size-5 accent-brand"
-                    />
-                    Busy times in Google Calendar block the booking page
-                  </label>
-                  <ABtn>Save</ABtn>
-                </form>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <form action={googleSyncUpcoming}>
-                    <ABtn>Add upcoming bookings to Google now</ABtn>
+                  <ul className="mt-2 list-disc pl-5 text-sm">
+                    <li>
+                      Every new, moved or cancelled consultation is added to, moved in or
+                      removed from this calendar at once.
+                    </li>
+                    <li>
+                      Busy times in this calendar are hidden from the booking page (when
+                      the box below is ticked).
+                    </li>
+                  </ul>
+                  <form
+                    action={googleBlockBusy}
+                    className="mt-3 flex flex-wrap items-center gap-2"
+                  >
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        name="block_busy"
+                        defaultChecked={google.block_busy}
+                        className="size-5 accent-brand"
+                      />
+                      Busy times in Google Calendar block the booking page
+                    </label>
+                    <ABtn>Save</ABtn>
                   </form>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <form action={googleSyncUpcoming}>
+                      <ABtn>Add upcoming bookings to Google now</ABtn>
+                    </form>
+                    <a href="/api/google/connect" className={ghostLink}>
+                      Connect again
+                    </a>
+                    <form action={googleDisconnect}>
+                      <ABtn variant="danger">Disconnect</ABtn>
+                    </form>
+                  </div>
+                </>
+              ) : googleConfigured() ? (
+                <>
+                  <p className="text-sm">
+                    Connect the Gmail account whose calendar you use (Chanveer&apos;s).
+                    Bookings then appear in it straight away, and anything already in that
+                    calendar (gym sessions, family time) can no longer be booked.
+                  </p>
                   <a
                     href="/api/google/connect"
-                    className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
+                    className="mt-3 inline-flex min-h-11 items-center rounded-button bg-brand px-5 text-sm font-bold text-on-brand"
                   >
-                    Connect again
+                    Connect Google Calendar
                   </a>
-                  <form action={googleDisconnect}>
-                    <ABtn variant="danger">Disconnect</ABtn>
-                  </form>
-                </div>
-              </>
-            ) : googleConfigured() ? (
-              <>
-                <p className="text-sm">
-                  Connect the Gmail account whose calendar you use (Chanveer&apos;s).
-                  Bookings then appear in it straight away, and anything already in that
-                  calendar (gym sessions, family time) can no longer be booked.
+                  <p className="mt-2 text-xs text-muted">
+                    Sign in with that Gmail on the next screen. Google may say the app is
+                    not verified: choose Advanced → Go to Chardikala Fitness, then allow
+                    calendar access.
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-muted">
+                  Not set up yet. It needs a Google Cloud OAuth client: GOOGLE_CLIENT_ID
+                  and GOOGLE_CLIENT_SECRET in Vercel, with the redirect address{" "}
+                  <code className="text-xs">{googleRedirectUri()}</code>.
                 </p>
-                <a
-                  href="/api/google/connect"
-                  className="mt-3 inline-flex min-h-11 items-center rounded-button bg-brand px-5 text-sm font-bold text-on-brand"
-                >
-                  Connect Google Calendar
-                </a>
-                <p className="mt-2 text-xs text-muted">
-                  Sign in with that Gmail on the next screen. Google may say the app is
-                  not verified: choose Advanced → Go to Chardikala Fitness, then allow
-                  calendar access.
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-muted">
-                Not set up yet. It needs a Google Cloud OAuth client: GOOGLE_CLIENT_ID and
-                GOOGLE_CLIENT_SECRET in Vercel, with the redirect address{" "}
-                <code className="text-xs">{googleRedirectUri()}</code>.
-              </p>
-            )}
-          </Panel>
+              )}
+            </Panel>
+          </div>
 
           <Panel title="Read-only calendar address (other calendar apps)">
             {feedUrl ? (

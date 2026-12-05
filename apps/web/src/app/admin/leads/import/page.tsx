@@ -15,7 +15,12 @@ export default async function ImportLeads() {
       <Link href="/admin/leads" className="text-sm font-bold text-brand underline">
         ← All leads
       </Link>
-      <H1>Import leads</H1>
+      <Link href="/admin/leads" className="text-sm font-bold text-brand underline">
+        ← Leads
+      </Link>
+      <H1 sub="Add many leads at once from a CSV file, for example an export from Go High Level.">
+        Import leads
+      </H1>
       <Panel>
         <LeadImport tags={((data ?? []) as { name: string }[]).map((t) => t.name)} />
       </Panel>

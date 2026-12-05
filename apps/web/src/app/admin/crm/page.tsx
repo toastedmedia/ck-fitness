@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { crmConfigured } from "@/lib/crm";
-import { ABtn, Flash, H1, Panel, Status, Table, td } from "@/components/admin/ui";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
+import {
+  ABtn,
+  Flash,
+  H1,
+  Panel,
+  Status,
+  Table,
+  chipCls,
+  td,
+} from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { retryCrmEvent, runCrmNow } from "../actions";
 
@@ -9,7 +20,7 @@ export const metadata: Metadata = { title: "CRM sync" };
 export default async function AdminCrm({
   searchParams,
 }: {
-  searchParams: Promise<{ ran?: string; retried?: string }>;
+  searchParams: Promise<{ ran?: string; retried?: string; s?: string }>;
 }) {
   const sp = await searchParams;
   const { db } = await requireStaff(OPS);
@@ -29,11 +40,32 @@ export default async function AdminCrm({
     created_at: string;
     profiles: { first_name: string; last_name: string } | null;
   };
-  const rows = (data ?? []) as unknown as E[];
-  const pending = rows.filter((r) => r.status !== "sent").length;
+  const all = (data ?? []) as unknown as E[];
+  const pending = all.filter((r) => r.status !== "sent").length;
+  const sent = all.filter((r) => r.status === "sent").length;
+  const failed = all.filter((r) => r.status === "failed").length;
+  const waiting = pending - failed;
+  const FILTERS: [string, string, number][] = [
+    ["all", "All", all.length],
+    ["sent", "Sent", sent],
+    ["waiting", "Waiting", waiting],
+    ["failed", "Failed", failed],
+  ];
+  const filter = FILTERS.some((f) => f[0] === sp.s) ? sp.s! : "all";
+  const rows = all.filter((r) =>
+    filter === "all"
+      ? true
+      : filter === "sent"
+        ? r.status === "sent"
+        : filter === "failed"
+          ? r.status === "failed"
+          : r.status !== "sent" && r.status !== "failed",
+  );
+  const connected = crmConfigured();
   return (
     <>
       <H1
+        sub="Sends sign-up and membership events to the Toasted Media CRM. Health details are never sent."
         right={
           <form action={runCrmNow}>
             <ABtn variant="primary">Run sync now</ABtn>
@@ -42,7 +74,48 @@ export default async function AdminCrm({
       >
         Toasted Media CRM sync
       </H1>
-      {!crmConfigured() ? (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard
+          icon={STAT_ICONS.bolt}
+          color={connected ? "#2F8A4E" : "#D9772A"}
+          label="Connection"
+          value={connected ? "Connected" : "Not set"}
+          note={
+            <span className="text-muted">
+              {connected ? "events send on their own" : "events wait safely"}
+            </span>
+          }
+        />
+        <StatCard
+          icon={STAT_ICONS.send}
+          color="#2E7FC0"
+          label="Sent"
+          value={sent}
+          note={<span className="text-muted">of the latest {all.length}</span>}
+          href="/admin/crm?s=sent"
+        />
+        <StatCard
+          icon={STAT_ICONS.clock}
+          color="#C79A3B"
+          label="Waiting"
+          value={waiting}
+          note={<span className="text-muted">go out with the next sync</span>}
+          href="/admin/crm?s=waiting"
+        />
+        <StatCard
+          icon={STAT_ICONS.stop}
+          color="#D9578A"
+          label="Failed"
+          value={failed}
+          note={
+            <span className={failed ? "text-danger" : "text-muted"}>
+              {failed ? "press Retry on each" : "none"}
+            </span>
+          }
+          href="/admin/crm?s=failed"
+        />
+      </div>
+      {!connected ? (
         <Flash bad>
           CRM connection details are not set yet. Events are queued safely and will send
           once TOASTED_CRM_* settings are added.
@@ -57,6 +130,18 @@ export default async function AdminCrm({
       ) : null}
       {sp.retried ? <Flash>Queued for retry.</Flash> : null}
       <Panel title={`Latest events (${pending} waiting or failed)`}>
+        <nav aria-label="Filter events" className="mb-3 flex flex-wrap gap-2">
+          {FILTERS.map(([k, l, n]) => (
+            <Link
+              key={k}
+              href={k === "all" ? "/admin/crm" : `/admin/crm?s=${k}`}
+              aria-current={filter === k ? "page" : undefined}
+              className={chipCls(filter === k)}
+            >
+              {l} <span className="opacity-70">{n}</span>
+            </Link>
+          ))}
+        </nav>
         <Table head={["When", "Event", "Member", "Status", "Detail", ""]}>
           {rows.map((r) => (
             <tr key={r.id}>
@@ -96,7 +181,9 @@ export default async function AdminCrm({
           ))}
         </Table>
         {rows.length === 0 ? (
-          <p className="py-3 text-sm text-muted">No events yet.</p>
+          <p className="py-3 text-sm text-muted">
+            {all.length ? "No events in this group." : "No events yet."}
+          </p>
         ) : null}
         <p className="mt-2 text-xs text-muted">
           Only lifecycle events are sent. Weight, measurements and health answers are

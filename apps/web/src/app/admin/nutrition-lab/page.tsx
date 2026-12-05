@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AccuracyLab } from "@/components/admin/AccuracyLab";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { Flash, H1, Panel } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { aiConfigured, aiEffort, aiModel } from "@/lib/nutrition-ai";
@@ -10,13 +11,59 @@ export const maxDuration = 120;
 
 /** Compare Claude Opus and Sonnet on real meals before members use the calorie tracker. */
 export default async function NutritionLabPage() {
-  await requireStaff(OPS);
+  const { db } = await requireStaff(OPS);
+  const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const [month, week] = await Promise.all([
+    db
+      .from("meal_scans")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", since(30)),
+    db
+      .from("meal_scans")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", since(7)),
+  ]);
+  const ready = aiConfigured();
   return (
     <>
       <H1 sub="Compare the AI calorie estimates with weighed meals before members get it.">
         Calorie test
       </H1>
-      {aiConfigured() ? null : (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard
+          icon={STAT_ICONS.bolt}
+          color={ready ? "#2F8A4E" : "#D9772A"}
+          label="Claude API key"
+          value={ready ? "Connected" : "Missing"}
+          note={
+            <span className={ready ? "text-muted" : "text-danger"}>
+              {ready ? "estimates can run" : "add it in Vercel"}
+            </span>
+          }
+        />
+        <StatCard
+          icon={STAT_ICONS.user}
+          color="#5B4BD6"
+          label="Members get"
+          value={<span className="text-xl">{aiModel()}</span>}
+          note={<span className="text-muted">at {aiEffort()} effort</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.click}
+          color="#2E7FC0"
+          label="AI scans, last 7 days"
+          value={week.count ?? 0}
+          note={<span className="text-muted">all members and staff</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.clock}
+          color="#C79A3B"
+          label="AI scans, last 30 days"
+          value={month.count ?? 0}
+          note={<span className="text-muted">each one uses API credits</span>}
+        />
+      </div>
+      {ready ? null : (
         <Flash bad>
           The Claude API key is not set yet. Add ANTHROPIC_API_KEY in Vercel and redeploy.
         </Flash>

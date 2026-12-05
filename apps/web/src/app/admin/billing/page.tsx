@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { resolveMembership } from "@ck/core";
-import { H1, Panel, Status, Table, Tile, td } from "@/components/admin/ui";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
+import { H1, Panel, Status, Table, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { listInvoices } from "@/lib/stripe";
 
-export const metadata: Metadata = { title: "Billing" };
+export const metadata: Metadata = { title: "Payments" };
 
 type M = {
   user_id: string;
@@ -19,7 +20,12 @@ type M = {
 };
 
 /** Every paid subscription at a glance, plus recent Stripe invoices. */
-export default async function AdminBilling() {
+export default async function AdminBilling({
+  searchParams,
+}: {
+  searchParams: Promise<{ f?: string }>;
+}) {
+  const sp = await searchParams;
   const { db } = await requireStaff(OPS);
   const [{ data: rows }, { data: price }, onboarded] = await Promise.all([
     db
@@ -52,13 +58,30 @@ export default async function AdminBilling() {
   const who = (m: M) =>
     `${m.profiles?.first_name ?? ""} ${m.profiles?.last_name ?? ""}`.trim() ||
     "(no name)";
+  const manual = all.filter((m) => m.provider === "manual" && m.r.state === "active");
+  const ended = all.filter((m) => m.r.state !== "active" && m.r.state !== "grace");
+  const GROUPS: [string, string, string, typeof all][] = [
+    ["all", "All memberships", "#141B36", all],
+    ["paying", "Active", "#2F8A4E", paying],
+    ["problem", "Payment problem", "#D9578A", grace],
+    ["cancelling", "Cancelling", "#D9772A", cancelling],
+    ["manual", "Given by hand", "#5B4BD6", manual],
+    ["ended", "Ended", "#8a90a6", ended],
+  ];
+  const group = GROUPS.find((g) => g[0] === sp.f) ?? GROUPS[0];
+  const filter = group[0];
+  const shown = group[3];
+  const unpaid = (invoices ?? []).filter(
+    (i) => i.status === "open" || i.status === "uncollectible",
+  ).length;
 
   return (
     <>
       <H1
+        sub="Who is a member, who pays through Stripe, and any payment that needs a look. Refunds and invoice changes are made in Stripe."
         right={
           <a
-            className="text-sm font-bold text-brand underline"
+            className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
             href="https://dashboard.stripe.com/subscriptions"
             target="_blank"
             rel="noreferrer"
@@ -67,28 +90,93 @@ export default async function AdminBilling() {
           </a>
         }
       >
-        Billing and subscriptions
+        Payments
       </H1>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Tile value={paying.length} label="Paying members" />
-        <Tile value={free} label="Free members" />
-        <Tile
-          value={`$${(stripePaying.length * amount).toFixed(0)}`}
-          label="Estimated monthly revenue (Stripe members)"
-        />
-        <Tile value={grace.length} label="Payment problems" />
-        <Tile value={cancelling.length} label="Cancelling at period end" />
-        <Tile
-          value={
-            all.filter((m) => m.provider === "manual" && m.r.state === "active").length
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <StatCard
+          icon={STAT_ICONS.users}
+          color="#2F8A4E"
+          label="Active members"
+          value={paying.length}
+          note={
+            <span className="text-muted">
+              {stripePaying.length} pay by card, {manual.length} given by hand
+            </span>
           }
-          label="Manual / coaching clients"
+        />
+        <StatCard
+          icon={STAT_ICONS.bolt}
+          color="#C79A3B"
+          label="Monthly revenue (estimate)"
+          value={`$${(stripePaying.length * amount).toFixed(0)}`}
+          note={<span className="text-muted">card members x ${amount} a month</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.stop}
+          color="#D9578A"
+          label="Payment problems"
+          value={grace.length}
+          href="/admin/billing?f=problem"
+          note={
+            <span className={grace.length ? "text-danger" : "text-muted"}>
+              {grace.length ? "card failed, in the 3-day grace" : "none right now"}
+            </span>
+          }
+        />
+        <StatCard
+          icon={STAT_ICONS.out}
+          color="#D9772A"
+          label="Cancelling"
+          value={cancelling.length}
+          href="/admin/billing?f=cancelling"
+          note={<span className="text-muted">access ends at the period end</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.user}
+          color="#2E7FC0"
+          label="Free members"
+          value={free}
+          note={<span className="text-muted">finished sign-up, no membership</span>}
         />
       </div>
+      {unpaid ? (
+        <p className="rounded-xl border-l-4 border-danger bg-[#fbeceb] p-3 text-sm font-semibold text-danger">
+          {unpaid} of the last {invoices?.length ?? 0} invoices are not paid yet. See
+          Recent invoices below.
+        </p>
+      ) : null}
 
-      <Panel title="All memberships">
+      <nav
+        aria-label="Membership groups"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+      >
+        {GROUPS.map(([k, l, color, list]) => {
+          const on = filter === k;
+          return (
+            <Link
+              key={k}
+              href={k === "all" ? "/admin/billing" : `/admin/billing?f=${k}`}
+              aria-current={on ? "page" : undefined}
+              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
+              style={on ? { background: color } : undefined}
+            >
+              <span
+                className="block font-display text-2xl leading-none"
+                style={on ? undefined : { color }}
+              >
+                {list.length}
+              </span>
+              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
+                {l}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Panel title={group[1]}>
         <Table head={["Member", "Plan", "Status", "Renews or ends", "Via", ""]}>
-          {all.map((m) => (
+          {shown.map((m) => (
             <tr key={m.user_id}>
               <td className={td}>
                 <Link
@@ -128,7 +216,13 @@ export default async function AdminBilling() {
                     })
                   : "-"}
               </td>
-              <td className={td}>{m.provider}</td>
+              <td className={td}>
+                {m.provider === "stripe"
+                  ? "Card (Stripe)"
+                  : m.provider === "manual"
+                    ? "Given by hand"
+                    : m.provider}
+              </td>
               <td className={td}>
                 {m.provider_customer_id ? (
                   <a
@@ -144,8 +238,8 @@ export default async function AdminBilling() {
             </tr>
           ))}
         </Table>
-        {all.length === 0 ? (
-          <p className="py-3 text-sm text-muted">No memberships yet.</p>
+        {shown.length === 0 ? (
+          <p className="py-3 text-sm text-muted">Nobody in this group.</p>
         ) : null}
       </Panel>
 

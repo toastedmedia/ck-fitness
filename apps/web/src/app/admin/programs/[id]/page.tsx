@@ -243,7 +243,47 @@ export default async function EditProgram({
 
   return (
     <>
+      <Link
+        href="/admin/programs"
+        className="-mb-2 self-start text-xs font-bold text-muted hover:text-brand"
+      >
+        ← All trainings
+      </Link>
       <H1
+        sub={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {(
+              [
+                [
+                  {
+                    free: "Free",
+                    member: "Member",
+                    premium_preview: "Premium preview",
+                    coach_only: "Coach only",
+                    hidden: "Hidden",
+                  }[String(p.access_level)] ?? String(p.access_level),
+                  "#5B4BD6",
+                ],
+                [
+                  `${secs.filter((x) => !isHeading(x)).length} weeks or modules`,
+                  "#2E7FC0",
+                ],
+                [
+                  `${all.filter((l) => l.published).length} of ${all.length} lessons published`,
+                  "#2F8A4E",
+                ],
+                ...(p.members_included === false
+                  ? [["Selected members only", "#D9578A"] as const]
+                  : []),
+              ] as const
+            ).map(([text, color]) => (
+              <span key={text} className="inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ background: color }} />
+                {text}
+              </span>
+            ))}
+          </span>
+        }
         right={
           <div className="flex flex-wrap items-center gap-2">
             <Status tone={p.published ? "ok" : "warn"}>
@@ -251,13 +291,13 @@ export default async function EditProgram({
             </Status>
             <Link
               href={`/admin/programs/${id}/preview?as=free`}
-              className="text-sm font-bold text-brand underline"
+              className="inline-flex min-h-9 items-center rounded-xl border border-[#dfe3ec] bg-white px-3 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
             >
               Preview as Free
             </Link>
             <Link
               href={`/admin/programs/${id}/preview?as=member`}
-              className="text-sm font-bold text-brand underline"
+              className="inline-flex min-h-9 items-center rounded-xl border border-[#dfe3ec] bg-white px-3 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
             >
               Preview as Member
             </Link>

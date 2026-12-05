@@ -9,8 +9,9 @@ import {
   seriesTotals,
   weekStart,
 } from "@ck/core";
-import { BarChart } from "@/components/admin/BarChart";
-import { ABtn, Flash, H1, Panel, Tile, aInput } from "@/components/admin/ui";
+import { STAT_ICONS, StatCard, Trend } from "@/components/admin/StatCard";
+import { TrendChart } from "@/components/admin/TrendChart";
+import { ABtn, Flash, H1, Panel, aInput } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { saveVideoMinutes } from "../actions";
 
@@ -215,48 +216,199 @@ export default async function AdminKpis({
   });
   const perMember = videoMinutesPerMember(videoMinutes, paidIds.size);
 
+  const [tSignups, tWorkouts, tPosts, tComments] = trends;
+  const vs = "the 30 days before";
+  const chartLabels = tSignups.series.map((d) =>
+    new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-CA", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }),
+  );
+  const KPI_COLORS = ["#5B4BD6", "#2F8A4E", "#2E7FC0", "#C79A3B", "#D9578A", "#D9772A"];
+
   return (
     <>
-      <H1 sub="The numbers that show how the business is doing.">KPIs</H1>
+      <H1 sub="The numbers that show how the business is doing: last 30 days unless it says otherwise.">
+        KPIs
+      </H1>
       {sp.saved ? <Flash>Saved.</Flash> : null}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {kpis.map((k) => (
-          <div key={k.key} className="rounded-card border border-line bg-surface p-4">
-            <b className="block font-display text-3xl tabular-nums text-brand">
-              {k.value === null ? "-" : `${k.value}%`}
-            </b>
-            <span className="text-sm font-bold text-brand">{k.label}</span>
-            <p className="mt-1 text-xs text-muted">
-              {k.value === null ? "Not enough data yet." : k.detail}
-            </p>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <StatCard
+          icon={STAT_ICONS.user}
+          color="#141B36"
+          label="New sign-ups"
+          value={tSignups.total}
+          note={<Trend diff={tSignups.change} unit="%" vs={vs} />}
+        />
+        <StatCard
+          icon={STAT_ICONS.bolt}
+          color="#2F8A4E"
+          label="Workouts completed"
+          value={tWorkouts.total}
+          note={<Trend diff={tWorkouts.change} unit="%" vs={vs} />}
+        />
+        <StatCard
+          icon={STAT_ICONS.users}
+          color="#2E7FC0"
+          label="Active in the last 7 days"
+          value={active7}
+          note={<span className="text-muted">of {onboarded} who finished sign-up</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.inbox}
+          color="#C79A3B"
+          label="Members (paid or given)"
+          value={paidIds.size}
+          note={
+            <span className={atRiskPaid ? "text-danger" : "text-muted"}>
+              {atRiskPaid} at risk (quiet 7+ days)
+            </span>
+          }
+        />
+        <StatCard
+          icon={STAT_ICONS.open}
+          color="#5B4BD6"
+          label="Check-ins this week"
+          value={checkins}
+          note={<span className="text-muted">weekly check-ins since Monday</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.click}
+          color="#D9578A"
+          label="AI meal scans"
+          value={scans.month}
+          note={
+            <span className="text-muted">
+              {scans.week} this week, {scans.today} today
+            </span>
+          }
+        />
       </div>
-      <Panel title="Trends: last 30 days (change is against the 30 days before)">
-        <div className="grid gap-3 md:grid-cols-2">
-          {trends.map((t) => (
-            <BarChart key={t.title} {...t} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <Panel title="Day by day, last 30 days" className="lg:col-span-2">
+          <TrendChart
+            labels={chartLabels}
+            unit="day"
+            initial={["signups", "workouts"]}
+            series={[
+              {
+                key: "signups",
+                label: "Sign-ups",
+                color: "#141B36",
+                values: tSignups.series.map((d) => d.count),
+              },
+              {
+                key: "workouts",
+                label: "Workouts",
+                color: "#2F8A4E",
+                values: tWorkouts.series.map((d) => d.count),
+              },
+              {
+                key: "posts",
+                label: "Community posts",
+                color: "#C79A3B",
+                values: tPosts.series.map((d) => d.count),
+              },
+              {
+                key: "comments",
+                label: "Community comments",
+                color: "#5B4BD6",
+                values: tComments.series.map((d) => d.count),
+              },
+            ]}
+          />
+          <p className="mt-2 text-xs text-muted">
+            Move over the chart to read each day. Tap a name to hide or show it.
+          </p>
+        </Panel>
+        <Panel title="Compared with the 30 days before">
+          <ul className="grid gap-3">
+            {trends.map((t) => (
+              <li key={t.title} className="rounded-xl bg-page p-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <b className="text-sm text-brand">{t.title}</b>
+                  <span className="font-display text-xl tabular-nums text-brand">
+                    {t.total}
+                  </span>
+                </div>
+                <span className="text-xs font-semibold">
+                  <Trend diff={t.change} unit="%" vs={vs} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+
+      <Panel title="Health of the business">
+        <p className="mb-3 text-xs text-muted">
+          The Phase 1 measures from the build guide, as percentages.
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {kpis.map((k, i) => (
+            <div key={k.key} className="rounded-2xl bg-page p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-brand">{k.label}</span>
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ background: KPI_COLORS[i % KPI_COLORS.length] }}
+                />
+              </div>
+              <b className="mt-1 block font-display text-3xl tabular-nums text-brand">
+                {k.value === null ? "-" : `${k.value}%`}
+              </b>
+              {k.value !== null ? (
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e3e6ee]">
+                  <span
+                    className="block h-full rounded-full"
+                    style={{
+                      width: `${Math.max(2, Math.min(100, k.value))}%`,
+                      background: KPI_COLORS[i % KPI_COLORS.length],
+                    }}
+                  />
+                </div>
+              ) : null}
+              <p className="mt-2 text-xs text-muted">
+                {k.value === null ? "Not enough data yet." : k.detail}
+              </p>
+            </div>
           ))}
         </div>
       </Panel>
-      <Panel title="AI meal scans (Nutrition)">
-        <div className="grid grid-cols-3 gap-3">
-          <Tile value={scans.today} label="Last 24 hours" />
-          <Tile value={scans.week} label="Last 7 days" />
-          <Tile value={scans.month} label="Last 30 days" />
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          Each scan is one paid AI call. Members are limited per day; manual logging is
-          unlimited.
-        </p>
-      </Panel>
-      <Panel title="Video cost guard">
-        <div className="grid gap-3 md:grid-cols-[auto_1fr]">
-          <Tile
-            value={perMember ?? "-"}
-            label="Video minutes delivered per paying member (month)"
-          />
-          <form action={saveVideoMinutes} className="flex flex-wrap items-end gap-2">
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Panel title="AI meal scans (Nutrition)">
+          <div className="grid grid-cols-3 gap-3">
+            {(
+              [
+                ["Last 24 hours", scans.today],
+                ["Last 7 days", scans.week],
+                ["Last 30 days", scans.month],
+              ] as const
+            ).map(([l, v]) => (
+              <div key={l} className="rounded-xl bg-page p-3">
+                <b className="block font-display text-2xl tabular-nums text-brand">{v}</b>
+                <span className="text-xs text-muted">{l}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            Each scan is one paid AI call. Members are limited per day; manual logging is
+            unlimited.
+          </p>
+        </Panel>
+        <Panel title="Video cost guard">
+          <div className="rounded-xl bg-page p-3">
+            <b className="block font-display text-2xl tabular-nums text-brand">
+              {perMember ?? "-"}
+            </b>
+            <span className="text-xs text-muted">
+              Video minutes delivered per paying member (month)
+            </span>
+          </div>
+          <form action={saveVideoMinutes} className="mt-3 flex flex-wrap items-end gap-2">
             <label className="text-xs font-bold text-brand">
               Minutes delivered this month (optional, for your own tracking)
               <input
@@ -269,12 +421,12 @@ export default async function AdminKpis({
             </label>
             <ABtn variant="primary">Save</ABtn>
           </form>
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          If this number jumps, check for autoplay, preloading or abuse. Do not cut
-          legitimate use just to save pennies.
-        </p>
-      </Panel>
+          <p className="mt-2 text-xs text-muted">
+            If this number jumps, check for autoplay, preloading or abuse. Do not cut
+            legitimate use just to save pennies.
+          </p>
+        </Panel>
+      </div>
     </>
   );
 }

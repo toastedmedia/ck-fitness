@@ -9,11 +9,10 @@ import {
   dayKey,
   leadEmailable,
   sourceLabel,
-  stageLabel,
   timeLabel,
   zonedTime,
 } from "@ck/core";
-import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
+import { ABtn, Flash, Panel, Status, aInput } from "@/components/admin/ui";
 import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
 import { BookPanel, type BookDay } from "@/components/admin/BookPanel";
 import { requireStaff } from "@/lib/admin";
@@ -215,25 +214,62 @@ export async function LeadDetail({
           ← All leads
         </Link>
       )}
-      <H1
-        right={
-          <Status tone={c.stage === "lost" ? "bad" : c.stage === "new" ? "warn" : "ok"}>
-            {stageLabel(c.stage)}
-          </Status>
-        }
-      >
-        <span id="lead-title">{name}</span>
-      </H1>
-      <p className="text-sm text-muted">
-        {sourceLabel(c.source)} · added {stamp(c.created_at)}
-        {Object.keys(c.utm ?? {}).length
-          ? ` · ${Object.entries(c.utm)
-              .filter(([k]) => k.startsWith("utm_"))
-              .map(([, v]) => v)
-              .join(" / ")}`
-          : ""}
-        {c.email_consent_at ? " · said yes to tips and offers by email" : ""}
-      </p>
+      <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+        <div className="flex flex-wrap items-center gap-4 p-5">
+          <div
+            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl text-on-accent"
+            aria-hidden="true"
+          >
+            {name
+              .split(/\s+/)
+              .map((w) => w.charAt(0))
+              .join("")
+              .slice(0, 2)
+              .toUpperCase() || "?"}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+              Lead
+            </p>
+            <h1 id="lead-title" className="font-display text-[26px] leading-tight">
+              {name}
+            </h1>
+            <p className="mt-0.5 text-sm text-white/75">
+              {sourceLabel(c.source)} · added {stamp(c.created_at)}
+              {Object.keys(c.utm ?? {}).length
+                ? ` · ${Object.entries(c.utm)
+                    .filter(([k]) => k.startsWith("utm_"))
+                    .map(([, v]) => v)
+                    .join(" / ")}`
+                : ""}
+              {c.email_consent_at ? " · said yes to emails" : ""}
+            </p>
+            <p className="truncate text-sm text-white/75">
+              {[c.email, c.phone].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </div>
+        <ol
+          className="grid grid-cols-3 gap-px bg-white/10 sm:grid-cols-6"
+          aria-label="Stage"
+        >
+          {CRM_STAGES.map((st, i) => {
+            const at = CRM_STAGES.findIndex((x) => x.key === c.stage);
+            const on = st.key === c.stage;
+            const past = c.stage !== "lost" && st.key !== "lost" && i < at;
+            return (
+              <li
+                key={st.key}
+                aria-current={on ? "step" : undefined}
+                className={`px-3 py-2.5 text-center text-[11px] font-bold ${on ? "bg-accent text-on-accent" : past ? "bg-white/15 text-white" : "bg-brand text-white/50"}`}
+              >
+                {past ? "✓ " : ""}
+                {st.label}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.booked ? <Flash>Consultation booked.</Flash> : null}
       {sp.error ? (
@@ -253,7 +289,7 @@ export async function LeadDetail({
           <>
             <a
               href={`tel:${c.phone}`}
-              className="inline-flex min-h-11 items-center rounded-button bg-brand px-4 text-sm font-bold text-on-brand"
+              className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand shadow-sm"
             >
               Call {c.phone}
             </a>
@@ -261,7 +297,7 @@ export async function LeadDetail({
               href={`https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(`Hi ${c.first_name || "there"}, this is Chanveer from Chardikala Fitness.`)}`}
               target="_blank"
               rel="noopener"
-              className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
             >
               WhatsApp
             </a>
@@ -270,21 +306,21 @@ export async function LeadDetail({
         {c.email ? (
           <a
             href={`mailto:${c.email}`}
-            className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+            className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
           >
             Email
           </a>
         ) : null}
         <a
           href="#book-consult"
-          className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+          className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
         >
           Book a consult
         </a>
         {c.user_id ? (
           <Link
             href={`/admin/users/${c.user_id}`}
-            className="inline-flex min-h-11 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+            className="inline-flex min-h-11 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
           >
             App account →
           </Link>

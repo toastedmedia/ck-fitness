@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { VIDEO_STATE_LABELS, videoOverview, type VideoState } from "@ck/core";
 import { AutoRefresh } from "@/components/admin/AutoRefresh";
-import { ABtn, Flash, H1, Panel, Status, Table, Tile, td } from "@/components/admin/ui";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
+import { ABtn, Flash, H1, Panel, Status, Table, td } from "@/components/admin/ui";
 import { CONTENT, requireStaff } from "@/lib/admin";
 import { jobConfigured } from "@/lib/hls";
 import { prepareVideos } from "./actions";
@@ -18,11 +19,16 @@ const TONE: Record<VideoState, "ok" | "warn" | "bad" | "mute"> = {
   ready: "ok",
 };
 const FILTERS = [
-  ["all", "All"],
-  ["working", "In progress"],
-  ["attention", "Needs attention"],
-  ["ready", "Ready"],
+  ["all", "All videos", "#141B36"],
+  ["working", "In progress", "#C79A3B"],
+  ["attention", "Needs attention", "#D9772A"],
+  ["ready", "Ready", "#2F8A4E"],
 ] as const;
+const ICON = {
+  ready: "M12 3a9 9 0 100 18 9 9 0 000-18zM8 12l3 3 5-6",
+  alert: "M12 3l9 16H3zM12 10v4M12 17h.01",
+  film: "M4 5h16v14H4zM4 9h16M4 15h16M8 5v4M16 5v4M8 15v4M16 15v4",
+};
 const when = (iso: string | null) =>
   iso
     ? new Date(iso).toLocaleString("en-CA", {
@@ -86,12 +92,19 @@ export default async function AdminVideos({
           : true,
   );
   const working = counts.processing + counts.queued;
+  const filterCount: Record<string, number> = {
+    all: rows.length,
+    working,
+    attention: counts.failed + counts.stuck + counts.not_prepared,
+    ready: counts.ready,
+  };
   const auto = jobConfigured();
 
   return (
     <>
       {working ? <AutoRefresh seconds={30} /> : null}
       <H1
+        sub="Every uploaded lesson video and whether its smooth-streaming versions are ready."
         right={
           <form action={prepareVideos}>
             <ABtn variant="primary">Prepare every video that is not ready</ABtn>
@@ -120,36 +133,76 @@ export default async function AdminVideos({
       ) : null}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile value={counts.ready} label="Ready (smooth on any connection)" />
-        <Tile value={working} label="Converting now or waiting" />
-        <Tile value={counts.failed + counts.stuck} label="Failed or stuck" />
-        <Tile value={counts.not_prepared} label="Not prepared yet" />
+        <StatCard
+          icon={ICON.ready}
+          color="#2F8A4E"
+          label="Ready"
+          value={counts.ready}
+          note={<span className="text-muted">smooth on any connection</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.clock}
+          color="#C79A3B"
+          label="Converting or waiting"
+          value={working}
+          note={<span className="text-muted">about as long as the video plays</span>}
+        />
+        <StatCard
+          icon={ICON.alert}
+          color="#D9772A"
+          label="Failed or stuck"
+          value={counts.failed + counts.stuck}
+          note={
+            <span className={counts.failed + counts.stuck ? "text-danger" : "text-muted"}>
+              {counts.failed + counts.stuck ? "Press Try again below" : "All good"}
+            </span>
+          }
+        />
+        <StatCard
+          icon={ICON.film}
+          color="#5B4BD6"
+          label="Not prepared yet"
+          value={counts.not_prepared}
+          note={<span className="text-muted">members watch the original</span>}
+        />
       </div>
 
-      <Panel>
-        <p className="text-xs text-muted">
-          After an upload the conversion starts by itself
-          {auto ? "" : " (once GITHUB_ACTIONS_TOKEN is in Vercel)"}, and every 6 hours
-          anything still not ready is picked up automatically. A video takes roughly as
-          long as it plays (a 30-minute video: about 30 to 45 minutes). Until a video is
-          ready, members watch the original file. A cloned lesson uses the same video, so
-          it is listed under the same row.
-          {working
-            ? " This page refreshes every 30 seconds while something is converting."
-            : ""}
-        </p>
-        <p className="mt-2 text-xs">
-          {FILTERS.map(([k, label]) => (
+      <nav aria-label="Filter videos" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {FILTERS.map(([k, label, color]) => {
+          const on = show === k;
+          return (
             <Link
               key={k}
               href={k === "all" ? "/admin/videos" : `/admin/videos?show=${k}`}
-              className={`mr-3 underline ${show === k ? "font-bold text-brand" : "text-muted"}`}
+              aria-current={on ? "page" : undefined}
+              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
+              style={on ? { background: color } : undefined}
             >
-              {label}
+              <span
+                className="block font-display text-2xl leading-none"
+                style={on ? undefined : { color }}
+              >
+                {filterCount[k] ?? 0}
+              </span>
+              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
+                {label}
+              </span>
             </Link>
-          ))}
-        </p>
-      </Panel>
+          );
+        })}
+      </nav>
+
+      <p className="rounded-2xl bg-page p-4 text-xs text-muted">
+        After an upload the conversion starts by itself
+        {auto ? "" : " (once GITHUB_ACTIONS_TOKEN is in Vercel)"}, and every 6 hours
+        anything still not ready is picked up automatically. A video takes roughly as long
+        as it plays (a 30-minute video: about 30 to 45 minutes). Until a video is ready,
+        members watch the original file. A cloned lesson uses the same video, so it is
+        listed under the same row.
+        {working
+          ? " This page refreshes every 30 seconds while something is converting."
+          : ""}
+      </p>
 
       <Panel title={`${shown.length} video${shown.length === 1 ? "" : "s"}`}>
         {shown.length === 0 ? (

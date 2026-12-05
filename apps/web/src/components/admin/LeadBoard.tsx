@@ -26,7 +26,7 @@ export function LeadBoard({
   cards: initial,
   leadHref,
 }: {
-  stages: { key: string; label: string }[];
+  stages: { key: string; label: string; color?: string }[];
   cards: BoardCard[];
   /** Board address plus "lead=" ready for an id, e.g. "/admin/leads?view=board&lead=". */
   leadHref: string;
@@ -89,11 +89,23 @@ export function LeadBoard({
                   e.preventDefault();
                   void drop(s.key);
                 }}
-                className={`flex w-[248px] shrink-0 flex-col rounded-card p-2 transition-colors ${over === s.key ? "bg-brand-soft ring-2 ring-accent" : "bg-page"}`}
+                className={`flex w-[256px] shrink-0 flex-col rounded-2xl p-2 transition-colors ${over === s.key ? "bg-brand-soft ring-2 ring-accent" : "bg-page"}`}
               >
+                <span
+                  className="mx-1 mb-2 h-1 rounded-full"
+                  style={{ background: s.color ?? "#141B36" }}
+                  aria-hidden="true"
+                />
                 <h2 className="flex items-center justify-between px-1 pb-2 text-sm font-bold text-brand">
-                  {s.label}
-                  <span className="rounded-full bg-surface px-2 text-xs text-muted">
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="size-2.5 rounded-full"
+                      style={{ background: s.color ?? "#141B36" }}
+                      aria-hidden="true"
+                    />
+                    {s.label}
+                  </span>
+                  <span className="rounded-full bg-white px-2 text-xs text-muted">
                     {col.length}
                   </span>
                 </h2>
@@ -111,25 +123,41 @@ export function LeadBoard({
                         setDragId(null);
                         setOver(null);
                       }}
-                      className={`cursor-grab rounded-card border border-line bg-surface p-3 shadow-sm active:cursor-grabbing ${dragId === c.id ? "opacity-50" : ""}`}
+                      className={`cursor-grab rounded-2xl bg-white p-3 shadow-[0_2px_10px_rgba(20,27,54,0.07)] ring-1 ring-[#eef0f5] hover:ring-accent active:cursor-grabbing ${dragId === c.id ? "opacity-50" : ""}`}
                     >
                       <Link
                         href={`${leadHref}${c.id}`}
                         scroll={false}
                         draggable={false}
-                        className="block break-words font-bold text-brand underline-offset-2 hover:underline"
+                        className="flex items-center gap-2.5"
                       >
-                        {c.name}
+                        <span
+                          className="grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
+                          style={{ background: s.color ?? "#141B36" }}
+                          aria-hidden="true"
+                        >
+                          {c.name
+                            .split(/\s+/)
+                            .map((w) => w.charAt(0))
+                            .join("")
+                            .slice(0, 2)
+                            .toUpperCase() || "?"}
+                        </span>
+                        <span className="min-w-0">
+                          <b className="block break-words text-sm text-brand hover:underline">
+                            {c.name}
+                          </b>
+                          <span className="block text-[11px] text-muted">{c.meta}</span>
+                        </span>
                       </Link>
-                      <p className="mt-0.5 text-xs text-muted">{c.meta}</p>
                       {c.consult ? (
-                        <p className="mt-1 text-xs font-bold text-success">
+                        <p className="mt-2 inline-flex rounded-full bg-[#f6eedc] px-2 py-0.5 text-[11px] font-bold text-[#7a5c17]">
                           Consult {c.consult}
                         </p>
                       ) : null}
                       {c.followUpDue ? (
-                        <p className="mt-1 text-xs font-bold text-danger">
-                          Follow-up due
+                        <p className="mt-2 inline-flex rounded-full bg-[#fbe7ef] px-2 py-0.5 text-[11px] font-bold text-[#b43a6b]">
+                          Follow-up due today
                         </p>
                       ) : null}
                       {c.tags.length ? (
@@ -149,7 +177,7 @@ export function LeadBoard({
                           <a
                             href={`tel:${c.phone}`}
                             draggable={false}
-                            className="inline-flex min-h-9 items-center rounded-button border border-[#dfe3ec] px-2.5 text-xs font-bold text-brand"
+                            className="inline-flex min-h-8 items-center rounded-lg bg-page px-2.5 text-xs font-bold text-brand hover:bg-line"
                           >
                             Call
                           </a>
@@ -158,7 +186,7 @@ export function LeadBoard({
                             target="_blank"
                             rel="noopener"
                             draggable={false}
-                            className="inline-flex min-h-9 items-center rounded-button border border-[#dfe3ec] px-2.5 text-xs font-bold text-brand"
+                            className="inline-flex min-h-8 items-center rounded-lg bg-page px-2.5 text-xs font-bold text-brand hover:bg-line"
                           >
                             WhatsApp
                           </a>
@@ -172,7 +200,7 @@ export function LeadBoard({
                     </li>
                   ) : null}
                   {!col.length ? (
-                    <li className="rounded-card border-2 border-dashed border-line px-2 py-5 text-center text-xs text-muted">
+                    <li className="rounded-2xl border-2 border-dashed border-[#dfe3ec] px-2 py-5 text-center text-xs text-muted">
                       {dragId ? "Drop here" : "No one here yet."}
                     </li>
                   ) : null}

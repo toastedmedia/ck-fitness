@@ -16,7 +16,6 @@ import {
   Panel,
   Status,
   Table,
-  Tile,
   aInput,
   td,
   tabBar,
@@ -24,6 +23,7 @@ import {
 } from "@/components/admin/ui";
 import { LeadBoard, type BoardCard } from "@/components/admin/LeadBoard";
 import { LeadModal } from "@/components/admin/LeadModal";
+import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { requireStaff } from "@/lib/admin";
 import { CRM_ROLES, contactName, readAll, type ContactRow } from "@/lib/leads";
 import { bulkLeads, createContact } from "./actions";
@@ -43,6 +43,22 @@ const ago = (iso: string) => {
   return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
 };
 const digits = (p: string | null) => (p ?? "").replace(/\D/g, "");
+const STAGE_COLOR: Record<string, string> = {
+  new: "#2E7FC0",
+  contacted: "#5B4BD6",
+  consult_booked: "#C79A3B",
+  consult_done: "#D9772A",
+  client: "#2F8A4E",
+  lost: "#8A90A6",
+};
+const AV = ["#5B4BD6", "#D9578A", "#2F8A4E", "#2E7FC0", "#C79A3B", "#D9772A"];
+const initials = (n: string) =>
+  n
+    .split(/\s+/)
+    .map((w) => w.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "?";
 const STAGE_TONE: Record<string, "ok" | "warn" | "bad" | "mute"> = {
   new: "warn",
   contacted: "mute",
@@ -170,43 +186,32 @@ export default async function LeadsPage({
   return (
     <>
       <H1
+        sub="Everyone who booked a consultation or messaged us, and where they are. Drag a card to change its stage, or tap a name to open the lead."
         right={
           <div className="flex flex-wrap gap-2">
             <Link
               href="/admin/leads/import"
-              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
             >
-              Import CSV
+              Import
             </Link>
             <a
               href={`/admin/leads/export${sp.tag ? `?tag=${sp.tag}` : ""}`}
-              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
             >
-              Export CSV
+              Export
             </a>
             <Link
-              href="/admin/calendar"
-              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
+              href={`${here}&add=1#add`}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent shadow-sm"
             >
-              Calendar
+              <span aria-hidden="true">+</span> Add contact
             </Link>
-            <a
-              href="#add"
-              className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
-            >
-              + Add contact
-            </a>
           </div>
         }
       >
         Leads
       </H1>
-      <p className="text-sm text-muted">
-        Everyone who booked a consultation or messaged us, and where they are. Website
-        bookings land here on their own. Drag a card to another column to change its
-        stage, or click a name to open the lead (notes, follow-ups, booking) without
-        leaving this page.
-      </p>
       {error ? (
         <Flash bad>Leads are not ready yet. Run the latest database update (0036).</Flash>
       ) : null}
@@ -238,20 +243,87 @@ export default async function LeadsPage({
         </Flash>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <StatCard
+          icon={STAT_ICONS.users}
+          color="#2E7FC0"
+          label="New this week"
           value={all.filter((c) => new Date(c.created_at).getTime() > weekAgo).length}
-          label="New in the last 7 days"
+          note={
+            <span className="text-muted">
+              {all.length.toLocaleString("en-CA")} contacts in all
+            </span>
+          }
         />
-        <Tile value={nextConsult.size} label="Upcoming consultations" />
-        <Tile
-          value={[...tasksDue.values()].reduce((a, b) => a + b, 0)}
+        <StatCard
+          icon={STAT_ICONS.clock}
+          color="#C79A3B"
+          label="Upcoming consultations"
+          value={nextConsult.size}
+          href="/admin/calendar"
+          note={<span className="text-muted">Open the calendar</span>}
+        />
+        <StatCard
+          icon={STAT_ICONS.bolt}
+          color="#D9578A"
           label="Follow-ups due today"
+          value={[...tasksDue.values()].reduce((a, b) => a + b, 0)}
+          note={<span className="text-muted">Shown in red on the cards</span>}
         />
-        <Tile value={all.filter((c) => c.stage === "client").length} label="Clients" />
+        <StatCard
+          icon={STAT_ICONS.user}
+          color="#2F8A4E"
+          label="Clients"
+          value={all.filter((c) => c.stage === "client").length}
+        />
+        <StatCard
+          icon={STAT_ICONS.open}
+          color="#5B4BD6"
+          label="Became clients"
+          value={`${all.length ? Math.round((all.filter((c) => c.stage === "client").length / all.length) * 100) : 0}%`}
+          note={<span className="text-muted">of everyone in Leads</span>}
+        />
       </div>
 
-      <form className="flex flex-wrap items-end gap-2" action="/admin/leads">
+      <nav aria-label="Stages" className="grid grid-cols-3 gap-2 md:grid-cols-6">
+        {CRM_STAGES.map((st) => {
+          const n = all.filter((c) => c.stage === st.key).length;
+          const on = view === "list" && sp.stage === st.key;
+          return (
+            <Link
+              key={st.key}
+              href={`/admin/leads?view=list&stage=${st.key}`}
+              aria-current={on ? "page" : undefined}
+              className={`rounded-2xl p-3 ring-1 ${on ? "text-white ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
+              style={on ? { background: STAGE_COLOR[st.key] } : undefined}
+            >
+              <span
+                className="block font-display text-2xl leading-none tabular-nums"
+                style={on ? undefined : { color: STAGE_COLOR[st.key] }}
+              >
+                {n.toLocaleString("en-CA")}
+              </span>
+              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
+                {st.label}
+              </span>
+              <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#eceef4]">
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${all.length ? Math.max(3, (n / all.length) * 100) : 0}%`,
+                    background: on ? "#fff" : STAGE_COLOR[st.key],
+                  }}
+                />
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <form
+        className="flex flex-wrap items-end gap-2 rounded-2xl bg-page p-3"
+        action="/admin/leads"
+      >
         <input type="hidden" name="view" value={view} />
         <label className="min-w-0 flex-1 text-xs font-bold text-brand">
           Search
@@ -330,7 +402,11 @@ export default async function LeadsPage({
 
       {view === "board" ? (
         <LeadBoard
-          stages={CRM_STAGES.map((st) => ({ key: st.key, label: st.label }))}
+          stages={CRM_STAGES.map((st) => ({
+            key: st.key,
+            label: st.label,
+            color: STAGE_COLOR[st.key],
+          }))}
           cards={cards}
           leadHref={leadHref}
         />
@@ -422,11 +498,24 @@ export default async function LeadsPage({
                     <Link
                       href={`${leadHref}${c.id}`}
                       scroll={false}
-                      className="font-bold text-brand underline"
+                      className="flex items-center gap-3"
                     >
-                      {contactName(c)}
+                      <span
+                        className="grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
+                        style={{ background: AV[c.id.charCodeAt(0) % AV.length] }}
+                        aria-hidden="true"
+                      >
+                        {initials(contactName(c))}
+                      </span>
+                      <span className="min-w-0">
+                        <b className="block text-brand hover:underline">
+                          {contactName(c)}
+                        </b>
+                        <span className="block max-w-56 truncate text-xs text-muted">
+                          {c.email}
+                        </span>
+                      </span>
                     </Link>
-                    <span className="block text-xs text-muted">{c.email}</span>
                   </td>
                   <td className={td}>
                     <Status tone={STAGE_TONE[c.stage] ?? "mute"}>
@@ -443,7 +532,18 @@ export default async function LeadsPage({
                       "-"
                     )}
                   </td>
-                  <td className={td}>{(tagsOf.get(c.id) ?? []).join(", ") || "-"}</td>
+                  <td className={td}>
+                    <span className="flex max-w-56 flex-wrap gap-1">
+                      {(tagsOf.get(c.id) ?? []).slice(0, 3).map((t) => (
+                        <span
+                          key={t}
+                          className="rounded-full bg-page px-2 py-0.5 text-[10px] font-bold text-brand"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </span>
+                  </td>
                   <td className={td}>{ago(c.last_activity_at)}</td>
                 </tr>
               ))}
@@ -478,8 +578,15 @@ export default async function LeadsPage({
         </Panel>
       )}
 
-      <Panel title="Add a contact" className="scroll-mt-20">
-        <form id="add" action={createContact} className="grid gap-3 md:grid-cols-2">
+      <details
+        id="add"
+        open={Boolean(sp.add || (sp.error && !openLead))}
+        className="scroll-mt-20 rounded-2xl bg-white p-5 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+      >
+        <summary className="cursor-pointer font-display text-base text-brand">
+          + Add a contact by hand
+        </summary>
+        <form action={createContact} className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="text-xs font-bold text-brand">
             First name
             <input
@@ -562,7 +669,7 @@ export default async function LeadsPage({
             <ABtn variant="primary">Add contact</ABtn>
           </div>
         </form>
-      </Panel>
+      </details>
 
       {openLead ? (
         <LeadModal closeHref={here}>
