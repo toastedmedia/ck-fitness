@@ -33,6 +33,10 @@ export interface CampaignValues {
   leadJoined?: string;
   /** Leads: the follow-up automation ("" = none). */
   followUp?: string;
+  /** Leads follow-up: the earlier email and its results group (e.g. "not_opened"). */
+  fromCampaign?: string;
+  fromFilter?: string;
+  fromLabel?: string;
   /** Leads: emails per day ("30, 100"); "" = all at once. */
   dailyPlan?: string;
 }
@@ -118,6 +122,10 @@ export function CampaignForm({
     for (const t of v.leadExclude ?? []) fd.append("audience_lead_exclude", t);
     for (const t of v.leadStages ?? []) fd.append("audience_lead_stage", t);
     fd.set("audience_lead_joined", v.leadJoined ?? "");
+    if (v.fromCampaign) {
+      fd.set("audience_from_campaign", v.fromCampaign);
+      fd.set("audience_from_filter", v.fromFilter ?? "all");
+    }
     let live = true;
     setCounting(true);
     const t = setTimeout(() => {
@@ -357,6 +365,20 @@ export function CampaignForm({
         <fieldset className="grid gap-3 rounded-xl border-2 border-line p-3">
           <legend className="px-1 text-sm font-bold text-brand">Who gets it</legend>
           <input type="hidden" name="audience_kind" value={v.kind ?? "members"} />
+          {v.fromCampaign ? (
+            <>
+              <input type="hidden" name="audience_from_campaign" value={v.fromCampaign} />
+              <input
+                type="hidden"
+                name="audience_from_filter"
+                value={v.fromFilter ?? "all"}
+              />
+              <p className="rounded-xl bg-success-soft p-3 text-sm font-semibold text-success">
+                Follow-up: only people from &quot;{v.fromLabel ?? "the earlier email"}
+                &quot;. The count below already leaves out everyone else.
+              </p>
+            </>
+          ) : null}
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Send to">
             {[
               ["members", "App members"],

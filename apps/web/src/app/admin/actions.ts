@@ -55,6 +55,7 @@ import { createMember, grantAccess, removeGrant } from "@/lib/members";
 import { deleteAccount } from "@/lib/account-delete";
 import { broadcastPush } from "@/lib/push-broadcast";
 import { PUSH_SETTINGS_KEY, loadPushSettings } from "@/lib/push-settings";
+import { RESULT_FILTERS } from "@ck/core";
 import { PUSH_RULE_KEYS, fillPush, mergePushSettings, type PushRuleKey } from "@ck/core";
 import {
   addTag as tagMembers,
@@ -1664,6 +1665,12 @@ function audienceFrom(formData: FormData): Audience {
       ...(parseDailyPlan(str(formData, "daily_plan", 300))
         ? { daily_plan: parseDailyPlan(str(formData, "daily_plan", 300))! }
         : {}),
+      ...(/^[0-9a-f-]{36}$/.test(str(formData, "audience_from_campaign"))
+        ? {
+            from_campaign: str(formData, "audience_from_campaign"),
+            from_filter: str(formData, "audience_from_filter", 40),
+          }
+        : {}),
       ...(/^[0-9a-f-]{36}$/.test(str(formData, "follow_up"))
         ? { follow_up: str(formData, "follow_up") }
         : {}),
@@ -1877,6 +1884,35 @@ export async function duplicateCampaign(id: string): Promise<void> {
     .select("id")
     .single();
   redirect(data ? `/admin/emails/${data.id}/edit` : "/admin/emails");
+}
+
+/** From an email's results: a new draft with the same design, going only to the people in one result group. */
+export async function followUpCampaign(id: string, filter: string): Promise<void> {
+  const { supabase, user, c } = await loadCampaign(id);
+  const label = RESULT_FILTERS.find((f) => f.key === filter)?.label ?? "Everyone";
+  const { data } = await supabase
+    .from("email_campaigns")
+    .insert({
+      name: `Follow-up: ${c.name} (${label})`.slice(0, 120),
+      subject: c.subject,
+      preheader: c.preheader,
+      heading: c.heading,
+      body: c.body,
+      image_path: c.image_path,
+      cta_label: c.cta_label,
+      cta_url: c.cta_url,
+      audience: {
+        kind: "leads",
+        from_campaign: id,
+        from_filter: filter,
+        ...(["joined", "app", "members"].includes(filter) ? {} : { lead_joined: "no" }),
+        ...(c.audience?.daily_plan ? { daily_plan: c.audience.daily_plan } : {}),
+      },
+      created_by: user.id,
+    })
+    .select("id")
+    .single();
+  redirect(data ? `/admin/emails/${data.id}/edit` : `/admin/emails/${id}`);
 }
 
 export async function countCampaignAudience(a: Audience): Promise<number> {

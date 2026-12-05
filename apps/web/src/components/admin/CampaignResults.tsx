@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { matchesResult, RESULT_FILTERS, resultTotals, type ResultFilter } from "@ck/core";
 import { Panel } from "@/components/admin/ui";
+import { followUpCampaign } from "@/app/admin/actions";
 import type { PersonResult } from "@/lib/email/results";
 
 const SHOWN = 200;
@@ -81,6 +82,31 @@ export function CampaignResults({
             {f.label} ({rows.filter((r) => matchesResult(r, f.key)).length})
           </Link>
         ))}
+      </div>
+      <div className="mt-3 rounded-xl border-2 border-brand/30 bg-surface p-3">
+        <p className="text-sm font-bold text-brand">Send a follow-up email</p>
+        <p className="text-xs text-muted">
+          Makes a new draft with the same design, going only to the people in that group.
+          You can change the words, send yourself a test, then send.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {(["not_opened", "opened_no_click", "clicked_no_join", "quiet"] as const).map(
+            (k) => {
+              const n = rows.filter((r) => matchesResult(r, k)).length;
+              const label = RESULT_FILTERS.find((f) => f.key === k)?.label ?? k;
+              return (
+                <form key={k} action={followUpCampaign.bind(null, campaignId, k)}>
+                  <button
+                    disabled={!n}
+                    className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-xs font-bold text-on-brand disabled:opacity-40"
+                  >
+                    {label} ({n})
+                  </button>
+                </form>
+              );
+            },
+          )}
+        </div>
       </div>
       <div className="mt-2 max-h-[480px] overflow-auto">
         <table className="w-full min-w-[640px] text-left text-xs">

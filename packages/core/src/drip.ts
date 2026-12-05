@@ -103,7 +103,10 @@ export const RESULT_FILTERS = [
   { key: "all", label: "Everyone" },
   { key: "waiting", label: "Waiting to send" },
   { key: "problem", label: "Bounced or not sent" },
+  { key: "not_opened", label: "Didn't open" },
+  { key: "opened_no_click", label: "Opened, didn't click" },
   { key: "clicked", label: "Clicked" },
+  { key: "clicked_no_join", label: "Clicked, didn't join" },
   { key: "quiet", label: "Sent, not joined" },
   { key: "joined", label: "Joined" },
   { key: "app", label: "Using the app" },
@@ -117,8 +120,14 @@ export function matchesResult(r: EmailResult, filter: ResultFilter): boolean {
       return r.status === "pending";
     case "problem":
       return r.bounced || r.complained || r.status === "failed" || r.status === "skipped";
+    case "not_opened":
+      return r.status === "sent" && !r.opened && !r.clicked && !r.joined && !r.bounced;
+    case "opened_no_click":
+      return r.status === "sent" && r.opened && !r.clicked && !r.joined && !r.bounced;
     case "clicked":
       return r.clicked;
+    case "clicked_no_join":
+      return r.clicked && !r.joined;
     case "quiet":
       return r.status === "sent" && !r.joined && !r.bounced;
     case "joined":

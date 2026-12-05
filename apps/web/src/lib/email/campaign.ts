@@ -1,5 +1,8 @@
 import "server-only";
 import {
+  RESULT_FILTERS,
+  matchesResult,
+  type ResultFilter,
   canAccess,
   dailyAllowance,
   leadEmailable,
@@ -34,6 +37,9 @@ export interface Audience {
   plan?: "all" | "free" | "member";
   /** Leads: only those who have ("yes") or have not ("no") created an app account. */
   lead_joined?: "yes" | "no";
+  /** Leads: a follow-up to the people of an earlier email who match a results filter. */
+  from_campaign?: string;
+  from_filter?: string;
   /** Leads: the automation each person starts when this email reaches them. */
   follow_up?: string;
   /** Leads: how many to send on each sending day, e.g. [30, 100]. Missing = all at once. */
@@ -269,6 +275,16 @@ export async function audienceLeads(db: Db, a: Audience): Promise<LeadPick[]> {
     );
     return new Set(m.map((r) => r.contact_id));
   };
+  // A follow-up: only the people of the earlier email who match the chosen result (e.g. didn't open).
+  let fromSet: Set<string> | null = null;
+  if (a.from_campaign) {
+    const { campaignResults } = await import("@/lib/email/results");
+    const rs = await campaignResults(db, a.from_campaign);
+    const f = (
+      RESULT_FILTERS.some((x) => x.key === a.from_filter) ? a.from_filter : "all"
+    ) as ResultFilter;
+    fromSet = new Set(rs.filter((r) => matchesResult(r, f)).map((r) => r.contactId));
+  }
   const want = await tagSet(a.lead_tags ?? []);
   const skip = await tagSet(a.lead_exclude ?? []);
   const stages = a.lead_stages ?? [];
@@ -278,6 +294,7 @@ export async function audienceLeads(db: Db, a: Audience): Promise<LeadPick[]> {
     (c) =>
       leadEmailable(c, now) &&
       (!joined || hasJoined(c, joined) === (a.lead_joined === "yes")) &&
+      (!fromSet || fromSet.has(c.id)) &&
       (!want || want.has(c.id)) &&
       (!skip || !skip.has(c.id)) &&
       (!stages.length || stages.includes(c.stage)),

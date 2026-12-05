@@ -1,3 +1,4 @@
+import { RESULT_FILTERS } from "@ck/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -77,6 +78,11 @@ export default async function EditCampaign({
           leadStages: c.audience?.lead_stages ?? [],
           followUp: c.audience?.follow_up ?? "",
           leadJoined: c.audience?.lead_joined ?? "",
+          fromCampaign: c.audience?.from_campaign ?? "",
+          fromFilter: c.audience?.from_filter ?? "",
+          fromLabel: c.audience?.from_campaign
+            ? `${RESULT_FILTERS.find((f) => f.key === c.audience?.from_filter)?.label ?? "Everyone"} in the earlier email`
+            : "",
           // A leads draft saved without numbers stays "all at once".
           dailyPlan:
             c.audience?.kind === "leads"
