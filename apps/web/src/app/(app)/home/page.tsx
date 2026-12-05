@@ -238,6 +238,8 @@ export default async function HomePage({
     timeZone: tz,
   }).format(new Date());
   const isMember = viewer.entitlement !== "free";
+  // Meal plans are for members and staff only (the database hides them from free accounts too).
+  const mealPlanLocked = !isMember && viewer.staffRoles.length === 0;
   const native = await isNativeApp();
   // Promo banners (missing table = none, so Home never breaks before the SQL is run).
   const { data: bannerRows } = await supabase
@@ -440,7 +442,9 @@ export default async function HomePage({
           firstName={name}
         />
         <h2 className="px-0.5 pt-2 text-[17px] text-brand">For you</h2>
-        {mealPlan && myDiet ? (
+        {mealPlanLocked ? (
+          <MealPlanCard title={null} locked />
+        ) : mealPlan && myDiet ? (
           <MealPlanCard title={mealPlan.title} diet={DIET_LABELS[myDiet]} />
         ) : null}
         <NextMilestone text={milestone?.text ?? null} earned={null} />
@@ -497,7 +501,9 @@ export default async function HomePage({
 
       {nutrition ? <HomeNutritionCard snap={nutrition} /> : null}
 
-      {mealPlan && myDiet ? (
+      {mealPlanLocked ? (
+        <MealPlanCard title={null} locked />
+      ) : mealPlan && myDiet ? (
         <MealPlanCard title={mealPlan.title} diet={DIET_LABELS[myDiet]} />
       ) : null}
 

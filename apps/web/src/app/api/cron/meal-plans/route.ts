@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { dayKey } from "@ck/core";
+import { dayKey, resolveMembership } from "@ck/core";
 import { cronGuard } from "@/lib/cron";
 import { sendMemberEmail } from "@/lib/email/send";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -37,7 +37,24 @@ export async function GET(request: NextRequest) {
       .from("profiles")
       .select("user_id")
       .eq("onboarding_complete", true);
-    for (const m of (members ?? []) as { user_id: string }[]) {
+    // Meal plans are for CK Members (and staff): free accounts are not told about them.
+    const [{ data: subs }, { data: staff }] = await Promise.all([
+      db
+        .from("memberships")
+        .select("user_id,entitlement,status,period_end,cancel_at_period_end"),
+      db.from("staff_roles").select("user_id").eq("active", true),
+    ]);
+    const allowed = new Set<string>([
+      ...((staff ?? []) as { user_id: string }[]).map((r) => r.user_id),
+      ...(
+        (subs ?? []) as ({ user_id: string } & Parameters<typeof resolveMembership>[0])[]
+      )
+        .filter((r) => resolveMembership(r).entitlement !== "free")
+        .map((r) => r.user_id),
+    ]);
+    for (const m of ((members ?? []) as { user_id: string }[]).filter((x) =>
+      allowed.has(x.user_id),
+    )) {
       const { error } = await db.from("notifications").insert({
         user_id: m.user_id,
         kind: "content",

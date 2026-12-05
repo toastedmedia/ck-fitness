@@ -20,6 +20,7 @@ import { NutritionWeekCard } from "@/components/nutrition/NutritionCards";
 import { nutritionSnapshot } from "@/lib/nutrition-summary";
 import { MealPlanCard } from "@/components/home/MealPlanCard";
 import { getContext } from "@/lib/app";
+import { mealPlanLocked } from "@/lib/viewer";
 import { activeDays } from "@/lib/milestones";
 import { AccountabilityInsights } from "@/components/accountability/Insights";
 import { ensurePlan, ensureWeekPlanned } from "@/lib/plan";
@@ -186,7 +187,7 @@ export default async function AccountabilityPage({
         />
       ) : null}
 
-      <MealPlanCard title={null} />
+      <MealPlanCard title={null} locked={await mealPlanLocked()} />
 
       <Link
         href="/accountability/summary"

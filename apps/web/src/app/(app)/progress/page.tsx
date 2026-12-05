@@ -17,6 +17,7 @@ import { MeasurementTrends } from "@/components/progress/MeasurementTrends";
 import { WaterWeek } from "@/components/progress/WaterWeek";
 import { WeightTrend } from "@/components/progress/WeightTrend";
 import { getContext } from "@/lib/app";
+import { mealPlanLocked } from "@/lib/viewer";
 import { coachGate } from "@/lib/coach/access";
 import { flags } from "@/lib/flags";
 import { logMeasurements } from "../actions";
@@ -243,7 +244,7 @@ export default async function ProgressPage({
         </Link>
       ) : null}
 
-      <MealPlanCard title={null} />
+      <MealPlanCard title={null} locked={await mealPlanLocked()} />
     </>
   );
 }

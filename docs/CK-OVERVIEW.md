@@ -46,7 +46,7 @@ message.
 | **Foundation Strength & Sculpt**          | Draft                                   | 4 weeks                       | Planned beginner member programme; shell only.                                                                                                                                                                                                                                                                                                                                                                                |
 
 Every lesson has a video (streamed at the best quality for the connection), written instructions and a thumbnail, with
-Coach Chanveer coaching on screen. **Meal plans** (vegetarian and non-vegetarian) are written by the coaches each week or
+Coach Chanveer coaching on screen. **Meal plans** (vegetarian and non-vegetarian; CK Members only, locked for free accounts) are written by the coaches each week or
 month.
 
 ## 4. The member app

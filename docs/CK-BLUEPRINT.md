@@ -13,7 +13,7 @@ the Pending list in `../CLAUDE.md`. Updated 2026-12-03.
 | "I want real results: fat loss, toning, strength"            | **12-Week Transformation** (Foundation -> Strength and Sculpt -> Sculpt & Progress) | CK Members                        |
 | "I want a challenge with a group" (winter)                   | **CK Winter Challenge: 30 Day Journey**                                             | Bought separately ($89)           |
 | "I want a plan made for me" / plateau / event / postpartum   | **Free 15-minute consultation** with Chanveer (`/consult`), studio sessions         | Free call                         |
-| Food questions                                               | Meal plans (vegetarian or non-vegetarian) and Ask Coach                             | Free / CK Members                 |
+| Food questions                                               | Meal plans (vegetarian or non-vegetarian) and Ask Coach                             | CK Members                        |
 
 Safety: pregnant, recently postpartum, injured or in pain -> doctor's OK first; the questionnaire flags it for coaches and
 Ask Coach follows it.

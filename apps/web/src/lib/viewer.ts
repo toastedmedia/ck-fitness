@@ -39,3 +39,9 @@ export const getViewer = cache(async () => {
   };
   return { viewer, membership };
 });
+
+/** Meal plans are for CK Members and staff only; free accounts see them locked. */
+export async function mealPlanLocked(): Promise<boolean> {
+  const { viewer } = await getViewer();
+  return viewer.entitlement === "free" && viewer.staffRoles.length === 0;
+}

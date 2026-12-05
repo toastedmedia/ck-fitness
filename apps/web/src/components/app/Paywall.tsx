@@ -9,19 +9,20 @@ export async function Paywall({
   price,
   showCta = true,
   program,
+  title = "This training is for members",
 }: {
   price: string;
   showCta?: boolean;
   /** The training she is looking at, passed along with her question. */
   program?: string;
+  /** Heading of the locked card (meal plans use their own). */
+  title?: string;
 }) {
   if ((await isNativeApp()) || !flags.selfServeMembership) {
     return (
       <Card className="border-2 border-accent bg-page">
         <Cap>CK Membership</Cap>
-        <h2 className="mt-1 text-[15px] font-bold text-brand">
-          This training is for members
-        </h2>
+        <h2 className="mt-1 text-[15px] font-bold text-brand">{title}</h2>
         <p className="mt-1 text-xs">
           Would you like to know how to become a member? Send our team a message and we
           will get back to you.

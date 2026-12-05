@@ -10,6 +10,8 @@ import {
 import { Card, Cap } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
 import { nutritionAccess } from "@/lib/nutrition";
+import { Paywall } from "@/components/app/Paywall";
+import { mealPlanLocked } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Meal plan" };
 
@@ -30,6 +32,22 @@ export default async function DietPage({
 }) {
   const sp = await searchParams;
   const ctx = await getContext();
+  if (await mealPlanLocked()) {
+    // Free account: same locked card as the member trainings (no price, no buy link).
+    return (
+      <>
+        <h1 className="sr-only">Meal plan</h1>
+        <Card>
+          <Cap>Meal plan</Cap>
+          <p className="mt-1 text-sm">
+            Weekly vegetarian and non-vegetarian meal plans with portion sizes, written by
+            your coach.
+          </p>
+        </Card>
+        <Paywall price="" program="Meal plans" title="Meal plans are for members" />
+      </>
+    );
+  }
   const { supabase, user, today } = ctx;
   const nutritionOn = (await nutritionAccess(ctx)).allowed;
   const [{ data: pref }, { data: ob }, { data: plans }] = await Promise.all([

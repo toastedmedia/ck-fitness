@@ -227,6 +227,21 @@ describe("programs, lessons and access", () => {
     expect(Object.keys(rows[0] as object)).not.toContain("instructions");
   });
 
+  it("shows meal plans only to members (and staff), never to free accounts", async () => {
+    await db.query(
+      "insert into public.diet_plans (title, diet, body, starts_on, published) values ('Week plan','vegetarian','- dal', current_date, true)",
+    );
+    const read = (u: string) =>
+      asUser(
+        db,
+        u,
+        async () => (await db.query("select title from public.diet_plans")).rows,
+      );
+    expect(await read(C)).toHaveLength(0);
+    expect(titles(await read(D))).toEqual(["Week plan"]);
+    expect(titles(await read(E))).toEqual(["Week plan"]);
+  });
+
   it("unlocks member content for an active membership, including per-lesson overrides", async () => {
     const rows = await asUser(
       db,
