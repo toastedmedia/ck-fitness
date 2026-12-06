@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addDays, dayKey, resolveMembership } from "@ck/core";
+import { addDays, dayKey, memberKind, resolveMembership } from "@ck/core";
 import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
 import { MemberImport } from "@/components/admin/MemberImport";
 import { SidePanel } from "@/components/admin/SidePanel";
@@ -25,6 +25,8 @@ export const metadata: Metadata = { title: "Members" };
 const FILTERS = [
   ["all", "Everyone", "#141B36"],
   ["members", "CK Members", "#C79A3B"],
+  ["paying", "Paying", "#2F8A4E"],
+  ["comp", "Complimentary", "#5B4BD6"],
   ["free", "Free", "#2E7FC0"],
   ["new", "New this week", "#2F8A4E"],
   ["quiet", "Quiet 7+ days", "#D9578A"],
@@ -137,6 +139,8 @@ export default async function AdminUsers({
     ),
     readAll<{
       user_id: string;
+      provider: string;
+      manual_kind?: string | null;
       entitlement: string;
       status: string;
       period_end: string | null;
@@ -144,7 +148,8 @@ export default async function AdminUsers({
     }>((a, b) =>
       db
         .from("memberships")
-        .select("user_id,entitlement,status,period_end,cancel_at_period_end")
+        // "*" so it still works if manual_kind (SQL 0052) is missing.
+        .select("*")
         .range(a, b),
     ),
     readAll<{ user_id: string; state: string }>((a, b) =>
@@ -153,6 +158,8 @@ export default async function AdminUsers({
     db.from("staff_roles").select("user_id").eq("active", true),
   ]);
   const mem = new Map(memRows.rows.map((m) => [m.user_id, resolveMembership(m)]));
+  // Paying (Stripe), complimentary (given by staff, $0) or a test account.
+  const kinds = new Map(memRows.rows.map((m) => [m.user_id, memberKind(m)]));
   const risk = new Map(riskRows.rows.map((r) => [r.user_id, r.state]));
   const staff = new Set(
     ((staffRows.data ?? []) as { user_id: string }[]).map((s) => s.user_id),
@@ -165,15 +172,19 @@ export default async function AdminUsers({
   const inGroup = (p: P, g: string) =>
     g === "members"
       ? paid(p.user_id)
-      : g === "free"
-        ? !paid(p.user_id)
-        : g === "quiet"
-          ? quiet(p.user_id)
-          : g === "new"
-            ? isNew(p)
-            : g === "incomplete"
-              ? !p.onboarding_complete
-              : true;
+      : g === "paying"
+        ? paid(p.user_id) && kinds.get(p.user_id) === "paying"
+        : g === "comp"
+          ? paid(p.user_id) && kinds.get(p.user_id) === "complimentary"
+          : g === "free"
+            ? !paid(p.user_id)
+            : g === "quiet"
+              ? quiet(p.user_id)
+              : g === "new"
+                ? isNew(p)
+                : g === "incomplete"
+                  ? !p.onboarding_complete
+                  : true;
   const lc = term.toLowerCase();
   const base = everyone.rows.filter(
     (p) =>
@@ -451,7 +462,7 @@ export default async function AdminUsers({
       ) : null}
       <nav
         aria-label="Groups"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8"
       >
         {FILTERS.map(([k, l, color]) => {
           const on = filter === k;
@@ -636,6 +647,11 @@ export default async function AdminUsers({
                         ) : m && m.state === "active" ? (
                           <Status tone="ok">
                             {m.entitlement === "ck_premium" ? "Premium" : "Member"}
+                            {kinds.get(r.user_id) === "paying"
+                              ? " · Paying"
+                              : kinds.get(r.user_id) === "complimentary"
+                                ? " · Complimentary"
+                                : " · Test"}
                           </Status>
                         ) : m && m.state === "grace" ? (
                           <Status tone="warn">Billing problem</Status>
