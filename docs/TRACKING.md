@@ -21,6 +21,11 @@ Website (`apps/web/public/site/track.js`) and app (`apps/web/src/components/AdTr
 | -------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
 | Any page                                                 | page_view (+ scroll, outbound)                         | PageView                                             |
 | Any button or link                                       | button_click (button_text, page_path, link_url)        | ButtonClick                                          |
+| Any form sent (website)                                  | form_submit_site                                       | FormSubmit (custom)                                  |
+| Scroll 25 / 50 / 75 / 90% (website)                      | scroll_depth (percent)                                 | ScrollDepth (custom)                                 |
+| Page open 30 s and 2 min (website)                       | time_on_page (seconds)                                 | TimeOnPage (custom)                                  |
+| CK Membership payment link                               | begin_checkout ($249 CAD)                              | InitiateCheckout ($249)                              |
+| Any other Stripe link (studio, bootcamp, online club)    | begin_checkout (button text)                           | InitiateCheckout                                     |
 | Click towards the consultation page (/consult, /book)    | book_consultation                                      | (none)                                               |
 | Picks a time on /consult (our own calendar)              | booking_started                                        | BookingStarted (custom)                              |
 | Consultation booked (our own calendar)                   | book_consultation_complete                             | Schedule (browser + server, same id, hashed email)   |
@@ -37,6 +42,10 @@ Website (`apps/web/public/site/track.js`) and app (`apps/web/src/components/AdTr
 Consultation bookings: while online booking is off (Admin -> Calendar), /consult shows the old Toasted Media calendar and
 Schedule is only counted if that calendar reports a finished booking (not certain). With our own booking on, Schedule is
 sent by our page and our server for every confirmed booking. Meta audience "CK - Booked a consultation (180 days)" uses it.
+
+**Every page of chardikalafitness.com loads `track.js`** (2026-12-06: added to /bootcamp, /nutritionhandout, /onlineclub,
+/onlineconsultation, /register and /studiotraining, which had no tracking). Google Tag Manager is **not** used: GA4 and the
+Meta Pixel are loaded directly by `track.js` (and by `AdTracking.tsx` in the web app), so no GTM container exists.
 
 Not tracked on purpose: inside the iPhone/Android app (Apple tracking rules), admin pages, health data, names.
 Add `data-track="Label"` to a link to set its label, `data-no-track` to skip it.

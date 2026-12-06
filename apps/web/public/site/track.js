@@ -3,6 +3,8 @@
    through our own server (/api/meta-capi) with the same event ID, so Meta counts each action once.
    - Every page: GA4 page_view (automatic) + Meta PageView (browser + server).
    - Every button and link: GA4 "button_click" + Meta "ButtonClick" (label, page, link).
+   - Every form sent, scroll depth (25/50/75/90%) and time on page (30 s, 2 min): GA4 + Meta custom events.
+   - Any Stripe payment link -> InitiateCheckout (CK Membership with its value, 249).
    - Key actions: WhatsApp -> Contact, consultation page -> ViewContent, booking confirmed (/consult) -> Schedule, Stripe checkout -> InitiateCheckout,
      paid -> Purchase, intro video -> ViewContent, app sign-up link -> Lead (all browser + server).
    Never loaded inside the CK Fitness iPhone/Android app. No names, emails or health data. */
@@ -100,6 +102,9 @@
     } else if (/buy\.stripe\.com\/28E3cve5Q2J76WXd2aawo0y/i.test(href)) {
       meta("InitiateCheckout", { value: 249, currency: "CAD", content_name: "CK Membership" });
       gtag("event", "begin_checkout", { value: 249, currency: "CAD", items: [{ item_name: "CK Membership" }] });
+    } else if (/buy\.stripe\.com\//i.test(href)) {
+      meta("InitiateCheckout", { currency: "CAD", content_name: p.button_text });
+      gtag("event", "begin_checkout", { currency: "CAD", items: [{ item_name: p.button_text }] });
     } else if (/app\.chardikalafitness\.com\/signup/i.test(href)) {
       meta("Lead", { content_name: "App sign-up link" });
       gtag("event", "generate_lead", { method: "app_signup_link" });
@@ -111,4 +116,38 @@
       gtag("event", "video_open", { video_title: "Winter Challenge intro" });
     }
   }, true);
+
+  // Any form sent on the website (the booking form also reports Schedule itself).
+  document.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (!f || f.hasAttribute("data-no-track")) return;
+    var p = { form_name: f.getAttribute("name") || f.id || "form", page_path: location.pathname };
+    gtag("event", "form_submit_site", p);
+    fbq("trackCustom", "FormSubmit", p);
+  }, true);
+
+  // How far down the page people read: 25, 50, 75 and 90% (GA4 and Meta, once each per page).
+  var marks = [25, 50, 75, 90], sent = {};
+  function depth() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - window.innerHeight;
+    var pct = max > 0 ? Math.round((window.scrollY / max) * 100) : 100;
+    marks.forEach(function (m) {
+      if (pct >= m && !sent[m]) {
+        sent[m] = true;
+        gtag("event", "scroll_depth", { percent: m, page_path: location.pathname });
+        fbq("trackCustom", "ScrollDepth", { percent: m, page_path: location.pathname });
+      }
+    });
+  }
+  window.addEventListener("scroll", depth, { passive: true });
+
+  // Time on page: 30 seconds and 2 minutes of the page being open and visible.
+  [30, 120].forEach(function (sec) {
+    setTimeout(function () {
+      if (document.visibilityState !== "visible") return;
+      gtag("event", "time_on_page", { seconds: sec, page_path: location.pathname });
+      fbq("trackCustom", "TimeOnPage", { seconds: sec, page_path: location.pathname });
+    }, sec * 1000);
+  });
 })();
