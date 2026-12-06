@@ -9,6 +9,8 @@ export interface Campaign {
   imageUrl?: string | null;
   ctaLabel: string;
   ctaUrl: string;
+  /** Optional second, lighter button under the main one (for example "Add to Google Calendar"). */
+  cta2?: { label: string; url: string } | null;
 }
 export type Block =
   | { type: "p"; text: string }
@@ -181,6 +183,10 @@ export function renderCampaign(
   const cta = url
     ? `<p style="margin:8px 0 24px"><a href="${esc(url)}" style="display:inline-block;background:${NAVY};color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;letter-spacing:1px;text-transform:uppercase;padding:15px 24px;border-radius:999px">${esc(c.ctaLabel.trim())}</a></p>`
     : "";
+  const url2 = c.cta2?.label.trim() ? safeCtaUrl(c.cta2.url, opts.siteUrl) : null;
+  const cta2 = url2
+    ? `<p style="margin:-12px 0 24px"><a href="${esc(url2)}" style="display:inline-block;background:#ffffff;color:${NAVY};border:2px solid ${NAVY};text-decoration:none;font-weight:bold;font-size:13px;letter-spacing:1px;text-transform:uppercase;padding:12px 22px;border-radius:999px">${esc(c.cta2!.label.trim())}</a></p>`
+    : "";
   const reason =
     opts.reason ?? "You are getting this because you chose to receive offers and news.";
   const unsub = opts.unsubscribeUrl
@@ -195,11 +201,11 @@ export function renderCampaign(
   const heading = c.heading.trim()
     ? `<h1 style="margin:0 0 10px;font-size:29px;line-height:1.15;letter-spacing:0.5px;text-transform:uppercase;color:${NAVY}">${esc(fill(c.heading, name))}</h1><div style="width:48px;height:3px;background:${GOLD};margin:0 auto 22px;font-size:0">&nbsp;</div>`
     : "";
-  const html = `<!doctype html><html><body style="margin:0;background:#efece3"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(fill(c.preheader, name))}</span>
+  const html = `<!doctype html><html><head><meta name="color-scheme" content="light only" /><meta name="supported-color-schemes" content="light" /></head><body style="margin:0;background:#efece3"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(fill(c.preheader, name))}</span>
 <div style="background:#efece3;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:24px;overflow:hidden">
 <tr><td style="background:${NAVY};padding:22px 24px;text-align:center"><div style="color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:3px;text-transform:uppercase">Chardikala Fitness</div><div style="color:${GOLD};font-size:10px;letter-spacing:3px;text-transform:uppercase;font-weight:bold;margin-top:6px">&amp; Performance</div></td></tr>
-<tr><td style="padding:30px 24px 4px;color:${NAVY};font-size:16px;line-height:1.6;text-align:center">${heading}${body}${cta}</td></tr>
+<tr><td style="padding:30px 24px 4px;color:${NAVY};font-size:16px;line-height:1.6;text-align:center;word-break:break-word;overflow-wrap:anywhere">${heading}${body}${cta}${cta2}</td></tr>
 <tr><td style="padding:0 24px 20px;text-align:center">${WHATSAPP_BUTTON}</td></tr>
 </table>
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto"><tr><td style="padding:16px 24px;text-align:center;color:#5b6075;font-size:12px;line-height:1.6">${esc(sender)} Questions? Reply to this email.${unsub}</td></tr></table>
@@ -209,6 +215,7 @@ export function renderCampaign(
     "",
     ...blocks.map((b) => blockText(b, (t) => fill(t, name))),
     ...(url ? ["", `${c.ctaLabel.trim()}: ${url}`] : []),
+    ...(url2 ? [`${c.cta2!.label.trim()}: ${url2}`] : []),
     "",
     WHATSAPP_TEXT,
     sender,

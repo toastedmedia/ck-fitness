@@ -425,10 +425,13 @@ async function notifyTeam(
       subject: `${title}: ${name}, ${when}`,
       preheader: when,
       heading: title,
-      body: `${name} ${kind === "new" ? "booked" : kind === "moved" ? "moved the consultation to" : "cancelled"} ${when}.\n\n- Phone: ${b.phone || "not given"}\n- Email: ${b.email}\n- Goal: ${b.goal || "not given"}\n\n${kind === "cancelled" ? "" : `Add it to your Google Calendar: ${gcal}`}`,
+      body: `${name} ${kind === "new" ? "booked" : kind === "moved" ? "moved the consultation to" : "cancelled"} ${when}.\n\n- Phone: ${b.phone || "not given"}\n- Email: ${b.email}\n- Goal: ${b.goal || "not given"}`,
       imageUrl: null,
       ctaLabel: "Open in Admin",
       ctaUrl: contactId ? `/admin/leads/${contactId}` : "/admin/calendar",
+      // A button, never the raw link: the Google link is ~400 characters with no spaces, and as
+      // text it stretched the email wider than a phone screen.
+      cta2: kind === "cancelled" ? null : { label: "Add to Google Calendar", url: gcal },
     },
     { name: "team" },
     {

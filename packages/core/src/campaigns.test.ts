@@ -42,6 +42,29 @@ describe("safeCtaUrl", () => {
 });
 
 describe("renderCampaign", () => {
+  it("adds a second button and lets long words wrap", () => {
+    const e = renderCampaign(
+      {
+        ...base,
+        cta2: {
+          label: "Add to Google Calendar",
+          url: "https://calendar.google.com/x?a=1",
+        },
+      },
+      {},
+      { siteUrl: site },
+    );
+    expect(e.html).toContain(">Add to Google Calendar</a>");
+    expect(e.html).toContain("overflow-wrap:anywhere");
+    expect(e.html).toContain('content="light only"');
+    expect(e.text).toContain("Add to Google Calendar: https://calendar.google.com/x?a=1");
+    const none = renderCampaign(
+      { ...base, cta2: { label: "X", url: "javascript:1" } },
+      {},
+      { siteUrl: site },
+    );
+    expect(none.html).not.toContain(">X</a>");
+  });
   it("personalises, escapes, and adds an unsubscribe link and the address", () => {
     const e = renderCampaign(
       { ...base, body: "Hi <b>{{name}}</b>" },
