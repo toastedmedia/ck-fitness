@@ -44,8 +44,7 @@ Schedule is only counted if that calendar reports a finished booking (not certai
 sent by our page and our server for every confirmed booking. Meta audience "CK - Booked a consultation (180 days)" uses it.
 
 **Every page of chardikalafitness.com loads `track.js`** (2026-12-06: added to /bootcamp, /nutritionhandout, /onlineclub,
-/onlineconsultation, /register and /studiotraining, which had no tracking). Google Tag Manager is **not** used: GA4 and the
-Meta Pixel are loaded directly by `track.js` (and by `AdTracking.tsx` in the web app), so no GTM container exists.
+/onlineconsultation, /register and /studiotraining, which had no tracking). **Google Tag Manager** (2026-12-06): account **CK Fitness**, container **chardikalafitness.com** **GTM-KLT8BGJR** on media.toasted@gmail.com. Loaded by `track.js` and `AdTracking.tsx` (never in the store app). GA4 and the Meta Pixel stay loaded directly (not inside GTM, so nothing is counted twice). Every event is also pushed to the data layer as `ck_<GA4 name>` (e.g. `ck_button_click`, `ck_begin_checkout`, `ck_generate_lead`, `ck_contact`, `ck_book_consultation_complete`, `ck_sign_up`, `ck_scroll_depth`) and Meta standard events as `ck_meta_<Name>` (`ck_meta_Lead`, `ck_meta_InitiateCheckout`, `ck_meta_Schedule`, `ck_meta_Purchase`, `ck_meta_CompleteRegistration`); GTM triggers for Google Ads and TikTok use these.
 
 Not tracked on purpose: inside the iPhone/Android app (Apple tracking rules), admin pages, health data, names.
 Add `data-track="Label"` to a link to set its label, `data-no-track` to skip it.

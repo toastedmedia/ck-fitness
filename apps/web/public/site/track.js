@@ -12,6 +12,7 @@
   "use strict";
   if (navigator.userAgent.indexOf("CKFitnessApp") !== -1) return;
   var GA_ID = "G-GV1Q50JX1X";
+  var GTM_ID = "GTM-KLT8BGJR";
   var PIXEL_ID = "3281655158675256";
   var CAPI = "/api/meta-capi";
 
@@ -24,6 +25,21 @@
   g.async = true;
   g.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
   document.head.appendChild(g);
+
+  // Google Tag Manager: holds Google Ads, TikTok and any later tags. Every event below is also
+  // pushed to the data layer as "ck_<name>" so GTM triggers can use it.
+  window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  var t = document.createElement("script");
+  t.async = true;
+  t.src = "https://www.googletagmanager.com/gtm.js?id=" + GTM_ID;
+  document.head.appendChild(t);
+  /** One event to GA4 and to GTM's data layer. */
+  function ev(name, params) {
+    gtag("event", name, params || {});
+    var o = { event: "ck_" + name };
+    for (var k in params || {}) o[k] = params[k];
+    window.dataLayer.push(o);
+  }
 
   // Meta Pixel
   if (!window.fbq) {
@@ -52,6 +68,9 @@
   function meta(name, data) {
     var id = eid(name);
     fbq("track", name, data || {}, { eventID: id });
+    var o = { event: "ck_meta_" + name, event_id: id };
+    for (var k in data || {}) o[k] = data[k];
+    window.dataLayer.push(o);
     server(name, id, data);
   }
   window.ckSite = {
@@ -60,15 +79,16 @@
     page: function (ev) {
       if (ev === "checkout_click") {
         meta("InitiateCheckout", { value: 89, currency: "CAD", content_name: "30-Day Winter Fitness Challenge" });
-        gtag("event", "begin_checkout", { value: 89, currency: "CAD" });
+        ev("begin_checkout", { value: 89, currency: "CAD" });
       } else if (ev === "purchase") {
         meta("Purchase", { value: 89, currency: "CAD", content_name: "30-Day Winter Fitness Challenge" });
-        gtag("event", "purchase", { value: 89, currency: "CAD", transaction_id: eid("wc") });
+        ev("purchase", { value: 89, currency: "CAD", transaction_id: eid("wc") });
       }
     },
   };
 
   meta("PageView");
+  window.dataLayer.push({ event: "ck_page_view", page_path: location.pathname });
 
   function label(el) {
     var t = el.getAttribute("data-track") || el.getAttribute("aria-label") || el.textContent || el.value || "";
@@ -81,39 +101,39 @@
     var safe = /^(mailto|tel|sms):/i.test(href) ? href.split(":")[0] : href.split("?")[0];
     var p = { button_text: label(el), page_path: location.pathname };
     if (safe) p.link_url = safe.slice(0, 200);
-    gtag("event", "button_click", p);
+    ev("button_click", p);
     fbq("trackCustom", "ButtonClick", p);
     // Key actions (checkout is reported by the page itself through ckSite.page).
     if (/wa\.me|whatsapp\.com/i.test(href)) {
       meta("Contact", { content_name: "WhatsApp" });
-      gtag("event", "contact", { method: "whatsapp" });
+      ev("contact", { method: "whatsapp" });
     } else if (/toastedmedia\.ca\/widget\/bookings/i.test(href)) {
       // Leaving for the booking page directly (Schedule = a confirmed booking, sent from /consult).
       fbq("trackCustom", "BookingLinkClick", p);
-      gtag("event", "book_consultation_click");
+      ev("book_consultation_click");
     } else if (/^\/(consult|book)\b/.test(href)) {
-      gtag("event", "book_consultation", { method: "consult_link" });
+      ev("book_consultation", { method: "consult_link" });
     } else if (/instagram\.com/i.test(href)) {
       fbq("trackCustom", "InstagramClick", p);
-      gtag("event", "instagram_click");
+      ev("instagram_click");
     } else if (/apps\.apple\.com\//i.test(href)) {
       meta("Lead", { content_name: "App Store link" });
-      gtag("event", "generate_lead", { method: "app_store_link" });
+      ev("generate_lead", { method: "app_store_link" });
     } else if (/buy\.stripe\.com\/28E3cve5Q2J76WXd2aawo0y/i.test(href)) {
       meta("InitiateCheckout", { value: 249, currency: "CAD", content_name: "CK Membership" });
-      gtag("event", "begin_checkout", { value: 249, currency: "CAD", items: [{ item_name: "CK Membership" }] });
+      ev("begin_checkout", { value: 249, currency: "CAD", items: [{ item_name: "CK Membership" }] });
     } else if (/buy\.stripe\.com\//i.test(href)) {
       meta("InitiateCheckout", { currency: "CAD", content_name: p.button_text });
-      gtag("event", "begin_checkout", { currency: "CAD", items: [{ item_name: p.button_text }] });
+      ev("begin_checkout", { currency: "CAD", items: [{ item_name: p.button_text }] });
     } else if (/app\.chardikalafitness\.com\/signup/i.test(href)) {
       meta("Lead", { content_name: "App sign-up link" });
-      gtag("event", "generate_lead", { method: "app_signup_link" });
+      ev("generate_lead", { method: "app_signup_link" });
     } else if (/^\/?#join$|^\/#join|^\/winter(-?challenge)?\/?$/i.test(href)) {
       meta("ViewContent", { content_name: "30-Day Winter Fitness Challenge" });
-      gtag("event", "view_challenge", { method: "links_page" });
+      ev("view_challenge", { method: "links_page" });
     } else if (el.hasAttribute("data-video")) {
       meta("ViewContent", { content_name: "Winter Challenge intro video" });
-      gtag("event", "video_open", { video_title: "Winter Challenge intro" });
+      ev("video_open", { video_title: "Winter Challenge intro" });
     }
   }, true);
 
@@ -122,7 +142,7 @@
     var f = e.target;
     if (!f || f.hasAttribute("data-no-track")) return;
     var p = { form_name: f.getAttribute("name") || f.id || "form", page_path: location.pathname };
-    gtag("event", "form_submit_site", p);
+    ev("form_submit_site", p);
     fbq("trackCustom", "FormSubmit", p);
   }, true);
 
@@ -135,7 +155,7 @@
     marks.forEach(function (m) {
       if (pct >= m && !sent[m]) {
         sent[m] = true;
-        gtag("event", "scroll_depth", { percent: m, page_path: location.pathname });
+        ev("scroll_depth", { percent: m, page_path: location.pathname });
         fbq("trackCustom", "ScrollDepth", { percent: m, page_path: location.pathname });
       }
     });
@@ -146,7 +166,7 @@
   [30, 120].forEach(function (sec) {
     setTimeout(function () {
       if (document.visibilityState !== "visible") return;
-      gtag("event", "time_on_page", { seconds: sec, page_path: location.pathname });
+      ev("time_on_page", { seconds: sec, page_path: location.pathname });
       fbq("trackCustom", "TimeOnPage", { seconds: sec, page_path: location.pathname });
     }, sec * 1000);
   });

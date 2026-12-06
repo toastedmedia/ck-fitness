@@ -6,6 +6,8 @@
  */
 export const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "G-GV1Q50JX1X";
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "3281655158675256";
+/** Google Tag Manager container "chardikalafitness.com" (account CK Fitness): Google Ads, TikTok, later tags. */
+export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-KLT8BGJR";
 
 /** Our names for the moments that matter, sent to both Google (GA4) and Meta. */
 export type TrackEvent =

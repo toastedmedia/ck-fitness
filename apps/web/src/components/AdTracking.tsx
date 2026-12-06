@@ -5,6 +5,7 @@ import {
   EVENT_COOKIE,
   EVENT_MAP,
   GA_ID,
+  GTM_ID,
   META_PIXEL_ID,
   isUntrackedPath,
   type TrackEvent,
@@ -32,6 +33,14 @@ const inNativeApp = () =>
   typeof navigator !== "undefined" && navigator.userAgent.includes("CKFitnessApp");
 const gaOn = () => Boolean(GA_ID) && GA_ID !== "off";
 const metaOn = () => Boolean(META_PIXEL_ID) && META_PIXEL_ID !== "off";
+const gtmOn = () => Boolean(GTM_ID) && GTM_ID !== "off";
+
+/** Also hands every event to Google Tag Manager as "ck_<name>" (for Google Ads, TikTok and later tags). */
+function toGtm(name: string, params: Record<string, string | number> = {}) {
+  if (!gtmOn()) return;
+  window.dataLayer = window.dataLayer ?? [];
+  window.dataLayer.push({ event: `ck_${name}`, ...params });
+}
 
 function loadScript(src: string) {
   const s = document.createElement("script");
@@ -51,6 +60,11 @@ function boot() {
     // Page views on every in-app page change come from GA4 enhanced measurement (history events).
     window.gtag("config", GA_ID, { anonymize_ip: true });
     loadScript(`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`);
+  }
+  if (gtmOn() && !document.querySelector('script[src*="gtm.js"]')) {
+    window.dataLayer = window.dataLayer ?? [];
+    window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+    loadScript(`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`);
   }
   if (metaOn() && !window.fbq) {
     const n: Fbq = function (...args: unknown[]) {
@@ -110,6 +124,7 @@ export function sendEvent(
   const m = EVENT_MAP[name];
   if (!m) return;
   window.gtag?.("event", m.ga, params);
+  toGtm(m.ga, params);
   const id = serverId ?? newId(m.meta);
   window.fbq?.(m.metaStandard ? "track" : "trackCustom", m.meta, params, { eventID: id });
   if (!serverId) toServer(m.meta, id, params);
@@ -167,6 +182,7 @@ export function AdTracking() {
     const pv = newId("PageView");
     window.fbq?.("track", "PageView", {}, { eventID: pv });
     toServer("PageView", pv);
+    toGtm("page_view", { page_path: pathname });
     flushQueued();
   }, [pathname, search]);
 
@@ -190,6 +206,7 @@ export function AdTracking() {
         ...(link ? { link_url: link.slice(0, 200) } : {}),
       };
       window.gtag?.("event", "button_click", params);
+      toGtm("button_click", params);
       window.fbq?.("trackCustom", "ButtonClick", params);
     };
     document.addEventListener("click", onClick, { capture: true });

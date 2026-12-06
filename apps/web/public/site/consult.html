@@ -169,7 +169,7 @@ h2{font-family:"Sora",sans-serif;font-size:clamp(1.4rem,4.6vw,1.9rem);margin:0 0
 <script>
 document.getElementById("yr").textContent = new Date().getFullYear();
 (function () {
-  function ga(n, p) { try { window.gtag && gtag("event", n, p || {}); } catch (e) {} }
+  function ga(n, p) { try { window.gtag && gtag("event", n, p || {}); (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: "ck_" + n }, p || {})); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
   window.addEventListener("load", function () {
     if (window.ckSite) ckSite.meta("ViewContent", { content_name: "Free consultation page" });
