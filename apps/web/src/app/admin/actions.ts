@@ -726,6 +726,7 @@ export async function unpublishProgram(id: string): Promise<void> {
 export async function setMembership(userId: string, formData: FormData): Promise<void> {
   const { supabase, user, db } = await requireStaff(OPS);
   const choice = str(formData, "entitlement");
+  const kind = str(formData, "kind") === "test" ? "test" : "complimentary";
   const { data: existing } = await db
     .from("memberships")
     .select("provider")
@@ -737,21 +738,23 @@ export async function setMembership(userId: string, formData: FormData): Promise
   } else if (choice === "ck_member" || choice === "ck_premium") {
     if (existing && existing.provider !== "manual")
       redirect(`/admin/users/${userId}?error=stripe`);
-    await db.from("memberships").upsert(
-      {
-        user_id: userId,
-        provider: "manual",
-        source: "manual",
-        entitlement: choice,
-        status: "active",
-        period_end: null,
-        cancel_at_period_end: false,
-        started_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
+    const row = {
+      user_id: userId,
+      provider: "manual",
+      source: "manual",
+      entitlement: choice,
+      status: "active",
+      period_end: null,
+      cancel_at_period_end: false,
+      started_at: new Date().toISOString(),
+    };
+    // Complimentary (studio client, gift) or a test account; before SQL 0052 the kind is skipped.
+    const { error } = await db
+      .from("memberships")
+      .upsert({ ...row, manual_kind: kind }, { onConflict: "user_id" });
+    if (error) await db.from("memberships").upsert(row, { onConflict: "user_id" });
   }
-  await audit(supabase, user.id, "membership.manual", userId, { choice });
+  await audit(supabase, user.id, "membership.manual", userId, { choice, kind });
   redirect(`/admin/users/${userId}?saved=1`);
 }
 
@@ -920,12 +923,6 @@ export async function saveSettings(formData: FormData): Promise<void> {
     return Number.isFinite(n) && n > 0 ? n : d;
   };
   const entries = {
-    membership_price_display: JSON.stringify(str(formData, "price", 60)),
-    membership_price_amount: JSON.stringify(
-      Number(formData.get("price_amount")) > 0
-        ? Number(formData.get("price_amount"))
-        : 29.99,
-    ),
     support_email: JSON.stringify(str(formData, "support_email", 120)),
     mailing_address: JSON.stringify(str(formData, "mailing_address", 200)),
     referral_reward: JSON.stringify(str(formData, "referral_reward", 160)),

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MEMBERSHIP_OFFER, rejoinUrl } from "@ck/core";
+import { MEMBERSHIP_PRICE_LINE, joinUrl } from "@ck/core";
 import { Paywall } from "@/components/app/Paywall";
 import { Button, Card, Cap, Flash, Pill } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
@@ -29,15 +29,7 @@ export default async function MembershipPage({
   const native = await isNativeApp();
   const { supabase, tz, user } = await getContext();
   const { membership } = await getViewer();
-  const { data: price } = await supabase
-    .from("app_settings")
-    .select("value")
-    .eq("key", "membership_price_display")
-    .maybeSingle();
-  const priceText = String(price?.value ?? "$31.49 CAD / month (includes GST)").replace(
-    /^"|"$/g,
-    "",
-  );
+  const priceText = `${MEMBERSHIP_PRICE_LINE}.`;
   const { state, endsAt, cancelling, entitlement } = membership;
   if (state !== "active" && state !== "grace")
     await track(user.id, "paywall_viewed", { source: "membership" });
@@ -51,7 +43,7 @@ export default async function MembershipPage({
       .eq("user_id", user.id)
       .maybeSingle();
     if (row?.provider === "stripe" && row.provider_subscription_id)
-      rejoin = rejoinUrl(user.id, user.email);
+      rejoin = joinUrl(user.id, user.email);
   }
 
   return (
@@ -114,8 +106,7 @@ export default async function MembershipPage({
                 Rejoin CK Membership
               </a>
               <p className="text-center text-[10.5px] text-muted">
-                ${MEMBERSHIP_OFFER.rejoinFee} rejoin fee, then ${MEMBERSHIP_OFFER.monthly}{" "}
-                a month, plus tax. Cancel any time.
+                {MEMBERSHIP_PRICE_LINE}. Cancel any time.
               </p>
             </>
           ) : null}

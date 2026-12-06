@@ -479,6 +479,23 @@ export default async function AdminClient({
                   <option value="ck_premium">Premium (coaching)</option>
                 </select>
               </label>
+              <label className={lab}>
+                Type
+                <select
+                  name="kind"
+                  defaultValue={
+                    (m as { manual_kind?: string | null } | null)?.manual_kind === "test"
+                      ? "test"
+                      : "complimentary"
+                  }
+                  className={aInput}
+                >
+                  <option value="complimentary">
+                    Complimentary (studio client or gift): counted as a member, $0
+                  </option>
+                  <option value="test">Test or internal account: not counted</option>
+                </select>
+              </label>
               <ABtn variant="primary">Apply</ABtn>
             </form>
           ) : null}

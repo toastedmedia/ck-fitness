@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { resolveMembership } from "@ck/core";
+import { MEMBERSHIP_OFFER, memberKind, resolveMembership } from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { H1, Panel, Status, Table, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
-import { listInvoices } from "@/lib/stripe";
+import { listInvoices, membershipRevenue } from "@/lib/stripe";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -16,6 +16,7 @@ type M = {
   period_end: string | null;
   cancel_at_period_end: boolean;
   provider_customer_id: string | null;
+  manual_kind?: string | null;
   profiles: { first_name: string; last_name: string; email: string } | null;
 };
 
@@ -27,18 +28,13 @@ export default async function AdminBilling({
 }) {
   const sp = await searchParams;
   const { db } = await requireStaff(OPS);
-  const [{ data: rows }, { data: price }, onboarded] = await Promise.all([
+  const [{ data: rows }, revenue, onboarded] = await Promise.all([
     db
       .from("memberships")
-      .select(
-        "user_id,provider,entitlement,status,period_end,cancel_at_period_end,provider_customer_id,profiles(first_name,last_name,email)",
-      )
+      // "*" so the page still opens before SQL 0052 (manual_kind) is in.
+      .select("*,profiles(first_name,last_name,email)")
       .order("period_end", { ascending: true }),
-    db
-      .from("app_settings")
-      .select("value")
-      .eq("key", "membership_price_amount")
-      .maybeSingle(),
+    membershipRevenue(),
     db
       .from("profiles")
       .select("*", { count: "exact", head: true })
@@ -48,25 +44,30 @@ export default async function AdminBilling({
     ...m,
     r: resolveMembership(m),
   }));
-  const paying = all.filter((m) => m.r.state === "active");
-  const stripePaying = paying.filter((m) => m.provider === "stripe");
+  const active = all.filter((m) => m.r.state === "active");
+  const kind = (m: M) => memberKind(m);
+  // Paying = Stripe (incl. the 3-day grace); complimentary = given free by staff; test = not counted.
   const grace = all.filter((m) => m.r.state === "grace");
+  const stripePaying = [...active, ...grace].filter((m) => kind(m) === "paying");
+  const comp = active.filter((m) => kind(m) === "complimentary");
+  const tests = active.filter((m) => kind(m) === "test");
+  const members = stripePaying.length + comp.length;
+  const paying = active.filter((m) => kind(m) !== "test");
   const cancelling = paying.filter((m) => m.r.cancelling);
-  const amount = typeof price?.value === "number" ? price.value : 29.99;
-  const free = Math.max((onboarded.count ?? 0) - paying.length - grace.length, 0);
+  const free = Math.max((onboarded.count ?? 0) - members - tests.length, 0);
   const invoices = await listInvoices({ limit: 15 });
   const who = (m: M) =>
     `${m.profiles?.first_name ?? ""} ${m.profiles?.last_name ?? ""}`.trim() ||
     "(no name)";
-  const manual = all.filter((m) => m.provider === "manual" && m.r.state === "active");
   const ended = all.filter((m) => m.r.state !== "active" && m.r.state !== "grace");
   const GROUPS: [string, string, string, typeof all][] = [
     ["all", "All memberships", "#141B36", all],
-    ["paying", "Active", "#2F8A4E", paying],
+    ["paying", "Paying", "#2F8A4E", stripePaying],
+    ["manual", "Complimentary", "#5B4BD6", comp],
     ["problem", "Payment problem", "#D9578A", grace],
     ["cancelling", "Cancelling", "#D9772A", cancelling],
-    ["manual", "Given by hand", "#5B4BD6", manual],
-    ["ended", "Ended", "#8a90a6", ended],
+    ["test", "Test accounts", "#8a90a6", tests],
+    ["ended", "Ended", "#b4b8c6", ended],
   ];
   const group = GROUPS.find((g) => g[0] === sp.f) ?? GROUPS[0];
   const filter = group[0];
@@ -96,20 +97,27 @@ export default async function AdminBilling({
         <StatCard
           icon={STAT_ICONS.users}
           color="#2F8A4E"
-          label="Active members"
-          value={paying.length}
+          label="Members"
+          value={members}
           note={
             <span className="text-muted">
-              {stripePaying.length} pay by card, {manual.length} given by hand
+              {stripePaying.length} paying, {comp.length} complimentary
+              {tests.length ? ` (${tests.length} test not counted)` : ""}
             </span>
           }
         />
         <StatCard
           icon={STAT_ICONS.bolt}
           color="#C79A3B"
-          label="Monthly revenue (estimate)"
-          value={`$${(stripePaying.length * amount).toFixed(0)}`}
-          note={<span className="text-muted">card members x ${amount} a month</span>}
+          label="Monthly revenue"
+          value={revenue ? `$${revenue.monthly.toLocaleString("en-CA")}` : "–"}
+          note={
+            <span className="text-muted">
+              {revenue
+                ? `before GST: ${revenue.intro} at $${MEMBERSHIP_OFFER.introMonthly}, ${revenue.regular} at $${MEMBERSHIP_OFFER.monthly}. Complimentary = $0`
+                : "Stripe not connected"}
+            </span>
+          }
         />
         <StatCard
           icon={STAT_ICONS.stop}
@@ -148,7 +156,7 @@ export default async function AdminBilling({
 
       <nav
         aria-label="Membership groups"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
       >
         {GROUPS.map(([k, l, color, list]) => {
           const on = filter === k;
@@ -220,7 +228,9 @@ export default async function AdminBilling({
                 {m.provider === "stripe"
                   ? "Card (Stripe)"
                   : m.provider === "manual"
-                    ? "Given by hand"
+                    ? kind(m) === "test"
+                      ? "Test account (not counted)"
+                      : "Complimentary ($0)"
                     : m.provider}
               </td>
               <td className={td}>

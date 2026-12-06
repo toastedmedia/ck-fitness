@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canAccess, type AccessLevel } from "@ck/core";
+import { MEMBERSHIP_PRICE_LINE, canAccess, type AccessLevel } from "@ck/core";
 import { Paywall } from "@/components/app/Paywall";
 import { Button, Card, Cap, Flash, Pill } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
@@ -55,37 +55,27 @@ export default async function ProgramPage({
   const forMembers = program.members_included !== false;
   const allowed = canAccess(viewer, level, program.id, forMembers);
 
-  const [
-    { outline, flat },
-    { data: enr },
-    { data: done },
-    { data: price },
-    { data: more },
-  ] = await Promise.all([
-    getProgramOutline(ctx, program.id),
-    supabase
-      .from("program_enrollments")
-      .select("status,current_lesson_id")
-      .eq("user_id", user.id)
-      .eq("program_id", program.id)
-      .maybeSingle(),
-    supabase
-      .from("lesson_progress")
-      .select("lesson_id")
-      .eq("user_id", user.id)
-      .not("completed_at", "is", null),
-    supabase
-      .from("app_settings")
-      .select("value")
-      .eq("key", "membership_price_display")
-      .maybeSingle(),
-    supabase
-      .from("programs")
-      .select("slug,title")
-      .neq("id", program.id)
-      .order("sort_order")
-      .limit(2),
-  ]);
+  const [{ outline, flat }, { data: enr }, { data: done }, { data: more }] =
+    await Promise.all([
+      getProgramOutline(ctx, program.id),
+      supabase
+        .from("program_enrollments")
+        .select("status,current_lesson_id")
+        .eq("user_id", user.id)
+        .eq("program_id", program.id)
+        .maybeSingle(),
+      supabase
+        .from("lesson_progress")
+        .select("lesson_id")
+        .eq("user_id", user.id)
+        .not("completed_at", "is", null),
+      supabase
+        .from("programs")
+        .select("slug,title")
+        .neq("id", program.id)
+        .order("sort_order")
+        .limit(2),
+    ]);
   const doneSet = new Set(
     ((done ?? []) as { lesson_id: string }[]).map((d) => d.lesson_id),
   );
@@ -226,13 +216,7 @@ export default async function ProgramPage({
       </Link>
     </Card>
   ) : (
-    <Paywall
-      program={program.slug}
-      price={String(price?.value ?? "$31.49 CAD / month (includes GST)").replace(
-        /^"|"$/g,
-        "",
-      )}
-    />
+    <Paywall program={program.slug} price={`${MEMBERSHIP_PRICE_LINE}.`} />
   );
   const whatsNext =
     pct >= 80 && more && more.length ? (

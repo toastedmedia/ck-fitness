@@ -2,7 +2,6 @@
 -- Sample programs so the app has something to show. Replace with CK's real content in the admin portal.
 
 insert into public.app_settings (key, value) values
-  ('membership_price_display', '"$29.99 CAD / month"'),
   ('support_email', '"support@chardikalafitness.com"'),
   ('daily_goals', '{"waterTargetMl": 2500, "stepGoal": 8000, "weights": {"workout": 40, "water": 30, "steps": 20, "checkin": 10}}')
 on conflict (key) do nothing;

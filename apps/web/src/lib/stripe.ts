@@ -2,6 +2,8 @@ import "server-only";
 import Stripe from "stripe";
 import {
   MEMBERSHIP_OFFER,
+  introSchedulePhases,
+  monthlyRevenue,
   membershipEvents,
   membershipFromSubscription,
   outdatedSubscription,
@@ -12,7 +14,6 @@ import {
 } from "@ck/core";
 import { sendMemberEmail } from "@/lib/email/send";
 import { notifyUser, queueCrm, track } from "@/lib/events";
-import { checkRejoinFee } from "@/lib/rejoin";
 import { sendDeclinedText } from "@/lib/sms";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
@@ -72,6 +73,56 @@ async function matchByEmail(
   return userId;
 }
 
+const introPrice = () =>
+  process.env.STRIPE_INTRO_PRICE_ID ?? MEMBERSHIP_OFFER.introPriceId;
+const monthlyPrice = () =>
+  process.env.STRIPE_MONTHLY_PRICE_ID ?? MEMBERSHIP_OFFER.monthlyPriceId;
+
+/**
+ * A payment link can only start a subscription on one price. A subscription that started on the
+ * $49 intro price gets a schedule: $49 for the first 6 billing months from its start, then $30 a
+ * month for good (the schedule then lets go of the subscription). Safe to call again: a
+ * subscription that already has a schedule, or is not on the intro price, is left alone. Never throws.
+ */
+export async function ensureIntroSchedule(stripe: Stripe, sub: Stripe.Subscription) {
+  try {
+    if (sub.schedule || !["active", "trialing", "past_due"].includes(sub.status)) return;
+    const plan = introSchedulePhases({
+      priceIds: sub.items.data.map((i) => i.price.id),
+      startDate: sub.start_date,
+      introPriceId: introPrice(),
+      monthlyPriceId: monthlyPrice(),
+    });
+    if (!plan) return;
+    const schedule = await stripe.subscriptionSchedules.create({
+      from_subscription: sub.id,
+    });
+    const current = schedule.phases[0];
+    const tax = { automatic_tax: { enabled: sub.automatic_tax?.enabled ?? true } };
+    await stripe.subscriptionSchedules.update(schedule.id, {
+      end_behavior: "release",
+      proration_behavior: "none",
+      metadata: { ck: "intro_6_months" },
+      phases: [
+        {
+          items: [{ price: plan.intro.price, quantity: 1 }],
+          start_date: current?.start_date ?? plan.intro.start_date,
+          duration: { interval: "month", interval_count: plan.intro.months },
+          proration_behavior: "none",
+          ...tax,
+        },
+        {
+          items: [{ price: plan.after.price, quantity: 1 }],
+          proration_behavior: "none",
+          ...tax,
+        },
+      ],
+    });
+  } catch (e) {
+    console.error("intro schedule failed", sub.id, (e as Error).message);
+  }
+}
+
 /**
  * Brings our memberships table in line with Stripe's current truth for one subscription.
  * Called for every relevant webhook; it re-reads the subscription, so out-of-order or repeated
@@ -88,6 +139,8 @@ export async function syncSubscription(
   const sub = await stripe.subscriptions.retrieve(subscriptionId);
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   if (!isMembership(sub)) return false;
+  // $49 for the first 6 months, then $30: set once, even before the payer has an app account.
+  await ensureIntroSchedule(stripe, sub);
 
   let userId = sub.metadata?.user_id || fallbackUserId;
   if (userId && !sub.metadata?.user_id)
@@ -136,17 +189,9 @@ export async function syncSubscription(
   // Access given by hand stays as it is, unless the member starts paying (see staffManaged).
   if (staffManaged(previous, row.status)) return false;
   if (outdatedSubscription(previous, row)) return false;
-  const returning = Boolean(
-    previous?.provider_subscription_id &&
-    previous.provider_subscription_id !== row.provider_subscription_id,
-  );
 
   const { error } = await db.from("memberships").upsert(row, { onConflict: "user_id" });
   if (error) throw new Error(`memberships upsert failed: ${error.message}`);
-
-  // A former member paying again: check once that the rejoin fee was paid.
-  if (returning && (row.status === "active" || row.status === "trialing"))
-    await checkRejoinFee(stripe, db, subscriptionId, userId);
 
   for (const event of membershipEvents(
     previous as Pick<MembershipRow, "status" | "cancel_at_period_end"> | null,
@@ -202,6 +247,7 @@ export async function reconcileMemberships(now: Date = new Date()) {
     })) {
       if (!["active", "trialing", "past_due", "unpaid"].includes(sub.status)) continue;
       try {
+        await ensureIntroSchedule(stripe, sub);
         const late = unpaidTooLong(
           { status: sub.status, period_start: sub.items.data[0]?.current_period_start },
           now,
@@ -259,6 +305,49 @@ export async function listInvoices(
     return res.data.map(toRow);
   } catch (e) {
     console.error("stripe invoices failed", (e as Error).message);
+    return null;
+  }
+}
+
+/**
+ * What CK Membership brings in a month right now, before GST: each active (or in-grace)
+ * subscription at the price it is charged this month ($49 in the first 6 months, $30 after).
+ * Null when Stripe is not connected. Read-only.
+ */
+export async function membershipRevenue(): Promise<{
+  monthly: number;
+  subscriptions: number;
+  intro: number;
+  regular: number;
+} | null> {
+  if (!process.env.STRIPE_SECRET_KEY) return null;
+  try {
+    const stripe = stripeClient();
+    const cents: number[] = [];
+    let intro = 0;
+    let regular = 0;
+    for await (const price of stripe.prices.list({ product: productId(), limit: 100 })) {
+      for await (const sub of stripe.subscriptions.list({
+        price: price.id,
+        status: "all",
+        limit: 100,
+      })) {
+        if (!["active", "trialing", "past_due"].includes(sub.status)) continue;
+        const item = sub.items.data.find((i) => i.price.id === price.id);
+        const amount = (item?.price.unit_amount ?? 0) * (item?.quantity ?? 1);
+        cents.push(amount);
+        if (price.id === introPrice()) intro++;
+        else regular++;
+      }
+    }
+    return {
+      monthly: monthlyRevenue(cents),
+      subscriptions: cents.length,
+      intro,
+      regular,
+    };
+  } catch (e) {
+    console.error("membership revenue failed", (e as Error).message);
     return null;
   }
 }

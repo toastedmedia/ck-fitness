@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canAccess, type AccessLevel } from "@ck/core";
+import { MEMBERSHIP_PRICE_LINE, canAccess, type AccessLevel } from "@ck/core";
 import { Flash, H1, Panel, Status } from "@/components/admin/ui";
 import { CONTENT, requireStaff } from "@/lib/admin";
 import { Paywall } from "@/components/app/Paywall";
@@ -182,7 +182,7 @@ export default async function Preview({
         {!allowed ? (
           <Panel title="What this member sees instead">
             <div className="max-w-sm">
-              <Paywall price="$31.49 CAD / month (includes GST)" showCta={false} />
+              <Paywall price={`${MEMBERSHIP_PRICE_LINE}.`} showCta={false} />
             </div>
           </Panel>
         ) : null}

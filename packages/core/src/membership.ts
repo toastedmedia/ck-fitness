@@ -119,7 +119,7 @@ export function membershipFromSubscription(
 
 /**
  * A renewal that is still unpaid after the grace days. The subscription is then cancelled, so the
- * member is on the free plan and has to rejoin (with the rejoin fee).
+ * member is on the free plan and has to rejoin through the payment link (same price as new members).
  */
 export function unpaidTooLong(
   sub: Pick<SubscriptionLike, "status" | "period_start">,

@@ -28,7 +28,7 @@ run by **Kv** and **Chanveer**. Coach Chanveer leads the coaching and is the fac
 3. **Free consultation**, booked online (Mon-Fri 6-8 PM Vancouver), with confirmation, reminder, move and cancel emails.
 4. **Free app account** (App Store on iPhone; the web app on Android and computers): free trainings, daily routine, progress.
 5. **CK Membership:** studio clients get the member trainings switched on by staff; others buy through Stripe payment links
-   sent by email or WhatsApp ($200 joining fee + $30 a month, plus tax; $100 to rejoin). Single programmes such as the Winter
+   sent by email or WhatsApp ($200 joining fee, then $49 a month for the first 6 months, then $30 a month, plus GST; rejoining costs the same). Single programmes such as the Winter
    Challenge are sold separately and opened only for the buyer.
 6. **Kept on track:** daily routine, reminders, Ask Coach, weekly check-ins, calls and messages from the team.
 

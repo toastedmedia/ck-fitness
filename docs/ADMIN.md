@@ -63,7 +63,7 @@ arrives as "A message from your CK coach". Marketing is never sent as a notifica
 Send the link by email or WhatsApp (both links and the whole flow are in `docs/PAYMENTS.md`). Receipts, access, the
 declined-card email and the 3-day cut-off are automatic. Tell the buyer to **use the same
 email as in the app**: access switches on by itself within a few minutes, and switches off if a monthly payment is still
-unpaid after 3 days. Former members get the rejoin link. Never put a payment link inside the iPhone app (including support
+unpaid after 3 days. Former members use the same link (same price; the old $100 rejoin link is switched off). Price: $200 joining fee, then $49 a month for the first 6 months, then $30 a month, plus GST. Never put a payment link inside the iPhone app (including support
 replies, announcements or banners shown in the app).
 
 ## Giving someone a training or CK Membership

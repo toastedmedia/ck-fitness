@@ -1,5 +1,6 @@
 /** Branded account and accountability emails. Pure functions, so every email is testable and previewable. */
 import { APP_STORE_URL, WHATSAPP_BUTTON, WHATSAPP_TEXT } from "./contact";
+import { MEMBERSHIP_PRICE_LINE } from "./offer";
 
 export type EmailKey =
   | "welcome"
@@ -206,7 +207,7 @@ const SPECS: Record<EmailKey, Spec> = {
     paragraphs: [
       "Your monthly CK Membership payment did not go through because your card was declined or not approved.",
       "Your access stays on for 3 days. To keep it, open Membership on our website, choose Update payment method, add a working card and pay the open invoice.",
-      "If it is not paid within 3 days, your membership is cancelled and your account moves to the free plan. Rejoining has a $100 rejoin fee, then $30 a month, plus tax.",
+      "If it is not paid within 3 days, your membership is cancelled and your account moves to the free plan. To rejoin later you start again at the joining price.",
       "Questions? Message us on WhatsApp.",
     ],
     cta: { label: "Update my card", path: "/membership" },
@@ -217,7 +218,7 @@ const SPECS: Record<EmailKey, Spec> = {
     heading: () => "Your membership has ended",
     paragraphs: [
       "Your account, your progress and the free trainings are still here. You can rejoin any time and pick up where you left off.",
-      "To rejoin, open Membership on our website. There is a $100 rejoin fee, then $30 a month, plus tax.",
+      `To rejoin, open Membership on our website: ${MEMBERSHIP_PRICE_LINE}.`,
     ],
     cta: { label: "Rejoin", path: "/membership" },
   },

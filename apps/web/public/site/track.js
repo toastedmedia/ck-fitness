@@ -98,8 +98,8 @@
       meta("Lead", { content_name: "App Store link" });
       gtag("event", "generate_lead", { method: "app_store_link" });
     } else if (/buy\.stripe\.com\/28E3cve5Q2J76WXd2aawo0y/i.test(href)) {
-      meta("InitiateCheckout", { value: 200, currency: "CAD", content_name: "CK Membership" });
-      gtag("event", "begin_checkout", { value: 200, currency: "CAD", items: [{ item_name: "CK Membership" }] });
+      meta("InitiateCheckout", { value: 249, currency: "CAD", content_name: "CK Membership" });
+      gtag("event", "begin_checkout", { value: 249, currency: "CAD", items: [{ item_name: "CK Membership" }] });
     } else if (/app\.chardikalafitness\.com\/signup/i.test(href)) {
       meta("Lead", { content_name: "App sign-up link" });
       gtag("event", "generate_lead", { method: "app_signup_link" });

@@ -2638,3 +2638,15 @@ drop policy if exists "email templates: owners all" on public.email_templates;
 create policy "email templates: owners all" on public.email_templates for all
   using (public.has_staff_role(array['owner','admin']))
   with check (public.has_staff_role(array['owner','admin']));
+
+-- ===== 20261206000052_member_kind.sql =====
+-- Hand-given memberships say why they are free, so Admin can split members into paying (Stripe),
+-- complimentary (studio clients, gifts: counted as members, never as revenue) and test or internal
+-- accounts (not counted at all). Stripe rows leave it empty. Safe to run more than once.
+alter table public.memberships
+  add column if not exists manual_kind text
+  check (manual_kind in ('complimentary', 'test'));
+
+update public.memberships
+  set manual_kind = 'complimentary'
+  where provider = 'manual' and manual_kind is null;

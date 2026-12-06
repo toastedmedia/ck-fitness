@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   computeKpis,
+  memberKind,
   resolveMembership,
   videoMinutesPerMember,
   addDays,
@@ -52,7 +53,8 @@ export default async function AdminKpis({
         .gte("created_at", since30),
       db
         .from("memberships")
-        .select("user_id,entitlement,status,period_end,cancel_at_period_end"),
+        // "*" so this still works before SQL 0052 (manual_kind) is in.
+        .select("*"),
       count(
         db
           .from("profiles")
@@ -68,19 +70,22 @@ export default async function AdminKpis({
       db.from("risk_states").select("user_id").in("state", ["at_risk_7d", "at_risk_14d"]),
     ]);
 
-  const paidIds = new Set(
-    (
-      (memberRows ?? []) as {
-        user_id: string;
-        entitlement: string;
-        status: string;
-        period_end: string | null;
-        cancel_at_period_end: boolean;
-      }[]
-    )
-      .filter((m) => resolveMembership(m).entitlement !== "free")
-      .map((m) => m.user_id),
+  // Members = paying + complimentary. Test and internal accounts are not counted.
+  const liveMembers = (
+    (memberRows ?? []) as {
+      user_id: string;
+      provider: string;
+      manual_kind?: string | null;
+      entitlement: string;
+      status: string;
+      period_end: string | null;
+      cancel_at_period_end: boolean;
+    }[]
+  ).filter(
+    (m) => resolveMembership(m).entitlement !== "free" && memberKind(m) !== "test",
   );
+  const paidIds = new Set(liveMembers.map((m) => m.user_id));
+  const payingCount = liveMembers.filter((m) => memberKind(m) === "paying").length;
   const onboardedNew = (
     (newProfiles ?? []) as { user_id: string; onboarding_complete: boolean }[]
   )
@@ -258,11 +263,12 @@ export default async function AdminKpis({
         <StatCard
           icon={STAT_ICONS.inbox}
           color="#C79A3B"
-          label="Members (paid or given)"
+          label="Members"
           value={paidIds.size}
           note={
             <span className={atRiskPaid ? "text-danger" : "text-muted"}>
-              {atRiskPaid} at risk (quiet 7+ days)
+              {payingCount} paying, {paidIds.size - payingCount} complimentary ·{" "}
+              {atRiskPaid} at risk
             </span>
           }
         />

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MEMBERSHIP_PRICE_LINE } from "@ck/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Paywall } from "@/components/app/Paywall";
@@ -50,21 +51,10 @@ export default async function LessonPage({
 
   if (!lesson) {
     await track(user.id, "paywall_viewed", { source: "lesson" });
-    const { data: price } = await supabase
-      .from("app_settings")
-      .select("value")
-      .eq("key", "membership_price_display")
-      .maybeSingle();
     return (
       <>
         <h1 className="font-display text-[19px] text-brand">{flat[idx].title}</h1>
-        <Paywall
-          program={slug}
-          price={String(price?.value ?? "$31.49 CAD / month (includes GST)").replace(
-            /^"|"$/g,
-            "",
-          )}
-        />
+        <Paywall program={slug} price={`${MEMBERSHIP_PRICE_LINE}.`} />
       </>
     );
   }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import {
+  MEMBERSHIP_OFFER,
+  MEMBERSHIP_PRICE_LINE,
   SCAN_LIMIT_MAX,
   SCAN_LIMIT_PER_DAY,
   mergeGoals,
@@ -53,9 +55,13 @@ export default async function AdminSettings({
         <StatCard
           icon={STAT_ICONS.bolt}
           color="#C79A3B"
-          label="Price shown"
-          value={`$${text("membership_price_amount", "29.99")}`}
-          note={<span className="text-muted">before GST, for estimates</span>}
+          label="Membership price"
+          value={`$${MEMBERSHIP_OFFER.introMonthly} then $${MEMBERSHIP_OFFER.monthly}`}
+          note={
+            <span className="text-muted">
+              {`$${MEMBERSHIP_OFFER.joiningFee} joining, ${MEMBERSHIP_OFFER.introMonths} months at $${MEMBERSHIP_OFFER.introMonthly}, + GST`}
+            </span>
+          }
         />
         <StatCard
           icon={STAT_ICONS.mail}
@@ -101,31 +107,13 @@ export default async function AdminSettings({
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Panel title="Membership and support">
             <p className={hint}>
-              What members read about the price and how to reach you. The amount actually
-              charged is set in Stripe.
+              How members reach you, and the membership price for reference.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className={lab}>
-                Price shown in the app
-                <input
-                  name="price"
-                  defaultValue={text(
-                    "membership_price_display",
-                    "$31.49 CAD / month (includes GST)",
-                  )}
-                  className={aInput}
-                />
-              </label>
-              <label className={lab}>
-                Monthly price before GST, as a number (for revenue estimates)
-                <input
-                  name="price_amount"
-                  type="number"
-                  step="0.01"
-                  defaultValue={text("membership_price_amount", "29.99")}
-                  className={aInput}
-                />
-              </label>
+              <p className="text-xs text-muted sm:col-span-2">
+                Price: {MEMBERSHIP_PRICE_LINE}. It is set in Stripe and in the code (one
+                payment link for everyone). The iPhone app never shows a price.
+              </p>
               <label className={lab}>
                 Support email
                 <input name="support_email" defaultValue={support} className={aInput} />

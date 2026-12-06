@@ -32,10 +32,23 @@ Admin -> Text messages is switched on (Twilio keys not added yet, so today only 
 
 ## Selling with payment links
 
-| Who           | Link                                           | Charged (before tax)                                    |
-| ------------- | ---------------------------------------------- | ------------------------------------------------------- |
-| New member    | https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y | $200 joining fee + $30 a month; promotion codes allowed |
-| Former member | https://buy.stripe.com/fZufZh3rc3Nb1CD0foawo0z | $100 rejoin fee + $30 a month                           |
+**Price since 2026-12-06 (owner decision):** $200 joining fee + $49 in month 1, $49 a month in months 2 to 6, then $30 a
+month for good. All before GST; Stripe adds GST (HST in provinces that charge it) at checkout. Returning members pay the same.
+
+| Who                    | Link                                           | Charged (before GST)                                                        |
+| ---------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
+| Everyone (new or back) | https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y | $200 + $49 today, $49 a month to month 6, then $30; promotion codes allowed |
+| Old rejoin link ($100) | https://buy.stripe.com/fZufZh3rc3Nb1CD0foawo0z | **Switched off 2026-12-06**; its page points to the link above              |
+
+**Joining-fee codes** (the joining fee only, once, no expiry or limit): **CKHALF7K4** = 50% off ($100 instead of $200),
+**CKFREE9R2** = joining fee free. Older account-wide coupons ($20 off 3 months, $25 off 2 months, $50 off once) also still
+work on the link; switch their codes off in Stripe if they should not.
+
+**How $49 becomes $30 (automatic):** a payment link can only start a subscription on one price, so it starts on the $49 price.
+The first time the app sees the subscription (webhook, or the 5-minute job as a safety net) `ensureIntroSchedule` in
+`lib/stripe.ts` gives it a Stripe **subscription schedule**: phase 1 = $49 for 6 months from the start, phase 2 = $30 with no
+end, then the schedule releases the subscription. GST stays on (automatic tax in both phases), no proration. A subscription
+that already has a schedule, or is not on the $49 price, is left alone. Visible in Stripe -> the subscription -> Schedule.
 
 - **Access:** the webhook (and `/api/cron/memberships`, every 5 minutes) matches the payment to the app account with the
   **same email**, or, if the email matches nobody (typed wrong), the **same phone number** (both payment links require a
@@ -45,11 +58,11 @@ Admin -> Text messages is switched on (Twilio keys not added yet, so today only 
 - **Failed renewal:** 3 days of access. Then the job **cancels the subscription in Stripe**, the account is on the free plan,
   and rejoining uses the rejoin link. Stripe's own retry settings are account-wide (studio payments too) and were not changed.
 - **Cancelled by the member:** access to the end of the paid period; coming back also uses the rejoin link.
-- **Former members** see _Rejoin CK Membership_ on the website's Membership page (their account is filled in). A link cannot
-  stop someone using the new-member link again, so if a returning member did not pay the rejoin fee, the support email gets
-  "Check a rejoin payment".
+- **Former members** see _Rejoin CK Membership_ on the website's Membership page (the same link, their account filled in).
+  There is no rejoin fee any more, so the old "Check a rejoin payment" email is gone.
 - **Given by hand** (Admin -> Assign manually) stays until that person pays through a link; then the payment controls it.
-- Code: `packages/core/src/offer.ts` (prices, links), `apps/web/src/lib/stripe.ts`, `lib/rejoin.ts`.
+- Code: `packages/core/src/offer.ts` (prices, price ids, link, `MEMBERSHIP_PRICE_LINE`, `memberKind`), `apps/web/src/lib/stripe.ts`
+  (`ensureIntroSchedule`, `membershipRevenue`).
 - If someone paid with a different email: in Stripe open the subscription and add metadata `user_id` (their id from the
   Admin user page address), or change the customer's email to the app email.
 
@@ -73,8 +86,10 @@ Apple's server notifications or RevenueCat, without changing any access check. T
 
 ## Prices in Stripe (set up 2026-11-30)
 
-Account CHARDIKALA FITNESS AND PERFORMANCE INC. Product "CK Membership" ($30.00 CAD monthly; the old $31.49 price is unused),
-"CK Membership joining fee" ($200.00), "CK Membership rejoin fee" ($100.00), all before tax. Coupons "Half off joining fee"
+Account CHARDIKALA FITNESS AND PERFORMANCE INC. Product "CK Membership" (`prod_VR0kCE7DSr1suw`) with **$49.00 CAD monthly**
+(`price_1UjkSEElrvZ8ClXgEzlLTrqI`, first 6 months, added 2026-12-06) and **$30.00 CAD monthly** (`price_1UhZqiElrvZ8ClXgPfwcqBHW`,
+from month 7); the old $31.49 default price is unused (only the switched-off in-app checkout would read `STRIPE_PRICE_ID`).
+"CK Membership joining fee" ($200.00) and "CK Membership rejoin fee" ($100.00, no longer sold), all tax exclusive. Coupons "Half off joining fee"
 and "Free joining fee": joining fee only, once, no expiry or use limit (codes are in Stripe, not in the repo). Tax: Canada
 GST/HST registration in Stripe Tax, automatic tax on both links; product category "General - Electronically Supplied
 Services" (**accountant to confirm**). Older unrestricted codes in the account also work on the new-member link until they
@@ -82,7 +97,7 @@ are switched off.
 
 ## Stripe setup checklist
 
-- Create a product "CK Membership" with a recurring price of **31.49 CAD / month including 5% GST** (the live price); copy the price id to `STRIPE_PRICE_ID`.
+- Product "CK Membership" needs two monthly CAD prices, tax exclusive: $49 (first 6 months) and $30 (after). Their ids live in `packages/core/src/offer.ts` (override with `STRIPE_INTRO_PRICE_ID` / `STRIPE_MONTHLY_PRICE_ID`). Add the event `subscription_schedule.*` only if you want schedule changes logged; the app does not need it.
 - Developers -> Webhooks -> add endpoint `https://<your-domain>/api/stripe/webhook` with events:
   `checkout.session.completed`, `customer.subscription.created|updated|deleted|paused|resumed`, `invoice.paid`, `invoice.payment_failed`.
   Copy the signing secret to `STRIPE_WEBHOOK_SECRET`.
@@ -96,6 +111,19 @@ are switched off.
 2. The app keeps the member's access for a **3 day grace** counted from the day she was last paid up to (for example paid to 5 Nov: access to 8 Nov). She sees a "problem with your payment" notice and the Membership page offers "Update payment method".
 3. If any retry succeeds, Stripe sends `invoice.paid`, the membership turns active again and access is never interrupted.
 4. If not, access ends after the grace window. If Stripe cancels the subscription, access ends then too (never at the end of an unpaid period). She can rejoin from Membership at any time and her progress is kept.
+
+## Paying, complimentary and test members (2026-12-06)
+
+Admin -> Money -> Payments and Admin -> KPIs split members three ways (`memberKind` in core, column
+`memberships.manual_kind`, SQL 0052 applied 2026-12-06):
+
+- **Paying:** a Stripe subscription (including the 3-day grace). Counts in revenue.
+- **Complimentary:** given by hand (studio client, gift). Counts as a member, $0 revenue. Every hand-given membership was set
+  to this on 2026-12-06 (32 people).
+- **Test or internal:** given by hand to your own or test accounts. Left out of every member count.
+
+Set it on the person's page: Overview -> Assign manually -> Type. **Monthly revenue** is read live from Stripe: every active
+or in-grace CK Membership subscription at the price it is charged this month ($49 or $30), before GST.
 
 ## Manually assigned premium clients
 
