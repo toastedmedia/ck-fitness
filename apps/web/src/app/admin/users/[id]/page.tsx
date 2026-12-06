@@ -484,17 +484,30 @@ export default async function AdminClient({
                 <select
                   name="kind"
                   defaultValue={
-                    (m as { manual_kind?: string | null } | null)?.manual_kind === "test"
-                      ? "test"
+                    (m as { manual_kind?: string | null } | null)?.manual_kind === "paid"
+                      ? "paid"
                       : "complimentary"
                   }
                   className={aInput}
                 >
                   <option value="complimentary">
-                    Complimentary (studio client or gift): counted as a member, $0
+                    Complimentary (studio client or gift): $0
                   </option>
-                  <option value="test">Test or internal account: not counted</option>
+                  <option value="paid">Paid member (cash or e-transfer)</option>
                 </select>
+              </label>
+              <label className={lab}>
+                If paid: $ a month, before GST
+                <input
+                  name="monthly"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={
+                    (m as { manual_monthly?: number | null } | null)?.manual_monthly ?? 49
+                  }
+                  className={aInput}
+                />
               </label>
               <ABtn variant="primary">Apply</ABtn>
             </form>

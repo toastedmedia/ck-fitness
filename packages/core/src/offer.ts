@@ -72,14 +72,19 @@ export function monthlyRevenue(amountsInCents: number[]): number {
   return Math.round(amountsInCents.reduce((s, c) => s + c, 0)) / 100;
 }
 
-/** Why someone counts as a member: they pay, staff gave it free (studio client, gift), or a test account. */
+/** Why someone counts as a member: they pay (card, or cash given by hand), staff gave it free (studio client, gift), or a test account. */
 export type MemberKind = "paying" | "complimentary" | "test";
 
-/** Stripe (or Apple) = paying. Given by hand = complimentary unless marked as a test or internal account. */
+/** Stripe (or Apple), or given by hand and marked paid (cash, e-transfer) = paying. Other hand-given = complimentary, unless a test account. */
 export function memberKind(m: {
   provider: string;
   manual_kind?: string | null;
 }): MemberKind {
-  if (m.provider === "manual") return m.manual_kind === "test" ? "test" : "complimentary";
+  if (m.provider === "manual")
+    return m.manual_kind === "test"
+      ? "test"
+      : m.manual_kind === "paid"
+        ? "paying"
+        : "complimentary";
   return "paying";
 }

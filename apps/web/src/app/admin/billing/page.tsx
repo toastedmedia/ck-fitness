@@ -17,6 +17,7 @@ type M = {
   cancel_at_period_end: boolean;
   provider_customer_id: string | null;
   manual_kind?: string | null;
+  manual_monthly?: number | null;
   profiles: { first_name: string; last_name: string; email: string } | null;
 };
 
@@ -52,6 +53,10 @@ export default async function AdminBilling({
   const comp = active.filter((m) => kind(m) === "complimentary");
   const tests = active.filter((m) => kind(m) === "test");
   const members = stripePaying.length + comp.length;
+  // Paid in cash or e-transfer: given by hand, counted as paying, with the amount staff entered.
+  const cash = stripePaying.filter((m) => m.provider === "manual");
+  const cashMonthly = cash.reduce((t, m) => t + Number(m.manual_monthly ?? 0), 0);
+  const monthlyTotal = (revenue?.monthly ?? 0) + cashMonthly;
   const paying = active.filter((m) => kind(m) !== "test");
   const cancelling = paying.filter((m) => m.r.cancelling);
   const free = Math.max((onboarded.count ?? 0) - members - tests.length, 0);
@@ -110,11 +115,13 @@ export default async function AdminBilling({
           icon={STAT_ICONS.bolt}
           color="#C79A3B"
           label="Monthly revenue"
-          value={revenue ? `$${revenue.monthly.toLocaleString("en-CA")}` : "–"}
+          value={
+            revenue || cash.length ? `$${monthlyTotal.toLocaleString("en-CA")}` : "–"
+          }
           note={
             <span className="text-muted">
               {revenue
-                ? `before GST: ${revenue.intro} at $${MEMBERSHIP_OFFER.introMonthly}, ${revenue.regular} at $${MEMBERSHIP_OFFER.monthly}. Complimentary = $0`
+                ? `before GST: ${revenue.intro} at $${MEMBERSHIP_OFFER.introMonthly}, ${revenue.regular} at $${MEMBERSHIP_OFFER.monthly} by card${cash.length ? `, ${cash.length} in cash ($${cashMonthly})` : ""}. Complimentary = $0`
                 : "Stripe not connected"}
             </span>
           }
@@ -230,7 +237,9 @@ export default async function AdminBilling({
                   : m.provider === "manual"
                     ? kind(m) === "test"
                       ? "Test account (not counted)"
-                      : "Complimentary ($0)"
+                      : kind(m) === "paying"
+                        ? `Cash or e-transfer ($${Number(m.manual_monthly ?? 0)}/month)`
+                        : "Complimentary ($0)"
                     : m.provider}
               </td>
               <td className={td}>

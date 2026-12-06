@@ -153,7 +153,7 @@ in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) 
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Someone wants to buy       | Send the membership payment link by email or WhatsApp (`PAYMENTS.md`)                                              |
 | New studio client          | Users -> name -> Assign manually: **Member**, Type **Complimentary** (counted as a member, $0 revenue)             |
-| Your own or a test account | Assign manually: **Member**, Type **Test or internal account** (left out of every member count)                    |
+| Pays in cash or e-transfer | Assign manually: **Member**, Type **Paid member (cash or e-transfer)** + monthly amount (counted as paying)        |
 | Client stops               | Assign manually: **None**                                                                                          |
 | Bought one training        | Users -> name -> Trainings -> Give access -> **This training only**                                                |
 | Many people at once        | Users -> tick them -> pick a training -> Give access                                                               |

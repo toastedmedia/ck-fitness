@@ -726,7 +726,13 @@ export async function unpublishProgram(id: string): Promise<void> {
 export async function setMembership(userId: string, formData: FormData): Promise<void> {
   const { supabase, user, db } = await requireStaff(OPS);
   const choice = str(formData, "entitlement");
-  const kind = str(formData, "kind") === "test" ? "test" : "complimentary";
+  // Paid in cash or e-transfer (counted as paying, with its monthly amount) or complimentary ($0).
+  const kind = str(formData, "kind") === "paid" ? "paid" : "complimentary";
+  const amount = Number(formData.get("monthly"));
+  const monthly =
+    kind === "paid" && Number.isFinite(amount) && amount >= 0 && amount < 10000
+      ? Math.round(amount * 100) / 100
+      : null;
   const { data: existing } = await db
     .from("memberships")
     .select("provider")
@@ -748,13 +754,16 @@ export async function setMembership(userId: string, formData: FormData): Promise
       cancel_at_period_end: false,
       started_at: new Date().toISOString(),
     };
-    // Complimentary (studio client, gift) or a test account; before SQL 0052 the kind is skipped.
+    // Before SQL 0052/0053 the kind and amount are skipped.
     const { error } = await db
       .from("memberships")
-      .upsert({ ...row, manual_kind: kind }, { onConflict: "user_id" });
+      .upsert(
+        { ...row, manual_kind: kind, manual_monthly: monthly },
+        { onConflict: "user_id" },
+      );
     if (error) await db.from("memberships").upsert(row, { onConflict: "user_id" });
   }
-  await audit(supabase, user.id, "membership.manual", userId, { choice, kind });
+  await audit(supabase, user.id, "membership.manual", userId, { choice, kind, monthly });
   redirect(`/admin/users/${userId}?saved=1`);
 }
 

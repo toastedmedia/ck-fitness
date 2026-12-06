@@ -120,6 +120,7 @@ Admin -> Money -> Payments and Admin -> KPIs split members three ways (`memberKi
 - **Paying:** a Stripe subscription (including the 3-day grace). Counts in revenue.
 - **Complimentary:** given by hand (studio client, gift). Counts as a member, $0 revenue. Every hand-given membership was set
   to this on 2026-12-06 (32 people).
+- **Paid in cash or e-transfer:** given by hand with Type "Paid member" and a monthly amount (SQL 0053 `manual_monthly`). Counts as paying and in revenue; never ends on its own.
 - **Test or internal:** given by hand to your own or test accounts. Left out of every member count.
 
 Set it on the person's page: Overview -> Assign manually -> Type. **Monthly revenue** is read live from Stripe: every active

@@ -51,5 +51,6 @@ describe("membership offer", () => {
       "complimentary",
     );
     expect(memberKind({ provider: "manual", manual_kind: "test" })).toBe("test");
+    expect(memberKind({ provider: "manual", manual_kind: "paid" })).toBe("paying");
   });
 });
