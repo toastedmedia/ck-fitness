@@ -351,3 +351,62 @@ export async function membershipRevenue(): Promise<{
     return null;
   }
 }
+
+export interface LiveSubscription {
+  id: string;
+  customerId: string;
+  name: string;
+  email: string;
+  status: string;
+  cancelAtPeriodEnd: boolean;
+  periodEnd: number | null;
+}
+
+/** Every CK Membership subscription that can still charge (for Admin -> Payments: Cancel). */
+export async function listLiveSubscriptions(): Promise<LiveSubscription[] | null> {
+  if (!process.env.STRIPE_SECRET_KEY) return null;
+  const stripe = stripeClient();
+  const out: LiveSubscription[] = [];
+  for await (const price of stripe.prices.list({ product: productId(), limit: 100 })) {
+    for await (const sub of stripe.subscriptions.list({
+      price: price.id,
+      status: "all",
+      limit: 100,
+      expand: ["data.customer"],
+    })) {
+      if (!["active", "trialing", "past_due", "unpaid"].includes(sub.status)) continue;
+      if (out.some((o) => o.id === sub.id)) continue;
+      const c = sub.customer as Stripe.Customer | Stripe.DeletedCustomer | string;
+      const cust =
+        typeof c === "object" && !("deleted" in c && c.deleted)
+          ? (c as Stripe.Customer)
+          : null;
+      out.push({
+        id: sub.id,
+        customerId: typeof c === "string" ? c : c.id,
+        name: cust?.name ?? "",
+        email: cust?.email ?? "",
+        status: sub.status,
+        cancelAtPeriodEnd: sub.cancel_at_period_end,
+        periodEnd: sub.items.data[0]?.current_period_end ?? null,
+      });
+    }
+  }
+  return out.sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+}
+
+/**
+ * Cancels one CK Membership subscription: "end" stops it at the end of the paid month (she keeps
+ * access until then), "now" stops it at once. No refund is made here (refunds are done in Stripe).
+ */
+export async function cancelMembershipSubscription(
+  subscriptionId: string,
+  mode: "end" | "now",
+): Promise<void> {
+  const stripe = stripeClient();
+  const sub = await stripe.subscriptions.retrieve(subscriptionId);
+  if (!isMembership(sub)) throw new Error("Not a CK Membership subscription");
+  if (mode === "now") await stripe.subscriptions.cancel(sub.id);
+  else await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true });
+  await syncSubscription(sub.id).catch(() => false);
+}

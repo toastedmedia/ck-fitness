@@ -53,6 +53,7 @@ import { resendConfirmationEmail } from "@/lib/email/confirm";
 import { sendMemberEmail, sendRaw, emailConfigured } from "@/lib/email/send";
 import { notifyUser } from "@/lib/events";
 import { createMember, grantAccess, removeGrant } from "@/lib/members";
+import { cancelMembershipSubscription } from "@/lib/stripe";
 import { deleteAccount } from "@/lib/account-delete";
 import { broadcastPush } from "@/lib/push-broadcast";
 import { PUSH_SETTINGS_KEY, loadPushSettings } from "@/lib/push-settings";
@@ -2744,4 +2745,22 @@ export async function testPushAutomation(key: string): Promise<void> {
     { inApp: false },
   );
   redirect(`/admin/push-automations?test=${key}&phones=${r.phones}`);
+}
+
+/** Admin -> Payments: cancel a member's Stripe subscription (end of the paid month, or now). */
+export async function cancelSubscriptionAction(formData: FormData): Promise<void> {
+  const { supabase, user } = await requireStaff(OPS);
+  const id = str(formData, "sub", 60);
+  const mode = str(formData, "mode", 5) === "now" ? "now" : "end";
+  const who = str(formData, "who", 120);
+  if (!/^sub_[A-Za-z0-9]+$/.test(id)) redirect("/admin/billing?cancel=bad");
+  try {
+    await cancelMembershipSubscription(id, mode);
+  } catch (e) {
+    console.error("cancel subscription failed", id, (e as Error).message);
+    redirect("/admin/billing?cancel=failed");
+  }
+  await audit(supabase, user.id, `stripe.cancel_${mode}`, id, { who });
+  revalidatePath("/admin/billing");
+  redirect(`/admin/billing?cancel=${mode}&who=${encodeURIComponent(who)}`);
 }

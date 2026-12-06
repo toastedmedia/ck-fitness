@@ -4,7 +4,9 @@ import { MEMBERSHIP_OFFER, memberKind, resolveMembership } from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { H1, Panel, Status, Table, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
-import { listInvoices, membershipRevenue } from "@/lib/stripe";
+import { listInvoices, listLiveSubscriptions, membershipRevenue } from "@/lib/stripe";
+import { cancelSubscriptionAction } from "../actions";
+import { Flash } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -25,7 +27,7 @@ type M = {
 export default async function AdminBilling({
   searchParams,
 }: {
-  searchParams: Promise<{ f?: string }>;
+  searchParams: Promise<{ f?: string; cancel?: string; who?: string }>;
 }) {
   const sp = await searchParams;
   const { db } = await requireStaff(OPS);
@@ -60,7 +62,10 @@ export default async function AdminBilling({
   const paying = active.filter((m) => kind(m) !== "test");
   const cancelling = paying.filter((m) => m.r.cancelling);
   const free = Math.max((onboarded.count ?? 0) - members - tests.length, 0);
-  const invoices = await listInvoices({ limit: 15 });
+  const [invoices, live] = await Promise.all([
+    listInvoices({ limit: 15 }),
+    listLiveSubscriptions().catch(() => null),
+  ]);
   const who = (m: M) =>
     `${m.profiles?.first_name ?? ""} ${m.profiles?.last_name ?? ""}`.trim() ||
     "(no name)";
@@ -261,6 +266,96 @@ export default async function AdminBilling({
           <p className="py-3 text-sm text-muted">Nobody in this group.</p>
         ) : null}
       </Panel>
+
+      {sp.cancel === "end" ? (
+        <Flash>
+          Cancelled for {sp.who}: no more charges; access stays until the paid month ends.
+        </Flash>
+      ) : sp.cancel === "now" ? (
+        <Flash>
+          Cancelled now for {sp.who}: no more charges and member access has ended.
+        </Flash>
+      ) : sp.cancel ? (
+        <Flash bad>
+          That cancellation did not go through. Try again or cancel it in Stripe.
+        </Flash>
+      ) : null}
+      {live ? (
+        <Panel title={`Stripe subscriptions that can still charge (${live.length})`}>
+          <Table head={["Customer", "Status", "Next charge or end", ""]}>
+            {live.map((s) => {
+              const who = s.name || s.email || s.customerId;
+              const date = s.periodEnd
+                ? new Date(s.periodEnd * 1000).toLocaleDateString("en-CA", {
+                    timeZone: "America/Vancouver",
+                  })
+                : "-";
+              return (
+                <tr key={s.id}>
+                  <td className={td}>
+                    <span className="font-bold">{s.name || "(no name)"}</span>
+                    <span className="block text-xs text-muted">{s.email}</span>
+                  </td>
+                  <td className={td}>
+                    <Status
+                      tone={
+                        s.cancelAtPeriodEnd
+                          ? "warn"
+                          : s.status === "active" || s.status === "trialing"
+                            ? "ok"
+                            : "warn"
+                      }
+                    >
+                      {s.cancelAtPeriodEnd
+                        ? "Cancelling"
+                        : s.status === "past_due"
+                          ? "Payment problem"
+                          : s.status}
+                    </Status>
+                  </td>
+                  <td className={td}>{s.cancelAtPeriodEnd ? `Ends ${date}` : date}</td>
+                  <td className={td}>
+                    <details>
+                      <summary className="cursor-pointer text-xs font-bold text-danger">
+                        Cancel…
+                      </summary>
+                      <form
+                        action={cancelSubscriptionAction}
+                        className="mt-2 flex flex-col gap-2"
+                      >
+                        <input type="hidden" name="sub" value={s.id} />
+                        <input type="hidden" name="who" value={who} />
+                        {s.cancelAtPeriodEnd ? null : (
+                          <button
+                            name="mode"
+                            value="end"
+                            className="min-h-9 rounded-xl border-2 border-line px-3 text-xs font-bold text-brand"
+                          >
+                            At the end of the paid month ({date})
+                          </button>
+                        )}
+                        <button
+                          name="mode"
+                          value="now"
+                          className="min-h-9 rounded-xl border-2 border-danger px-3 text-xs font-bold text-danger"
+                        >
+                          Right now (access ends today)
+                        </button>
+                        <span className="text-[11px] text-muted">
+                          No refund is made here; refunds are done in Stripe.
+                        </span>
+                      </form>
+                    </details>
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+          {live.length === 0 ? (
+            <p className="py-3 text-sm text-muted">No active subscriptions.</p>
+          ) : null}
+        </Panel>
+      ) : null}
 
       <Panel title="Recent invoices">
         {invoices === null ? (
