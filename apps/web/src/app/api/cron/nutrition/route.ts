@@ -11,7 +11,7 @@ import {
 } from "@ck/core";
 import { cronGuard } from "@/lib/cron";
 import { track } from "@/lib/events";
-import { flags } from "@/lib/flags";
+import { getSwitches } from "@/lib/switches";
 import { sendPush } from "@/lib/push";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
@@ -73,9 +73,10 @@ export async function GET(request: NextRequest) {
   );
 
   let sent = 0;
+  const nutritionOn = (await getSwitches()).nutrition;
   for (const p of people) {
     const isT = testerIds.has(p.user_id);
-    if (!flags.nutrition_tracker_enabled && !isT) continue;
+    if (!nutritionOn && !isT) continue;
     if ((!paid.has(p.user_id) && !isT) || !tzOf.has(p.user_id) || off.has(p.user_id))
       continue;
     const tz = tzOf.get(p.user_id) as string;

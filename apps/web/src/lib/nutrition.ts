@@ -1,10 +1,10 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { isTester, parseTesters } from "@ck/core";
-import { flags } from "@/lib/flags";
 import { getContext, type AppContext } from "@/lib/app";
 import { isNativeApp } from "@/lib/native";
 import { getViewer } from "@/lib/viewer";
+import { getSwitches } from "@/lib/switches";
 
 /** Emails that see Nutrition before it is on for everyone: Admin -> Settings list plus the built-in default. */
 export async function nutritionTesters(
@@ -24,7 +24,7 @@ export async function nutritionAccess(ctx: AppContext) {
   const tester = isTester(ctx.user.email, await nutritionTesters(ctx.supabase));
   const staffPreview = viewer.staffRoles.some((r) => r === "owner" || r === "admin");
   // Owners and admins see it on their own phones too, so they can test before members get it.
-  const on = flags.nutrition_tracker_enabled || tester || staffPreview;
+  const on = (await getSwitches()).nutrition || tester || staffPreview;
   const paid = viewer.entitlement !== "free";
   return {
     on,

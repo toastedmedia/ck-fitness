@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SHOWN } from "./Nav";
+import { navItems } from "./Nav";
 
 /**
  * New design (phones): a dark pill that floats above the page, on every screen including lessons.
  * The open tab shows its name on a white pill; the others are icons with a label for screen readers.
  */
-export function PillNav() {
+export function PillNav({ community = false }: { community?: boolean }) {
   const path = usePathname();
+  const SHOWN = navItems(community);
   return (
     <nav
       aria-label="Main"

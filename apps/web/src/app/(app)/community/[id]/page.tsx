@@ -12,7 +12,6 @@ import {
 import { Button, Cap, Card, Flash } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
 import { imageUrls } from "@/lib/community";
-import { flags } from "@/lib/flags";
 import {
   blockMember,
   createComment,
@@ -23,6 +22,7 @@ import {
   reactToPost,
   reportContent,
 } from "../actions";
+import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Community post" };
 
@@ -46,7 +46,7 @@ export default async function PostPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ error?: string; reported?: string }>;
 }) {
-  if (!flags.community) notFound();
+  if (!(await getSwitches()).community) notFound();
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, user, profile } = await getContext();

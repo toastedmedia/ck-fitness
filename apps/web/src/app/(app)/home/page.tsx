@@ -38,8 +38,8 @@ import { getContext } from "@/lib/app";
 import { activeDays } from "@/lib/milestones";
 import { ensurePlan, ensureWeekPlanned } from "@/lib/plan";
 import { getTodayWorkout } from "@/lib/programs";
-import { flags } from "@/lib/flags";
-import { visibleNotifications } from "@/lib/notifications-filter";
+import { notificationFilter } from "@/lib/notifications-filter";
+import { getSwitches } from "@/lib/switches";
 import { DIET_LABELS, bannerVisible, currentPlan, effectiveDiet } from "@ck/core";
 import { isNativeApp } from "@/lib/native";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -69,6 +69,8 @@ export default async function HomePage({
 }) {
   const sp = await searchParams;
   const ctx = await getContext();
+  const sw = await getSwitches();
+  const visibleNotifications = await notificationFilter();
   const { supabase, user, profile, today, tz, goals } = ctx;
   const name = profile?.first_name ?? "there";
   const plan = await ensurePlan(ctx);
@@ -456,7 +458,7 @@ export default async function HomePage({
           />
         ) : null}
         {membershipCard}
-        {flags.community ? (
+        {sw.community ? (
           <Link
             href="/community"
             className="flex items-center justify-between gap-3 rounded-card bg-surface p-3.5"
@@ -567,7 +569,7 @@ export default async function HomePage({
 
       {membershipCard}
 
-      {flags.community ? (
+      {sw.community ? (
         <Link
           href="/community"
           className="flex items-center gap-3 rounded-card border border-line bg-surface p-3"

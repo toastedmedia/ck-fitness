@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/app/ui";
-import { flags } from "@/lib/flags";
+import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Community guidelines" };
 
-export default function GuidelinesPage() {
-  if (!flags.community) notFound();
+export default async function GuidelinesPage() {
+  if (!(await getSwitches()).community) notFound();
   const items: [string, string][] = [
     [
       "Be kind and supportive",

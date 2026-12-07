@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { swipeTarget } from "@ck/core";
-import { SHOWN } from "./Nav";
+import { navItems } from "./Nav";
 
 /** Things a swipe must not hijack: fields, sliders, videos, open sheets and sideways-scrolling rows. */
 function startsInside(target: EventTarget | null): boolean {
@@ -26,12 +26,12 @@ function startsInside(target: EventTarget | null): boolean {
  * New design, inside the iPhone app: swipe left/right between tabs, swipe right to go back one level.
  * Only in the app (the website keeps the browser's own back swipe).
  */
-export function SwipeNav() {
+export function SwipeNav({ community = false }: { community?: boolean }) {
   const router = useRouter();
   const path = usePathname();
   useEffect(() => {
     if (!document.documentElement.hasAttribute("data-native")) return;
-    const tabs = SHOWN.map((i) => i.href);
+    const tabs = navItems(community).map((i) => i.href);
     let start: { x: number; y: number; t: number } | null = null;
     const onStart = (e: TouchEvent) => {
       start =
@@ -58,6 +58,6 @@ export function SwipeNav() {
       document.removeEventListener("touchstart", onStart);
       document.removeEventListener("touchend", onEnd);
     };
-  }, [path, router]);
+  }, [path, router, community]);
   return null;
 }

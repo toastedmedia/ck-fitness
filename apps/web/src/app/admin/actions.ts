@@ -67,6 +67,7 @@ import {
 import { releaseVideo } from "@/lib/r2";
 import type { AjaxResult } from "@/lib/ajax";
 import { isInternalPath } from "@/lib/same-origin";
+import { SWITCHES, getSwitches, type Switches } from "@/lib/switches";
 
 /** Admin saves sent from the page (without reloading it) get the address back instead of being redirected. */
 function exit(formData: FormData, url: string): AjaxResult {
@@ -926,6 +927,29 @@ export async function runCrmNow(): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ settings */
+/** Feature switches (Admin -> Settings): saved as one row, takes effect on the next page load. */
+export async function saveSwitches(formData: FormData): Promise<void> {
+  const { supabase, user } = await requireStaff(OPS);
+  const before = await getSwitches();
+  const value = Object.fromEntries(
+    SWITCHES.map(({ key }) => [key, formData.get(key) === "on"]),
+  ) as Switches;
+  const { error } = await supabase
+    .from("app_settings")
+    .upsert({ key: "feature_switches", value }, { onConflict: "key" });
+  if (error) redirect("/admin/settings?error=save");
+  const changed = SWITCHES.filter(({ key }) => before[key] !== value[key]).map(
+    ({ key }) => `${key}: ${value[key] ? "on" : "off"}`,
+  );
+  await audit(supabase, user.id, "settings.switches", "feature_switches", {
+    before,
+    after: value,
+    changed,
+  });
+  revalidatePath("/", "layout");
+  redirect("/admin/settings?switched=1");
+}
+
 export async function saveSettings(formData: FormData): Promise<void> {
   const { supabase, user } = await requireStaff(OPS);
   const num = (k: string, d: number) => {

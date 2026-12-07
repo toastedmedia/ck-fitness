@@ -13,11 +13,11 @@ import {
 } from "@ck/core";
 import { getContext } from "@/lib/app";
 import { notifyUser, track } from "@/lib/events";
-import { flags } from "@/lib/flags";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { getSwitches } from "@/lib/switches";
 
 async function gate() {
-  if (!flags.community) redirect("/home");
+  if (!(await getSwitches()).community) redirect("/home");
   return getContext();
 }
 const back = (to: string, params: Record<string, string>) =>

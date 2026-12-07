@@ -13,12 +13,9 @@ const state = {
   native: false,
   email: "member@example.com",
 };
-vi.mock("@/lib/flags", () => ({
-  flags: {
-    get nutrition_tracker_enabled() {
-      return state.flag;
-    },
-  },
+// The Calorie tracker switch (Admin -> Settings -> Feature switches).
+vi.mock("@/lib/switches", () => ({
+  getSwitches: async () => ({ community: false, nutrition: state.flag, newDesign: true }),
 }));
 vi.mock("@/lib/app", () => ({
   getContext: async () => ({

@@ -7,8 +7,8 @@ import { PostComposer } from "@/components/app/PostComposer";
 import { Button, Cap, Card, Flash } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
 import { imageUrls, photoApprovalOn } from "@/lib/community";
-import { flags } from "@/lib/flags";
 import { acceptGuidelines, reactToPost, unblockMember } from "./actions";
+import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Community" };
 
@@ -47,7 +47,7 @@ export default async function CommunityPage({
     q?: string;
   }>;
 }) {
-  if (!flags.community) notFound();
+  if (!(await getSwitches()).community) notFound();
   const sp = await searchParams;
   const page = Math.max(0, Number(sp.page) || 0);
   const type = POST_FILTERS.some(([k]) => k === sp.type) ? sp.type! : "all";

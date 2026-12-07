@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { flags } from "@/lib/flags";
 
 const ITEMS = [
   { href: "/home", label: "Home", icon: "M3 11l9-8 9 8M5 10v10h14V10" },
@@ -24,11 +23,21 @@ const ITEMS = [
   },
 ] as const;
 
-export const SHOWN = ITEMS.filter((i) => flags.community || i.href !== "/community");
+/** Tabs shown in every nav (Community only while its switch is on). */
+export const navItems = (community: boolean) =>
+  ITEMS.filter((i) => community || i.href !== "/community");
 
 /** Bottom bar on phones, left sidebar on larger screens. Same items either way (Community only when on). */
-export function Nav({ hideOnPhone = false }: { hideOnPhone?: boolean }) {
+export function Nav({
+  hideOnPhone = false,
+  community = false,
+}: {
+  hideOnPhone?: boolean;
+  /** The Community switch (Admin -> Settings), read on the server by the layout. */
+  community?: boolean;
+}) {
   const path = usePathname();
+  const SHOWN = navItems(community);
   return (
     <nav
       aria-label="Main"

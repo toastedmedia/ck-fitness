@@ -11,8 +11,8 @@ import {
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
-import { flags } from "@/lib/flags";
-import { saveSettings } from "../actions";
+import { SWITCHES, getSwitches } from "@/lib/switches";
+import { saveSettings, saveSwitches } from "../actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -23,7 +23,7 @@ const more = "cursor-pointer text-xs font-bold text-muted";
 export default async function AdminSettings({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; switched?: string }>;
 }) {
   const sp = await searchParams;
   const { supabase } = await requireStaff(OPS);
@@ -36,7 +36,7 @@ export default async function AdminSettings({
   const testers = parseTesters(s.get("nutrition_testers"));
   const scanLimit = parseScanLimit(s.get("nutrition_daily_scans"));
   const support = text("support_email");
-  const flagList = Object.entries(flags);
+  const sw = await getSwitches();
   const num = (name: string, label: string, v: number) => (
     <label className={lab}>
       {label}
@@ -49,6 +49,11 @@ export default async function AdminSettings({
         Settings
       </H1>
       {sp.saved ? <Flash>Saved. Changes apply straight away.</Flash> : null}
+      {sp.switched ? (
+        <Flash>
+          Feature switches saved. Members see the change on their next page load.
+        </Flash>
+      ) : null}
       {sp.error ? <Flash bad>That did not save. Please try again.</Flash> : null}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
@@ -241,20 +246,41 @@ export default async function AdminSettings({
 
       <Panel title="Feature switches">
         <p className={hint}>
-          Set in code by the developer, so they are shown here for reference only.{" "}
-          {flagList.filter(([, v]) => v).length} of {flagList.length} are on.
+          Turn a feature on or off for members. It changes on the website and in the
+          iPhone app at the next page load, with no app update. Every change is kept in
+          the audit log.
         </p>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {flagList.map(([k, v]) => (
-            <li
-              key={k}
-              className="flex items-center justify-between gap-2 rounded-xl bg-page px-3 py-2 text-sm"
+        <form action={saveSwitches} className="grid gap-2">
+          {SWITCHES.map((w) => (
+            <label
+              key={w.key}
+              className="flex cursor-pointer items-start gap-3 rounded-xl bg-page px-3 py-3"
             >
-              <code className="truncate">{k}</code>
-              <Status tone={v ? "ok" : "mute"}>{v ? "On" : "Off"}</Status>
-            </li>
+              <input
+                type="checkbox"
+                name={w.key}
+                defaultChecked={sw[w.key]}
+                className="mt-0.5 size-5 accent-[#2F8A4E]"
+              />
+              <span className="grid gap-0.5">
+                <span className="flex items-center gap-2 text-sm font-bold text-brand">
+                  {w.label}
+                  <Status tone={sw[w.key] ? "ok" : "mute"}>
+                    {sw[w.key] ? "On" : "Off"}
+                  </Status>
+                </span>
+                <span className="text-xs text-muted">{w.help}</span>
+              </span>
+            </label>
           ))}
-        </ul>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <ABtn variant="primary">Save switches</ABtn>
+            <span className="text-xs text-muted">
+              Fixed in code on purpose: self-serve membership checkout (off, Apple rules)
+              and progress photos (on).
+            </span>
+          </div>
+        </form>
       </Panel>
     </>
   );

@@ -12,11 +12,12 @@ import { recordNativeApp } from "@/lib/native-seen";
 import { getContext } from "@/lib/app";
 import { getDesign } from "@/lib/design";
 import { track } from "@/lib/events";
-import { visibleNotifications } from "@/lib/notifications-filter";
+import { notificationFilter } from "@/lib/notifications-filter";
 import { loadAppStatus } from "@/lib/app-status";
 import { coachGate } from "@/lib/coach/access";
 import { isNativeApp } from "@/lib/native";
 import { loadPushSettings } from "@/lib/push-settings";
+import { getSwitches } from "@/lib/switches";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id)
     .is("read_at", null);
+  const visibleNotifications = await notificationFilter();
+  const { community } = await getSwitches();
   if (visibleNotifications) unreadQuery = unreadQuery.or(visibleNotifications);
   const native = await isNativeApp();
   const [{ count: unread }, { v2 }, pushSettings, appStatus, coach] = await Promise.all([
@@ -58,9 +61,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       className={`min-h-dvh md:pb-8 md:pl-56 ${showCoach ? "pb-40" : "pb-24"}`}
     >
       {/* New design: floating pill on phones, the usual sidebar on larger screens. */}
-      <Nav hideOnPhone={v2} />
-      {v2 ? <PillNav /> : null}
-      {v2 ? <SwipeNav /> : null}
+      <Nav hideOnPhone={v2} community={community} />
+      {v2 ? <PillNav community={community} /> : null}
+      {v2 ? <SwipeNav community={community} /> : null}
       <ScrollTop />
       {showCoach ? <AskCoachBar locked={coach.access === "locked"} /> : null}
       <NativePush />

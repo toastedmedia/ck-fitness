@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/app/CommunityBits";
 import { Button, Cap, Card, Flash } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
-import { flags } from "@/lib/flags";
 import { saveCommunityProfile } from "../actions";
+import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Community members" };
 
@@ -14,7 +14,7 @@ export default async function MembersPage({
 }: {
   searchParams: Promise<{ q?: string; saved?: string }>;
 }) {
-  if (!flags.community) notFound();
+  if (!(await getSwitches()).community) notFound();
   const sp = await searchParams;
   const q = (sp.q ?? "")
     .trim()

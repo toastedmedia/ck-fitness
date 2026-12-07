@@ -17,7 +17,7 @@ import { getContext } from "@/lib/app";
 import { track } from "@/lib/events";
 import { awardMilestones } from "@/lib/milestones";
 import { ensurePlan, ensureWeekPlanned, plannedDays } from "@/lib/plan";
-import { flags } from "@/lib/flags";
+import { getSwitches } from "@/lib/switches";
 
 export interface ActionResult {
   error?: string;
@@ -420,7 +420,7 @@ export async function saveNotificationPrefs(formData: FormData): Promise<void> {
       weekly_checkin: on("weekly_checkin"),
       new_content: on("new_content"),
       // Only while Community is on (its toggle is hidden otherwise), so saving never switches it off.
-      ...(flags.community ? { community: on("community") } : {}),
+      ...((await getSwitches()).community ? { community: on("community") } : {}),
       // Only when the Nutrition toggle was on screen, so saving never switches it off by accident.
       ...(formData.has("nutrition_present") ? { nutrition: on("nutrition") } : {}),
       marketing: on("marketing"),

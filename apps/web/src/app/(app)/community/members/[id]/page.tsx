@@ -5,8 +5,8 @@ import { timeAgo } from "@ck/core";
 import { Avatar } from "@/components/app/CommunityBits";
 import { Cap, Card } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
-import { flags } from "@/lib/flags";
 import { blockMember } from "../../actions";
+import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Community member" };
 
@@ -15,7 +15,7 @@ export default async function MemberCard({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  if (!flags.community) notFound();
+  if (!(await getSwitches()).community) notFound();
   const { id } = await params;
   const { supabase, user } = await getContext();
   const { data: m } = await supabase

@@ -6,10 +6,10 @@ import { PushButton } from "@/components/app/PushButton";
 import { Button, Cap, Card, Flash } from "@/components/app/ui";
 import { nutritionAccess } from "@/lib/nutrition";
 import { getContext } from "@/lib/app";
-import { flags } from "@/lib/flags";
 import { saveNotificationPrefs, setUnits, updateProfileName } from "../actions";
 import { setDesign } from "../design-actions";
 import { getDesign } from "@/lib/design";
+import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -51,6 +51,7 @@ export default async function ProfilePage({
   const sp = await searchParams;
   const ctx = await getContext();
   const { supabase, user, profile } = ctx;
+  const sw = await getSwitches();
   const [nutritionOn, design] = await Promise.all([
     nutritionAccess(ctx).then((a) => a.allowed),
     getDesign(),
@@ -81,7 +82,7 @@ export default async function ProfilePage({
         <Card>
           <Cap>New app design</Cap>
           <p className="mt-1 text-xs text-muted">
-            {flags.newDesign
+            {sw.newDesign
               ? "Every member sees the new design."
               : "Only owners and admins see the new design. Members still see the current one."}{" "}
             This switch is only shown to owners and admins. You are seeing the{" "}
@@ -215,7 +216,7 @@ export default async function ProfilePage({
               />
             </>
           ) : null}
-          {flags.community ? (
+          {sw.community ? (
             <Toggle
               name="community"
               label="Community activity"
