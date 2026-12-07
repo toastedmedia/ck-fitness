@@ -1,4 +1,4 @@
-# CK Fitness App: FEATURES (single features file, updated 2026-12-02; the app calls them Trainings)
+# CK Fitness App: FEATURES (single features file, updated 2026-12-06; the app calls them Trainings)
 
 Legend: ✅ built and tested in code · 🔌 built, needs an outside account or keys to work live · 🚧 built, needs owner action · 🙈 built but hidden on purpose · ⏳ not built.
 Status of accounts, decisions and the change log is in `CLAUDE.md`. App name for members: **Chardikala Fitness**. Today: 2026-11-29. Plain-English guides: `docs/CK-OVERVIEW.md` (what it all is) and `docs/CK-BLUEPRINT.md` (how to use it, for training).
@@ -25,7 +25,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 5. **Every day:** open Home, do Today's Workout (watch the video, Mark complete), log water, steps and weight, and do the 15-second daily check-in. Their Today's CK Score fills as they go.
 6. **Every week:** on Monday morning they get the weekly check-in reminder; they look back at the week, set next week's target and days. Progress shows weight, BMI, workouts, water, measurements and photos.
 7. **Stay supported:** meal plans (vegetarian or non-vegetarian), notifications (and a welcome text once the owners switch texts on), the community (once switched back on), and "Talk to a real person" for the coach. If they miss a workout, Home offers Do it today, Move on or Need help.
-8. **Member trainings:** nobody buys inside the app. Studio clients are given access by staff (Admin -> member -> Assign manually: Member, or Give access choosing "CK Membership"). Others pay through one Stripe payment link (email, WhatsApp, website): $200 joining fee, then $49 a month for the first 6 months, then $30 a month, plus GST (since 2026-12-06; Stripe switches the price to $30 by itself after 6 months). Joining-fee codes CKHALF7K4 (50% off) and CKFREE9R2 (free). Access unlocks by matching the email, ends 3 days after an unpaid renewal; rejoining costs the same as joining. Hand-given access is marked **Complimentary** (studio client or gift: counted as a member, $0 revenue) or **Test / internal** (not counted).
+8. **Member trainings:** nobody buys inside the app. Studio clients are given access by staff (Admin -> member -> Assign manually: Member, or Give access choosing "CK Membership"). Others pay through one Stripe payment link (email, WhatsApp, website): $200 joining fee, then $49 a month for the first 6 months, then $30 a month, plus GST (since 2026-12-06; Stripe switches the price to $30 by itself after 6 months). Joining-fee codes CKHALF7K4 (50% off) and CKFREE9R2 (free). Access unlocks by matching the email, ends 3 days after an unpaid renewal; rejoining costs the same as joining. Hand-given access has a Type: **Complimentary** (studio client or gift: counted as a member, $0 revenue) or **Paid member (cash or e-transfer)** with its monthly amount (counted as paying and in revenue). Admin -> Members and Money -> Payments show Paying and Complimentary separately; monthly revenue is read live from Stripe plus cash amounts.
 
 ## Free vs CK Membership (CK Membership = complimentary for active studio clients today)
 
@@ -126,6 +126,9 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ **Short links** with UTM tags: `/dm` (app sign-up, instagram/dm), `/bio` and `/story` (links page, instagram/bio|story)
 - ✅ **Google Analytics 4** (website + app, one property): every page, every button (`button_click`), sign_up, login, onboarding_complete, start_training, lesson_complete, contact, share, book_consultation, view_challenge, generate_lead, begin_checkout, purchase
 - ✅ **Meta Pixel + Conversions API** (same event ID, counted once): PageView, ButtonClick, CompleteRegistration (sign-up), Lead (onboarding done / app sign-up link), Schedule (consultation), Contact (WhatsApp, help request), ViewContent (challenge, intro video), InitiateCheckout + Purchase ($89, Winter Challenge), plus custom StartTraining, LessonComplete, Login, Share, InstagramClick
+- ✅ **Every website page tracked (2026-12-06):** all 12 pages load `track.js` (6 older pages had none before); every click, every form sent, scroll depth 25/50/75/90%, time on page 30 s and 2 min, InitiateCheckout on every Stripe link (CK Membership $249, studio, bootcamp, online club); checked live
+- ✅ **Google Tag Manager GTM-KLT8BGJR (2026-12-06)** on the website and web app, ready for Google Ads and TikTok: every event also goes to the data layer (`ck_<name>`), 10 triggers (Lead, Account created, Onboarding finished, Begin checkout, Purchase, Consultation booked, WhatsApp, Any click, Page view, Form sent) and 9 variables published; no ad tags yet (need the Google Ads and TikTok IDs)
+- ✅ No price shown on the website (owner, 2026-12-06): the price is only on the Stripe checkout page
 - ✅ Never in the iPhone/Android app (Apple tracking rules) or admin; no names or health data; email only hashed (server); Privacy Policy updated
 
 ## Platform
@@ -153,6 +156,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Live for owners: API key in place, both models answered a sample meal and a chole bhature photo (2026-12-01)
 - ⏳ 20+ weighed meals tested with real photos, then the model chosen
 - ⏳ Real-iPhone test, lawyer review, decide who gets it, switch it on for members
+- **How it is switched on (checked 2026-12-06):** there is no Admin button. Members see it only when `flags.nutrition_tracker_enabled` in `apps/web/src/lib/flags.ts` is `true` (a code change and deploy, website only, no Apple build); then every CK Member (paying or complimentary) gets it, free accounts see it locked. Before that, one person can be let in by adding their email to **Admin -> Settings -> Nutrition testers** (instant). It needs Claude API credit: the free credit ended 2026-12-05, so check the Claude Console balance and add a card first, or scans fail (manual logging still works).
 
 ## Interactive My Week, Progress and BMI (2026-12-02)
 
