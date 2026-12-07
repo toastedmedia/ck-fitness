@@ -153,7 +153,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Photo or text -> every food with **grams**, calories, protein, carbs and fat, made by Claude (Opus 5.5 by default); change a food's weight and its numbers follow
 - ✅ Daily calorie, protein, carb and fat targets with progress bars (carbs and fat worked out automatically)
 - ✅ **Log meal opens the camera in one tap**, then shows the estimate; a one-time short AI notice; no note box or meal-name fields before the photo
-- ✅ Sonnet 5.5 for members; **5 AI scans a day** (changeable in Admin -> Settings); owners/admins can give one member a bigger or unlimited allowance (Admin -> member -> Nutrition), for a future add-on; owners and admins see Nutrition on their own phones while it is hidden from members
+- ✅ Sonnet 5.5 for members; **5 AI scans a day** (changeable in Admin -> Settings); owners/admins can give specific accounts a bigger or **unlimited** allowance, either all in one list (**Admin -> Settings -> Extra AI scans**, add by name or pasted emails, see scans in the last 24 h, Remove; 2026-12-07) or on the member's Nutrition tab; unlimited still stops at 100 a day as a safety net; owners and admins see Nutrition on their own phones while it is hidden from members
 - ✅ Admin -> **Calorie test**: Opus 5.5 against Sonnet 5.5 on real meals, with accuracy, speed and cost
 - ✅ Live for owners: API key in place, both models answered a sample meal and a chole bhature photo (2026-12-01)
 - ⏳ 20+ weighed meals tested with real photos, then the model chosen

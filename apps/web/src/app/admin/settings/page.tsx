@@ -4,6 +4,7 @@ import {
   MEMBERSHIP_PRICE_LINE,
   SCAN_LIMIT_MAX,
   SCAN_LIMIT_PER_DAY,
+  SCAN_SAFETY_CEILING,
   mergeGoals,
   parseScanLimit,
   parseTesters,
@@ -12,7 +13,12 @@ import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { SWITCHES, getSwitches } from "@/lib/switches";
-import { saveSettings, saveSwitches } from "../actions";
+import {
+  addScanAllowances,
+  removeScanAllowance,
+  saveSettings,
+  saveSwitches,
+} from "../actions";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -23,10 +29,60 @@ const more = "cursor-pointer text-xs font-bold text-muted";
 export default async function AdminSettings({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string; switched?: string }>;
+  searchParams: Promise<{
+    saved?: string;
+    error?: string;
+    switched?: string;
+    scans_added?: string;
+    scans_missing?: string;
+    scans_removed?: string;
+    scan_error?: string;
+  }>;
 }) {
   const sp = await searchParams;
-  const { supabase } = await requireStaff(OPS);
+  const { supabase, db } = await requireStaff(OPS);
+  type Person = {
+    user_id: string;
+    email: string | null;
+    first_name: string | null;
+    last_name: string | null;
+  };
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const [extraRes, peopleRes] = await Promise.all([
+    db
+      .from("nutrition_scan_limits")
+      .select("user_id,daily_limit,note,updated_at")
+      .order("updated_at", { ascending: false }),
+    db
+      .from("profiles")
+      .select("user_id,email,first_name,last_name")
+      .not("email", "is", null)
+      .order("first_name")
+      .limit(5000),
+  ]);
+  const extras = (extraRes.data ?? []) as {
+    user_id: string;
+    daily_limit: number | null;
+    note: string | null;
+    updated_at: string;
+  }[];
+  const people = (peopleRes.data ?? []) as Person[];
+  const personOf = new Map(people.map((x) => [x.user_id, x]));
+  const nameOf = (x: Person | undefined) =>
+    [x?.first_name, x?.last_name].filter(Boolean).join(" ") ||
+    x?.email ||
+    "Unknown account";
+  const extraIds = new Set(extras.map((r) => r.user_id));
+  const usedRes = extras.length
+    ? await db
+        .from("meal_scans")
+        .select("user_id")
+        .in("user_id", [...extraIds])
+        .gte("created_at", since)
+    : { data: [] };
+  const used = new Map<string, number>();
+  for (const r of (usedRes.data ?? []) as { user_id: string }[])
+    used.set(r.user_id, (used.get(r.user_id) ?? 0) + 1);
   const { data } = await supabase.from("app_settings").select("key,value");
   const s = new Map(
     ((data ?? []) as { key: string; value: unknown }[]).map((r) => [r.key, r.value]),
@@ -55,6 +111,25 @@ export default async function AdminSettings({
         </Flash>
       ) : null}
       {sp.error ? <Flash bad>That did not save. Please try again.</Flash> : null}
+      {sp.scans_added ? (
+        <Flash>
+          Extra AI scans saved for {sp.scans_added}{" "}
+          {sp.scans_added === "1" ? "account" : "accounts"}.
+          {sp.scans_missing
+            ? ` No account found for: ${sp.scans_missing.split(",").join(", ")}.`
+            : ""}
+        </Flash>
+      ) : null}
+      {sp.scans_removed ? <Flash>Back on the standard daily limit.</Flash> : null}
+      {sp.scan_error ? (
+        <Flash bad>
+          {sp.scan_error === "email"
+            ? "Add at least one valid email address."
+            : sp.scan_error === "limit"
+              ? `Choose Unlimited or a number from 1 to ${SCAN_SAFETY_CEILING}.`
+              : "That did not save. Please try again."}
+        </Flash>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <StatCard
@@ -201,8 +276,8 @@ export default async function AdminSettings({
             <p className="mt-2 text-xs text-muted">
               A whole number from 1 to {SCAN_LIMIT_MAX} (standard {SCAN_LIMIT_PER_DAY}).
               Re-estimates and nutrition-label photos count too; typing a meal in by hand
-              never does. To give one member more (or unlimited), open Users, the member,
-              Nutrition, AI scans per day. Each scan uses API credits.
+              never does. To give specific accounts more (or unlimited), use Extra AI
+              scans below. Each scan uses API credits.
             </p>
             <label className={`${lab} mt-3 block`}>
               Nutrition testers: emails that can use Nutrition before it is switched on
@@ -243,6 +318,127 @@ export default async function AdminSettings({
           <span className="text-xs text-muted">Saves all four boxes above.</span>
         </div>
       </form>
+
+      <div id="extra-scans">
+        <Panel title="Extra AI scans (specific accounts)">
+          <p className={hint}>
+            Everyone else gets {scanLimit} AI scans a day. Accounts listed here get their
+            own allowance: Unlimited, or a number a day. It applies straight away.
+            Unlimited still stops at {SCAN_SAFETY_CEILING} a day as a safety net against
+            mistakes or misuse.
+          </p>
+          {extras.length ? (
+            <div className="mb-4 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-muted">
+                  <tr>
+                    <th className="py-1 pr-3 font-bold">Account</th>
+                    <th className="py-1 pr-3 font-bold">Allowance</th>
+                    <th className="py-1 pr-3 font-bold">Scans, last 24 h</th>
+                    <th className="py-1 pr-3 font-bold">Note</th>
+                    <th className="py-1" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {extras.map((r) => {
+                    const p = personOf.get(r.user_id);
+                    return (
+                      <tr key={r.user_id} className="border-t border-[#eef0f5]">
+                        <td className="py-2 pr-3">
+                          <a
+                            href={`/admin/users/${r.user_id}?tab=nutrition`}
+                            className="font-bold text-brand underline-offset-2 hover:underline"
+                          >
+                            {nameOf(p)}
+                          </a>
+                          {p?.email ? (
+                            <span className="block text-xs text-muted">{p.email}</span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 pr-3">
+                          {r.daily_limit == null ? (
+                            <Status tone="ok">Unlimited</Status>
+                          ) : (
+                            <b>{r.daily_limit} a day</b>
+                          )}
+                        </td>
+                        <td className="py-2 pr-3">{used.get(r.user_id) ?? 0}</td>
+                        <td className="py-2 pr-3 text-xs text-muted">{r.note ?? ""}</td>
+                        <td className="py-2 text-right">
+                          <form action={removeScanAllowance.bind(null, r.user_id)}>
+                            <ABtn>Remove</ABtn>
+                          </form>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mb-4 text-sm font-bold">No accounts added yet.</p>
+          )}
+          <form action={addScanAllowances} className="grid gap-3">
+            <label className={lab}>
+              Pick someone who signed up (type a name or email)
+              <input
+                name="pick"
+                list="ck-scan-people"
+                autoComplete="off"
+                className={aInput}
+                placeholder="Start typing a name or email"
+              />
+              <datalist id="ck-scan-people">
+                {people
+                  .filter((x) => !extraIds.has(x.user_id))
+                  .map((x) => (
+                    <option key={x.user_id} value={x.email ?? ""}>
+                      {nameOf(x)}
+                    </option>
+                  ))}
+              </datalist>
+            </label>
+            <label className={lab}>
+              Or paste email addresses (one per line, or separated by commas)
+              <textarea
+                name="emails"
+                rows={3}
+                className={`${aInput} mt-1 py-2 font-normal`}
+              />
+            </label>
+            <div className="flex flex-wrap items-end gap-3">
+              <label className={lab}>
+                Allowance
+                <select name="mode" defaultValue="unlimited" className={`${aInput} w-44`}>
+                  <option value="unlimited">Unlimited</option>
+                  <option value="custom">A number a day</option>
+                </select>
+              </label>
+              <label className={lab}>
+                Number a day (only for A number a day)
+                <input
+                  name="limit"
+                  inputMode="numeric"
+                  placeholder="for example 20"
+                  className={`${aInput} w-32`}
+                />
+              </label>
+              <label className={`${lab} min-w-48 flex-1`}>
+                Note (optional, staff only)
+                <input
+                  name="note"
+                  maxLength={200}
+                  placeholder="for example studio client, add-on"
+                  className={aInput}
+                />
+              </label>
+            </div>
+            <div>
+              <ABtn variant="primary">Add extra scans</ABtn>
+            </div>
+          </form>
+        </Panel>
+      </div>
 
       <Panel title="Feature switches">
         <p className={hint}>

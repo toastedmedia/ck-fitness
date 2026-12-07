@@ -283,5 +283,6 @@ Every run uses API credits. To change the model members get, set `ANTHROPIC_NUTR
 ### AI scans per day (owners and admins)
 
 - **Everyone:** Admin -> Settings -> "Calorie tracker: AI scans per day" (standard 5, any whole number from 1 to 50). Photo estimates, description estimates, re-estimates and nutrition-label photos each count; typing a meal in by hand never does. A scan that fails on our side is not counted.
+- **Specific accounts, all in one place (since 2026-12-07):** Admin -> Settings -> **Extra AI scans (specific accounts)**: pick people from the sign-ups or paste their emails, choose **Unlimited** or a number a day, add an optional staff note, then Add extra scans. The list shows each account, its allowance, scans in the last 24 hours and a Remove button (back to the standard limit). Same allowance as the member's Nutrition tab; audited.
 - **One member:** Admin -> Users -> the member -> Nutrition -> "AI scans per day": Standard, a number you choose, or Unlimited (still stops at 100 a day as a safety ceiling). Add a staff note such as "add-on, paid 2026-12-05". It applies on her next scan and is recorded in the audit log.
 - Nothing about this is shown to members except how many scans they have left. Do not link an add-on purchase from inside the iPhone app (Apple's payment rules).

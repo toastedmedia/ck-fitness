@@ -2423,6 +2423,80 @@ export async function setScanAllowance(
   back("saved=1");
 }
 
+/**
+ * Admin -> Settings -> "Extra AI scans": give several accounts their own allowance at once
+ * (unlimited or a number a day), picked from sign-ups or pasted as emails.
+ */
+export async function addScanAllowances(formData: FormData): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const back = (q: string) => redirect(`/admin/settings?${q}#extra-scans`);
+  const typed = [
+    ...formData.getAll("pick").map(String),
+    str(formData, "emails", 20000),
+  ].join("\n");
+  const emails = [
+    ...new Set(
+      typed
+        .split(/[\s,;]+/)
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ].slice(0, 100);
+  if (!emails.length || emails.some((e) => !EMAIL_RE.test(e))) back("scan_error=email");
+  const mode = str(formData, "mode", 12);
+  const n = Math.round(Number(formData.get("limit")));
+  if (mode !== "unlimited" && mode !== "custom") back("scan_error=limit");
+  if (mode === "custom" && !(Number.isFinite(n) && n >= 1 && n <= SCAN_SAFETY_CEILING))
+    back("scan_error=limit");
+  const note = str(formData, "note", 200) || null;
+  const { data: profs } = await db
+    .from("profiles")
+    .select("user_id,email")
+    .in("email", emails);
+  const byEmail = new Map(
+    ((profs ?? []) as { user_id: string; email: string | null }[]).map((r) => [
+      (r.email ?? "").toLowerCase(),
+      r.user_id,
+    ]),
+  );
+  const missing = emails.filter((e) => !byEmail.has(e));
+  const ids = emails.map((e) => byEmail.get(e)).filter((x): x is string => !!x);
+  if (ids.length) {
+    const now = new Date().toISOString();
+    const { error } = await db.from("nutrition_scan_limits").upsert(
+      ids.map((uid) => ({
+        user_id: uid,
+        daily_limit: mode === "unlimited" ? null : n,
+        note,
+        set_by: user.id,
+        updated_at: now,
+      })),
+      { onConflict: "user_id" },
+    );
+    if (error) back("scan_error=save");
+    for (const uid of ids)
+      await audit(supabase, user.id, "nutrition.scan_allowance", uid, {
+        mode,
+        limit: mode === "custom" ? n : null,
+        from: "settings",
+      });
+  }
+  const q = new URLSearchParams({ scans_added: String(ids.length) });
+  if (missing.length) q.set("scans_missing", missing.slice(0, 10).join(","));
+  back(q.toString());
+}
+
+/** Admin -> Settings: put one account back on the standard daily limit. */
+export async function removeScanAllowance(userId: string): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  await db.from("nutrition_scan_limits").delete().eq("user_id", userId);
+  await audit(supabase, user.id, "nutrition.scan_allowance", userId, {
+    mode: "standard",
+    from: "settings",
+  });
+  redirect("/admin/settings?scans_removed=1#extra-scans");
+}
+
 /** Publishes (or moves to draft) every lesson in one week or module. Publishing also makes the week visible. */
 export async function setSectionPublished(
   programId: string,
