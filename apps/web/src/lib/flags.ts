@@ -6,10 +6,10 @@ export const flags = {
   aiCoach: false,
   nutrition: false,
   /**
-   * CK Nutrition tracker + AI meal scanner. Built, but OFF for every member (and the Apple review account)
-   * until the owners enable it after iOS approval. Owners/admins can still open /nutrition to test it.
+   * CK Nutrition tracker + AI meal scanner. ON for every CK Member (paying or complimentary) since
+   * 2026-12-06 (owner decision); free accounts see it locked. Uses Claude API credit (Admin -> Settings: scans a day).
    */
-  nutrition_tracker_enabled: false,
+  nutrition_tracker_enabled: true,
   /** Unused since 2026-11-29: Apple Health turns itself on in the iPhone app 1.0.2+ (lib/native-health.ts). */
   apple_health_enabled: false,
   /** Unused since 2026-11-29: the "Coming soon" Apple Health card was removed from Home (owner wants Home simple). */
