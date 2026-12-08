@@ -7,6 +7,7 @@ import { track } from "@/lib/events";
 import { flags } from "@/lib/flags";
 import { isNativeApp } from "@/lib/native";
 import { getViewer } from "@/lib/viewer";
+import { PriceText } from "@/components/ui/PriceText";
 
 export const metadata: Metadata = { title: "Membership" };
 
@@ -106,7 +107,7 @@ export default async function MembershipPage({
                 Rejoin CK Membership
               </a>
               <p className="text-center text-[10.5px] text-muted">
-                {MEMBERSHIP_PRICE_LINE}. Cancel any time.
+                <PriceText>{`${MEMBERSHIP_PRICE_LINE}. Cancel any time.`}</PriceText>
               </p>
             </>
           ) : null}

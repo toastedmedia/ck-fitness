@@ -1,6 +1,7 @@
 /** Branded account and accountability emails. Pure functions, so every email is testable and previewable. */
 import { APP_STORE_URL, WHATSAPP_BUTTON, WHATSAPP_TEXT } from "./contact";
 import { MEMBERSHIP_PRICE_LINE } from "./offer";
+import { smallCentsHtml } from "./price-text";
 
 export type EmailKey =
   | "welcome"
@@ -255,7 +256,7 @@ export function renderEmail(
   const site = opts.siteUrl.replace(/\/$/, "");
   const url = spec.cta ? `${site}${spec.cta.path}` : null;
   const paras = spec.paragraphs
-    .map((p) => `<p style="margin:0 0 16px">${esc(p)}</p>`)
+    .map((p) => `<p style="margin:0 0 16px">${smallCentsHtml(esc(p))}</p>`)
     .join("");
   const cta = spec.cta
     ? `<p style="margin:0 0 20px"><a href="${esc(url as string)}" style="${BTN}">${esc(spec.cta.label)}</a></p>`
@@ -347,7 +348,7 @@ export function renderReceipt(d: ReceiptData, opts: RenderOptions): RenderedEmai
 <div style="background:#f3f4f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden">
 <tr><td style="background:#1b1b36;padding:20px 24px"><div style="color:#c8a84b;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold">Chardikala Fitness &amp; Performance</div><div style="color:#ffffff;font-size:22px;font-weight:bold;margin-top:4px">Chardikala Fitness</div></td></tr>
-<tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55"><h1 style="margin:0 0 12px;font-size:20px">${esc(`Thank you, ${name}`)}</h1>${paras.map((p) => `<p style="margin:0 0 16px">${esc(p)}</p>`).join("")}${main ? `<p style="margin:0 0 20px"><a href="${esc(main.url)}" style="${BTN}">${esc(main.label)}</a></p>` : ""}${links.map((l) => `<p style="margin:0 0 12px"><a href="${esc(l.url)}" style="color:#1b1b36;font-weight:bold">${esc(l.label)}</a></p>`).join("")}${android ? `<p style="margin:0;color:#5b6075;font-size:13px">${esc(android)}</p>` : ""}</td></tr>
+<tr><td style="padding:24px;color:#1b1b36;font-size:15px;line-height:1.55"><h1 style="margin:0 0 12px;font-size:20px">${esc(`Thank you, ${name}`)}</h1>${paras.map((p) => `<p style="margin:0 0 16px">${smallCentsHtml(esc(p))}</p>`).join("")}${main ? `<p style="margin:0 0 20px"><a href="${esc(main.url)}" style="${BTN}">${esc(main.label)}</a></p>` : ""}${links.map((l) => `<p style="margin:0 0 12px"><a href="${esc(l.url)}" style="color:#1b1b36;font-weight:bold">${esc(l.label)}</a></p>`).join("")}${android ? `<p style="margin:0;color:#5b6075;font-size:13px">${esc(android)}</p>` : ""}</td></tr>
 <tr><td style="padding:0 24px 8px">${WHATSAPP_BUTTON}</td></tr>
 <tr><td style="padding:14px 24px;border-top:1px solid #dfe2ec;color:#5b6075;font-size:12px;line-height:1.5">Chardikala Fitness &amp; Performance, Surrey, British Columbia, Canada. Need help? Reply to this email.</td></tr>
 </table></div></body></html>`;

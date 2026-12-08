@@ -3,6 +3,7 @@ import { memberAccessHref } from "@/components/app/MemberAccessBar";
 import { Cap, Card } from "@/components/app/ui";
 import { flags } from "@/lib/flags";
 import { isNativeApp } from "@/lib/native";
+import { PriceText } from "@/components/ui/PriceText";
 
 /** Only benefits that exist today are listed. Billing terms are never hidden. */
 export async function Paywall({
@@ -60,7 +61,9 @@ export async function Paywall({
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-lg font-extrabold text-brand">{price}</p>
+      <p className="mt-3 text-lg font-extrabold text-brand">
+        <PriceText>{price}</PriceText>
+      </p>
       <p className="text-[10.5px] text-muted">
         Renews monthly until you cancel. Cancel any time in Profile. Access continues to
         the end of the paid period.

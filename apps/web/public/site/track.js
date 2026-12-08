@@ -4,7 +4,7 @@
    - Every page: GA4 page_view (automatic) + Meta PageView (browser + server).
    - Every button and link: GA4 "button_click" + Meta "ButtonClick" (label, page, link).
    - Every form sent, scroll depth (25/50/75/90%) and time on page (30 s, 2 min): GA4 + Meta custom events.
-   - Any Stripe payment link -> InitiateCheckout (CK Membership with its value, 249).
+   - Any Stripe payment link -> InitiateCheckout (CK Membership with its value, 249.98).
    - Key actions: WhatsApp -> Contact, consultation page -> ViewContent, booking confirmed (/consult) -> Schedule, Stripe checkout -> InitiateCheckout,
      paid -> Purchase, intro video -> ViewContent, app sign-up link -> Lead (all browser + server).
    Never loaded inside the CK Fitness iPhone/Android app. No names, emails or health data. */
@@ -120,8 +120,8 @@
       meta("Lead", { content_name: "App Store link" });
       ev("generate_lead", { method: "app_store_link" });
     } else if (/buy\.stripe\.com\/28E3cve5Q2J76WXd2aawo0y/i.test(href)) {
-      meta("InitiateCheckout", { value: 249, currency: "CAD", content_name: "CK Membership" });
-      ev("begin_checkout", { value: 249, currency: "CAD", items: [{ item_name: "CK Membership" }] });
+      meta("InitiateCheckout", { value: 249.98, currency: "CAD", content_name: "CK Membership" });
+      ev("begin_checkout", { value: 249.98, currency: "CAD", items: [{ item_name: "CK Membership" }] });
     } else if (/buy\.stripe\.com\//i.test(href)) {
       meta("InitiateCheckout", { currency: "CAD", content_name: p.button_text });
       ev("begin_checkout", { currency: "CAD", items: [{ item_name: p.button_text }] });

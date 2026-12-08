@@ -24,7 +24,7 @@ Website (`apps/web/public/site/track.js`) and app (`apps/web/src/components/AdTr
 | Any form sent (website)                                  | form_submit_site                                       | FormSubmit (custom)                                  |
 | Scroll 25 / 50 / 75 / 90% (website)                      | scroll_depth (percent)                                 | ScrollDepth (custom)                                 |
 | Page open 30 s and 2 min (website)                       | time_on_page (seconds)                                 | TimeOnPage (custom)                                  |
-| CK Membership payment link                               | begin_checkout ($249 CAD)                              | InitiateCheckout ($249)                              |
+| CK Membership payment link                               | begin_checkout ($249.98 CAD)                           | InitiateCheckout ($249.98)                           |
 | Any other Stripe link (studio, bootcamp, online club)    | begin_checkout (button text)                           | InitiateCheckout                                     |
 | Click towards the consultation page (/consult, /book)    | book_consultation                                      | (none)                                               |
 | Picks a time on /consult (our own calendar)              | booking_started                                        | BookingStarted (custom)                              |

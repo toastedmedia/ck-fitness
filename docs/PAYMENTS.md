@@ -32,23 +32,23 @@ Admin -> Text messages is switched on (Twilio keys not added yet, so today only 
 
 ## Selling with payment links
 
-**Price since 2026-12-06 (owner decision):** $200 joining fee + $49 in month 1, $49 a month in months 2 to 6, then $30 a
+**Price since 2026-12-08 (owner decision; was $200 / $49 / $30 from 2026-12-06):** $199.99 joining fee + $49.99 in month 1, $49.99 a month in months 2 to 6, then $29.99 a
 month for good. All before GST; Stripe adds GST (HST in provinces that charge it) at checkout. Returning members pay the same.
 
-| Who                    | Link                                           | Charged (before GST)                                                        |
-| ---------------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| Everyone (new or back) | https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y | $200 + $49 today, $49 a month to month 6, then $30; promotion codes allowed |
-| Old rejoin link ($100) | https://buy.stripe.com/fZufZh3rc3Nb1CD0foawo0z | **Switched off 2026-12-06**; its page points to the link above              |
+| Who                    | Link                                           | Charged (before GST)                                                                                         |
+| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Everyone (new or back) | https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y | $199.99 + $49.99 today ($249.98 before GST), $49.99 a month to month 6, then $29.99; promotion codes allowed |
+| Old rejoin link ($100) | https://buy.stripe.com/fZufZh3rc3Nb1CD0foawo0z | **Switched off 2026-12-06**; its page points to the link above                                               |
 
-**Joining-fee codes** (the joining fee only, once, no expiry or limit): **CKHALF7K4** = 50% off ($100 instead of $200),
+**Joining-fee codes** (the joining fee only, once, no expiry or limit): **CKHALF7K4** = 50% off (about $100 instead of $199.99),
 **CKFREE9R2** = joining fee free. Older account-wide coupons ($20 off 3 months, $25 off 2 months, $50 off once) also still
 work on the link; switch their codes off in Stripe if they should not.
 
-**How $49 becomes $30 (automatic):** a payment link can only start a subscription on one price, so it starts on the $49 price.
+**How $49.99 becomes $29.99 (automatic):** a payment link can only start a subscription on one price, so it starts on the $49.99 price.
 The first time the app sees the subscription (webhook, or the 5-minute job as a safety net) `ensureIntroSchedule` in
-`lib/stripe.ts` gives it a Stripe **subscription schedule**: phase 1 = $49 for 6 months from the start, phase 2 = $30 with no
+`lib/stripe.ts` gives it a Stripe **subscription schedule**: phase 1 = $49.99 for 6 months from the start, phase 2 = $29.99 with no
 end, then the schedule releases the subscription. GST stays on (automatic tax in both phases), no proration. A subscription
-that already has a schedule, or is not on the $49 price, is left alone. Visible in Stripe -> the subscription -> Schedule.
+that already has a schedule, or is not on the $49.99 price (or the old $49 one), is left alone. Visible in Stripe -> the subscription -> Schedule.
 
 - **Access:** the webhook (and `/api/cron/memberships`, every 5 minutes) matches the payment to the app account with the
   **same email**, or, if the email matches nobody (typed wrong), the **same phone number** (both payment links require a
@@ -86,7 +86,7 @@ Apple's server notifications or RevenueCat, without changing any access check. T
 
 ## Prices in Stripe (set up 2026-11-30)
 
-Account CHARDIKALA FITNESS AND PERFORMANCE INC. Product "CK Membership" (`prod_VR0kCE7DSr1suw`) with **$49.00 CAD monthly**
+Account CHARDIKALA FITNESS AND PERFORMANCE INC. Product "CK Membership" (`prod_VR0kCE7DSr1suw`) with **$49.99 CAD monthly** (`price_1UkXIyElrvZ8ClXgTVlLakYM`, first 6 months, 2026-12-08) and **$29.99 CAD monthly** (`price_1UkXJGElrvZ8ClXgtpqHFiZd`, after, 2026-12-08), joining fee **$199.99** (`price_1UkXJzElrvZ8ClXgyGtuYuel`); older, no longer on the link: **$49.00 CAD monthly**
 (`price_1UjkSEElrvZ8ClXgEzlLTrqI`, first 6 months, added 2026-12-06) and **$30.00 CAD monthly** (`price_1UhZqiElrvZ8ClXgPfwcqBHW`,
 from month 7); the old $31.49 default price is unused (only the switched-off in-app checkout would read `STRIPE_PRICE_ID`).
 "CK Membership joining fee" ($200.00) and "CK Membership rejoin fee" ($100.00, no longer sold), all tax exclusive. Coupons "Half off joining fee"
@@ -97,7 +97,7 @@ are switched off.
 
 ## Stripe setup checklist
 
-- Product "CK Membership" needs two monthly CAD prices, tax exclusive: $49 (first 6 months) and $30 (after). Their ids live in `packages/core/src/offer.ts` (override with `STRIPE_INTRO_PRICE_ID` / `STRIPE_MONTHLY_PRICE_ID`). Add the event `subscription_schedule.*` only if you want schedule changes logged; the app does not need it.
+- Product "CK Membership" needs two monthly CAD prices, tax exclusive: $49.99 (first 6 months) and $29.99 (after). Their ids live in `packages/core/src/offer.ts` (override with `STRIPE_INTRO_PRICE_ID` / `STRIPE_MONTHLY_PRICE_ID`). Add the event `subscription_schedule.*` only if you want schedule changes logged; the app does not need it.
 - Developers -> Webhooks -> add endpoint `https://<your-domain>/api/stripe/webhook` with events:
   `checkout.session.completed`, `customer.subscription.created|updated|deleted|paused|resumed`, `invoice.paid`, `invoice.payment_failed`.
   Copy the signing secret to `STRIPE_WEBHOOK_SECRET`.
@@ -124,8 +124,10 @@ Admin -> Money -> Payments and Admin -> KPIs split members three ways (`memberKi
 - **Test or internal:** given by hand to your own or test accounts. Left out of every member count.
 
 Set it on the person's page: Overview -> Assign manually -> Type. **Monthly revenue** is read live from Stripe: every active
-or in-grace CK Membership subscription at the price it is charged this month ($49 or $30), before GST.
+or in-grace CK Membership subscription at the price it is charged this month ($49.99 or $29.99), before GST.
 
 ## Manually assigned premium clients
 
 Staff can insert a `memberships` row with `provider = 'manual'`, `entitlement = 'ck_premium'`. Stripe webhooks never overwrite manual rows.
+
+**Prices shown with small cents (2026-12-08):** pages and emails show $199.99 as $199 with a small raised .99 (`PriceText` component on the web, `smallCentsHtml` in emails; `packages/core/src/price-text.ts`). The same payment link was edited in Stripe (its URL did not change). Nobody was on the old $49 / $30 prices.

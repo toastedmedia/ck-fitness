@@ -11,9 +11,9 @@ import {
 describe("membership offer", () => {
   it("says the price in one line", () => {
     expect(MEMBERSHIP_PRICE_LINE).toBe(
-      "$200 joining fee, then $49 a month for the first 6 months, then $30 a month, plus GST",
+      "$199.99 joining fee, then $49.99 a month for the first 6 months, then $29.99 a month, plus GST",
     );
-    expect(MEMBERSHIP_FIRST_PAYMENT).toBe(249);
+    expect(MEMBERSHIP_FIRST_PAYMENT).toBe(249.98);
   });
   it("fills in the account on the payment link", () => {
     const u = new URL(joinUrl("u1", "a@b.co"));

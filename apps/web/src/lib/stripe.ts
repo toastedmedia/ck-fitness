@@ -80,7 +80,7 @@ const monthlyPrice = () =>
 
 /**
  * A payment link can only start a subscription on one price. A subscription that started on the
- * $49 intro price gets a schedule: $49 for the first 6 billing months from its start, then $30 a
+ * $49.99 intro price gets a schedule: $49.99 for the first 6 billing months from its start, then $29.99 a
  * month for good (the schedule then lets go of the subscription). Safe to call again: a
  * subscription that already has a schedule, or is not on the intro price, is left alone. Never throws.
  */
@@ -139,7 +139,7 @@ export async function syncSubscription(
   const sub = await stripe.subscriptions.retrieve(subscriptionId);
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   if (!isMembership(sub)) return false;
-  // $49 for the first 6 months, then $30: set once, even before the payer has an app account.
+  // $49.99 for the first 6 months, then $29.99: set once, even before the payer has an app account.
   await ensureIntroSchedule(stripe, sub);
 
   let userId = sub.metadata?.user_id || fallbackUserId;
@@ -311,7 +311,7 @@ export async function listInvoices(
 
 /**
  * What CK Membership brings in a month right now, before GST: each active (or in-grace)
- * subscription at the price it is charged this month ($49 in the first 6 months, $30 after).
+ * subscription at the price it is charged this month ($49.99 in the first 6 months, $29.99 after).
  * Null when Stripe is not connected. Read-only.
  */
 export async function membershipRevenue(): Promise<{

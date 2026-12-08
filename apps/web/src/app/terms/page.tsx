@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { isNativeApp } from "@/lib/native";
+import { PriceText } from "@/components/ui/PriceText";
 
 export const metadata: Metadata = { title: "Terms of Use" };
 
@@ -38,20 +39,22 @@ export default async function TermsPage() {
           <>
             <h2 className={h}>Membership and billing</h2>
             <p className="mt-2">
-              Chardikala Fitness membership costs a one-time joining fee of $200 CAD, then
-              $49 CAD per month for the first 6 months, then $30 CAD per month, plus GST
-              (or HST where your province charges it), added at checkout. The first
-              payment is the joining fee and the first month together. A discount code may
-              lower the joining fee. The monthly fee renews automatically until you
-              cancel. Cancel any time in Membership on our website or by contacting us;
-              you keep access until the end of the period you have paid for. If a renewal
-              payment fails we keep your access for 3 days while we try again. If it is
-              still unpaid, your membership is cancelled and your account moves to the
-              free plan. Rejoining after a membership has ended starts again at the same
-              price: the joining fee, 6 months at $49 CAD, then $30 CAD per month, plus
-              GST. Fees already paid are non-refundable except where the law requires, and
-              you can contact support if you think a charge is wrong. Prices may change
-              with notice before your next renewal.
+              Chardikala Fitness membership costs a one-time joining fee of{" "}
+              <PriceText>$199.99</PriceText> CAD, then <PriceText>$49.99</PriceText> CAD
+              per month for the first 6 months, then <PriceText>$29.99</PriceText> CAD per
+              month, plus GST (or HST where your province charges it), added at checkout.
+              The first payment is the joining fee and the first month together. A
+              discount code may lower the joining fee. The monthly fee renews
+              automatically until you cancel. Cancel any time in Membership on our website
+              or by contacting us; you keep access until the end of the period you have
+              paid for. If a renewal payment fails we keep your access for 3 days while we
+              try again. If it is still unpaid, your membership is cancelled and your
+              account moves to the free plan. Rejoining after a membership has ended
+              starts again at the same price: the joining fee, 6 months at{" "}
+              <PriceText>$49.99</PriceText> CAD, then <PriceText>$29.99</PriceText> CAD
+              per month, plus GST. Fees already paid are non-refundable except where the
+              law requires, and you can contact support if you think a charge is wrong.
+              Prices may change with notice before your next renewal.
             </p>
           </>
         )}

@@ -6,10 +6,12 @@ import {
   SCAN_LIMIT_PER_DAY,
   SCAN_SAFETY_CEILING,
   mergeGoals,
+  money,
   parseScanLimit,
   parseTesters,
 } from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
+import { PriceText } from "@/components/ui/PriceText";
 import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { SWITCHES, getSwitches } from "@/lib/switches";
@@ -136,10 +138,12 @@ export default async function AdminSettings({
           icon={STAT_ICONS.bolt}
           color="#C79A3B"
           label="Membership price"
-          value={`$${MEMBERSHIP_OFFER.introMonthly} then $${MEMBERSHIP_OFFER.monthly}`}
+          value={
+            <PriceText>{`${money(MEMBERSHIP_OFFER.introMonthly)} then ${money(MEMBERSHIP_OFFER.monthly)}`}</PriceText>
+          }
           note={
             <span className="text-muted">
-              {`$${MEMBERSHIP_OFFER.joiningFee} joining, ${MEMBERSHIP_OFFER.introMonths} months at $${MEMBERSHIP_OFFER.introMonthly}, + GST`}
+              <PriceText>{`${money(MEMBERSHIP_OFFER.joiningFee)} joining, ${MEMBERSHIP_OFFER.introMonths} months at ${money(MEMBERSHIP_OFFER.introMonthly)}, + GST`}</PriceText>
             </span>
           }
         />
@@ -191,8 +195,9 @@ export default async function AdminSettings({
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <p className="text-xs text-muted sm:col-span-2">
-                Price: {MEMBERSHIP_PRICE_LINE}. It is set in Stripe and in the code (one
-                payment link for everyone). The iPhone app never shows a price.
+                Price: <PriceText>{`${MEMBERSHIP_PRICE_LINE}.`}</PriceText> It is set in
+                Stripe and in the code (one payment link for everyone). The iPhone app
+                never shows a price.
               </p>
               <label className={lab}>
                 Support email

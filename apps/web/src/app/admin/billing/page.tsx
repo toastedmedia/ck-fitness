@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MEMBERSHIP_OFFER, memberKind, resolveMembership } from "@ck/core";
+import { MEMBERSHIP_OFFER, money, memberKind, resolveMembership } from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { H1, Panel, Status, Table, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
@@ -126,7 +126,7 @@ export default async function AdminBilling({
           note={
             <span className="text-muted">
               {revenue
-                ? `before GST: ${revenue.intro} at $${MEMBERSHIP_OFFER.introMonthly}, ${revenue.regular} at $${MEMBERSHIP_OFFER.monthly} by card${cash.length ? `, ${cash.length} in cash ($${cashMonthly})` : ""}. Complimentary = $0`
+                ? `before GST: ${revenue.intro} at ${money(MEMBERSHIP_OFFER.introMonthly)}, ${revenue.regular} at ${money(MEMBERSHIP_OFFER.monthly)} by card${cash.length ? `, ${cash.length} in cash ($${cashMonthly})` : ""}. Complimentary = $0`
                 : "Stripe not connected"}
             </span>
           }

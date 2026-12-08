@@ -1,5 +1,6 @@
 /** Marketing emails written in the admin. Pure functions so the preview and the real send are identical. */
 import { WHATSAPP_BUTTON, WHATSAPP_TEXT } from "./contact";
+import { smallCentsHtml } from "./price-text";
 
 export interface Campaign {
   subject: string;
@@ -167,7 +168,9 @@ export function renderCampaign(
   );
   const url = c.ctaLabel.trim() ? safeCtaUrl(ctaUrl, opts.siteUrl) : null;
   const blocks = campaignBlocks(c.body);
-  const parts = blocks.map((x) => blockHtml(x, (t) => esc(fill(t, name))));
+  const parts = blocks.map((x) =>
+    blockHtml(x, (t) => smallCentsHtml(esc(fill(t, name)))),
+  );
   // The picture sits in the middle of the email (after the greeting and first lines), smaller than
   // the card and with curved corners. "data:image" is the editor's preview of a file not saved yet.
   if (
