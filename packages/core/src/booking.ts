@@ -329,3 +329,112 @@ export function phoneLabel(phone: string): string {
   const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(phone.trim());
   return m ? `+1 ${m[1]}-${m[2]}-${m[3]}` : phone;
 }
+
+/** One slot in the coach's "Block time" day view. */
+export interface DayCell {
+  start: string;
+  end: string;
+  label: string;
+  /** free = bookable, blocked = closed by staff, booked = someone has it, google = busy in Google Calendar, past = too soon or gone. */
+  state: "free" | "blocked" | "booked" | "google" | "past";
+  /** Who booked it (first name), for booked cells. */
+  who?: string;
+}
+
+/**
+ * Every slot of one day within the opening hours, with its state, for staff to tap and block or
+ * open (Admin -> Calendar -> Block time). Booked and Google-busy slots cannot be toggled.
+ */
+export function dayCells(input: {
+  day: string;
+  settings: BookingSettings;
+  availability: AvailabilityWindow[];
+  blocks: TimeRange[];
+  google: TimeRange[];
+  bookings: (TimeRange & { name?: string })[];
+  now: Date;
+}): DayCell[] {
+  const s = input.settings;
+  const tz = s.timezone || BOOKING_TZ;
+  const slotMs = Math.max(5, s.slotMinutes) * 60000;
+  const earliest = input.now.getTime() + Math.max(0, s.minNoticeMinutes) * 60000;
+  const wd = dayOfWeek(input.day);
+  const out: DayCell[] = [];
+  for (const w of input.availability
+    .filter((x) => x.weekday === wd && isTime(x.start) && isTime(x.end))
+    .sort((a, b) => minutesOf(a.start) - minutesOf(b.start))) {
+    const wEnd = zonedTime(input.day, w.end, tz).getTime();
+    for (
+      let t = zonedTime(input.day, w.start, tz).getTime();
+      t + slotMs <= wEnd;
+      t += slotMs
+    ) {
+      const end = t + slotMs;
+      const start = new Date(t).toISOString();
+      if (out.some((c) => c.start === start)) continue;
+      const booked = input.bookings.find((b) => overlaps(t, end, b));
+      const state: DayCell["state"] = booked
+        ? "booked"
+        : input.blocks.some((b) => overlaps(t, end, b))
+          ? "blocked"
+          : input.google.some((b) => overlaps(t, end, b))
+            ? "google"
+            : t < earliest
+              ? "past"
+              : "free";
+      out.push({
+        start,
+        end: new Date(end).toISOString(),
+        label: timeLabel(start, tz),
+        state,
+        ...(booked?.name ? { who: booked.name } : {}),
+      });
+    }
+  }
+  return out;
+}
+
+/** Joins touching or overlapping ranges, so tapping 3 slots in a row saves one block. */
+export function mergeRanges(
+  ranges: { start: string; end: string }[],
+): { start: string; end: string }[] {
+  const sorted = [...ranges]
+    .map((r) => [new Date(r.start).getTime(), new Date(r.end).getTime()] as const)
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  for (const [a, b] of sorted) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out.map(([a, b]) => ({
+    start: new Date(a).toISOString(),
+    end: new Date(b).toISOString(),
+  }));
+}
+
+/** What is left of a block after opening some times inside it (0, 1 or 2 pieces per cut). */
+export function cutRange(
+  block: TimeRange,
+  cuts: { start: string; end: string }[],
+): TimeRange[] {
+  let pieces: [number, number][] = [
+    [new Date(block.starts_at).getTime(), new Date(block.ends_at).getTime()],
+  ];
+  for (const c of cuts) {
+    const cs = new Date(c.start).getTime();
+    const ce = new Date(c.end).getTime();
+    pieces = pieces.flatMap(([a, b]) => {
+      if (ce <= a || cs >= b) return [[a, b] as [number, number]];
+      const keep: [number, number][] = [];
+      if (cs > a) keep.push([a, cs]);
+      if (ce < b) keep.push([ce, b]);
+      return keep;
+    });
+  }
+  return pieces.map(([a, b]) => ({
+    starts_at: new Date(a).toISOString(),
+    ends_at: new Date(b).toISOString(),
+  }));
+}

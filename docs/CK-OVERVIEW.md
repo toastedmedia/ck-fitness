@@ -25,7 +25,7 @@ run by **Kv** and **Chanveer**. Coach Chanveer leads the coaching and is the fac
 1. **Find us:** Instagram, Meta ads, Google, word of mouth, the Winter Challenge.
 2. **Website** chardikalafitness.com: Winter Challenge page, `/links` (link-in-bio page: App Store card, 12-Week card, app
    benefits, WhatsApp, Instagram), `/consult` (book a free 15-minute call with Chanveer), older programme pages.
-3. **Free consultation**, booked online (Mon-Fri 6-8 PM Vancouver), with confirmation, reminder, move and cancel emails.
+3. **Free consultation**, booked online (every day 8 AM-8 PM Vancouver; staff block times in Admin -> Calendar -> Block time), with confirmation, reminder, move and cancel emails.
 4. **Free app account** (App Store on iPhone; the web app on Android and computers): free trainings, daily routine, progress.
 5. **CK Membership:** studio clients get the member trainings switched on by staff; others buy through Stripe payment links
    sent by email or WhatsApp ($199.99 joining fee, then $49.99 a month for the first 6 months, then $29.99 a month, plus GST; rejoining costs the same). Single programmes such as the Winter

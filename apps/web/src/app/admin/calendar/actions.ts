@@ -1,7 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { BOOKING_TZ, cleanEmail, isTime, normalizePhone, zonedTime } from "@ck/core";
+import {
+  BOOKING_TZ,
+  cleanEmail,
+  cutRange,
+  isTime,
+  mergeRanges,
+  normalizePhone,
+  zonedTime,
+} from "@ck/core";
 import { audit, requireStaff } from "@/lib/admin";
 import {
   cancelBooking,
@@ -254,4 +262,74 @@ export async function googleSyncUpcoming(): Promise<void> {
     .limit(200);
   for (const b of (data ?? []) as BookingRow[]) await syncBookingEvent(db, b);
   redirect(`/admin/calendar?view=settings&saved=google_sync&n=${(data ?? []).length}`);
+}
+
+/**
+ * Admin -> Calendar -> Block time: close (blocked = true) or reopen (false) a set of times.
+ * Closing saves one block per run of touching times; reopening cuts those times out of any block,
+ * keeping the rest of a longer block (for example a whole day off) in place.
+ */
+export async function setTimesBlocked(
+  ranges: { start: string; end: string }[],
+  blocked: boolean,
+): Promise<{ ok: boolean }> {
+  const { db, user, supabase } = await staff();
+  const now = Date.now();
+  const clean = mergeRanges(
+    (Array.isArray(ranges) ? ranges : []).slice(0, 200).filter((r) => {
+      const a = Date.parse(r?.start);
+      const b = Date.parse(r?.end);
+      return (
+        Number.isFinite(a) &&
+        Number.isFinite(b) &&
+        b > a &&
+        b - a <= 86400000 &&
+        b > now - 86400000 &&
+        a < now + 200 * 86400000
+      );
+    }),
+  );
+  if (!clean.length) return { ok: false };
+  if (blocked) {
+    const { error } = await db.from("booking_blocks").insert(
+      clean.map((r) => ({
+        starts_at: r.start,
+        ends_at: r.end,
+        reason: "Blocked in Block time",
+        created_by: user.id,
+      })),
+    );
+    if (error) return { ok: false };
+  } else {
+    const first = clean[0]!.start;
+    const last = clean[clean.length - 1]!.end;
+    const { data } = await db
+      .from("booking_blocks")
+      .select("id, starts_at, ends_at, reason")
+      .lt("starts_at", last)
+      .gt("ends_at", first);
+    for (const b of (data ?? []) as {
+      id: string;
+      starts_at: string;
+      ends_at: string;
+      reason: string;
+    }[]) {
+      const rest = cutRange(b, clean);
+      await db.from("booking_blocks").delete().eq("id", b.id);
+      if (rest.length)
+        await db
+          .from("booking_blocks")
+          .insert(rest.map((r) => ({ ...r, reason: b.reason, created_by: user.id })));
+    }
+  }
+  await audit(
+    supabase,
+    user.id,
+    blocked ? "booking.block" : "booking.unblock",
+    "booking_blocks",
+    {
+      ranges: clean,
+    },
+  );
+  return { ok: true };
 }

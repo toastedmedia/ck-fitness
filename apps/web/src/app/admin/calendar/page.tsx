@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BOOKING_TZ, WEEKDAYS, dayKey, dayLabel, timeLabel } from "@ck/core";
+import {
+  BOOKING_TZ,
+  WEEKDAYS,
+  addDays,
+  dayCells,
+  dayKey,
+  dayLabel,
+  timeLabel,
+} from "@ck/core";
+import { BlockGrid } from "./BlockGrid";
 import {
   ABtn,
   Flash,
@@ -93,6 +102,7 @@ export default async function CalendarPage({
 }: {
   searchParams: Promise<{
     view?: string;
+    day?: string;
     saved?: string;
     error?: string;
     book?: string;
@@ -103,6 +113,7 @@ export default async function CalendarPage({
   const sp = await searchParams;
   const { db } = await requireStaff([...CRM_ROLES]);
   const settingsView = sp.view === "settings";
+  const blockView = sp.view === "block";
   const now = new Date();
   const st = await freeSlots(db, now);
   const past = sp.past === "1";
@@ -177,23 +188,88 @@ export default async function CalendarPage({
 
   const tabs = (
     <nav aria-label="Calendar sections" className={tabBar}>
-      {[
-        ["Bookings", "/admin/calendar"],
-        ["Hours and settings", "/admin/calendar?view=settings"],
-      ].map(([label, href]) => (
+      {(
+        [
+          ["Bookings", "/admin/calendar", !settingsView && !blockView],
+          ["Block time", "/admin/calendar?view=block", blockView],
+          ["Hours and settings", "/admin/calendar?view=settings", settingsView],
+        ] as const
+      ).map(([label, href, on]) => (
         <Link
           key={href}
-          href={href!}
-          aria-current={
-            (label === "Hours and settings") === settingsView ? "page" : undefined
-          }
-          className={tabCls((label === "Hours and settings") === settingsView)}
+          href={href}
+          aria-current={on ? "page" : undefined}
+          className={tabCls(on)}
         >
           {label}
         </Link>
       ))}
     </nav>
   );
+
+  // Block time: one day of slots to tap closed or open (like busy time in Google Calendar).
+  const blockDays = Array.from({ length: st.settings.maxDaysAhead + 1 }, (_, i) =>
+    addDays(today, i),
+  );
+  const blockDay =
+    sp.day && /^\d{4}-\d{2}-\d{2}$/.test(sp.day) && blockDays.includes(sp.day)
+      ? sp.day
+      : today;
+  const blockSection = blockView ? (
+    <Panel title="Block time">
+      <p className="mb-3 text-xs text-muted">
+        Pick a day, then tap any open time to block it so nobody can book it. Tap a
+        blocked time to open it again. Times are Pacific (Vancouver). Days off for several
+        days and other busy times are under Hours and settings.
+      </p>
+      <nav aria-label="Days" className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        {blockDays.map((d) => {
+          const on = d === blockDay;
+          const [wd, rest] = [
+            new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", {
+              weekday: "short",
+              timeZone: "UTC",
+            }),
+            new Date(`${d}T12:00:00Z`).toLocaleDateString("en-CA", {
+              month: "short",
+              day: "numeric",
+              timeZone: "UTC",
+            }),
+          ];
+          return (
+            <Link
+              key={d}
+              href={`/admin/calendar?view=block&day=${d}`}
+              aria-current={on ? "date" : undefined}
+              className={`grid min-w-16 shrink-0 place-items-center rounded-xl border px-3 py-2 text-center text-xs ${on ? "border-brand bg-brand text-on-brand" : "border-[#dfe3ec] bg-white text-brand"}`}
+            >
+              <b className="text-sm">{wd}</b>
+              {rest}
+            </Link>
+          );
+        })}
+      </nav>
+      <h3 className="mb-3 text-sm font-bold text-brand">{dayLabel(blockDay)}</h3>
+      <BlockGrid
+        key={blockDay}
+        cells={dayCells({
+          day: blockDay,
+          settings: st.settings,
+          availability: st.availability,
+          blocks: st.blocks,
+          google: st.outside,
+          bookings: bookings
+            .filter((b) => b.status === "booked")
+            .map((b) => ({
+              starts_at: b.starts_at,
+              ends_at: b.ends_at,
+              name: b.first_name,
+            })),
+          now,
+        })}
+      />
+    </Panel>
+  ) : null;
 
   return (
     <>
@@ -218,7 +294,7 @@ export default async function CalendarPage({
               Leads
             </Link>
             <a
-              href={settingsView ? "/admin/calendar#book" : "#book"}
+              href={settingsView || blockView ? "/admin/calendar#book" : "#book"}
               className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand shadow-sm"
             >
               + Add a booking
@@ -253,7 +329,9 @@ export default async function CalendarPage({
       ) : null}
       {tabs}
 
-      {!settingsView ? (
+      {blockView ? (
+        blockSection
+      ) : !settingsView ? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
@@ -740,7 +818,7 @@ export default async function CalendarPage({
                       name="start"
                       required
                       step={300}
-                      defaultValue="18:00"
+                      defaultValue="08:00"
                       className={field}
                     />
                   </label>
