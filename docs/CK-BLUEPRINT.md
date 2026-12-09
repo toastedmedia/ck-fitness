@@ -174,8 +174,10 @@ in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) 
 ### Calendar
 
 Bookings by day: Call/WhatsApp, Done, No-show, Undo, Move (with email), Cancel (with or without email), resend confirmation,
-**+ Add a booking**. **Hours and settings:** online booking on/off, weekly hours, days off and busy times, length, buffer,
-notice, days ahead, who is emailed, Google Calendar connect and feed.
+**+ Add a booking**. **Block time:** pick a day, tap any open time to block it (tap again to open it); quick buttons Block
+whole day / Open whole day / Block morning / afternoon / evening; booked times show the person's first name; the booking
+page updates at once. **Hours and settings:** online booking on/off, weekly hours (every day 8 AM-8 PM Vancouver since
+2026-12-08), days off for several days, length, buffer, notice, days ahead, who is emailed, Google Calendar connect and feed.
 
 ### Trainings (content)
 
@@ -226,7 +228,7 @@ button to any app page or training.
 
 ### System
 
-**KPIs** (sign-ups, workouts, trends), **Settings** (price text, referral reward, score weights, support email, mailing
+**KPIs** (sign-ups, workouts, trends), **Settings** (feature switches, Extra AI scans per account (Unlimited or a number a day), price text, referral reward, score weights, support email, mailing
 address, AI scan limits, Nutrition testers), **Calorie test** (Opus vs Sonnet against weighed meals), **Billing** (Stripe),
 **Android test app** (download link for 15 minutes + install steps), **Audit log**.
 
