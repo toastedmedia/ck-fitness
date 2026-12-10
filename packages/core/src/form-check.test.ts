@@ -126,4 +126,87 @@ describe("form check", () => {
       repScore(squatChecks(rep)),
     );
   });
+
+  it("times the lowering from when she really starts to move", () => {
+    const reps = findReps(measureFrames(clip(3, 2, 1), 1));
+    for (const r of reps) {
+      expect(Math.abs(r.downSec - 2)).toBeLessThanOrEqual(0.35);
+      expect(Math.abs(r.upSec - 1)).toBeLessThanOrEqual(0.3);
+    }
+  });
+
+  it("is not thrown by left/right mix-ups or glitch frames", () => {
+    const frames = clip(3).map((f, i) => {
+      const p = f.p!.map((q) => ({ ...q }));
+      // the far leg, slightly offset and less sure
+      for (const [a, b] of [
+        [11, 12],
+        [23, 24],
+        [25, 26],
+        [27, 28],
+        [29, 30],
+        [31, 32],
+      ] as const)
+        p[b] = { x: p[a]!.x + 0.01, y: p[a]!.y, v: 0.7 };
+      // MediaPipe swapping the labels every few frames
+      if (i % 4 === 0)
+        for (const [a, b] of [
+          [11, 12],
+          [23, 24],
+          [25, 26],
+          [27, 28],
+          [29, 30],
+          [31, 32],
+        ] as const)
+          [p[a], p[b]] = [p[b]!, p[a]!];
+      // a glitch: the knee jumps across the picture for one frame
+      if (i % 13 === 5) {
+        p[25] = { x: 0.1, y: 0.2, v: 0.9 };
+        p[26] = { x: 0.1, y: 0.2, v: 0.9 };
+      }
+      return { t: f.t, p };
+    });
+    const reps = findReps(measureFrames(frames, 1));
+    expect(reps).toHaveLength(3);
+    for (const r of reps) {
+      expect(Math.abs(r.thighBottom - 5)).toBeLessThanOrEqual(5);
+      expect(Math.abs(r.torsoBottom - 35)).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("uses 3D points: a phone at 45 degrees and tilted still reads true angles", () => {
+    // Body in 3D (metres, y down), facing +x; the camera looks from 45 degrees and is rolled 10.
+    const turn = rad(45);
+    const roll = rad(10);
+    const view = (x: number, y: number, z: number): [number, number, number] => {
+      const x1 = x * Math.cos(turn) + z * Math.sin(turn);
+      const z1 = -x * Math.sin(turn) + z * Math.cos(turn);
+      return [
+        x1 * Math.cos(roll) - y * Math.sin(roll),
+        x1 * Math.sin(roll) + y * Math.cos(roll),
+        z1,
+      ];
+    };
+    const frames = clip(3).map((f) => ({
+      t: f.t,
+      p: f.p!.map((q) => {
+        const w = view(q.x - 0.5, q.y - 0.7, 0);
+        // the flat picture is the (distorted) projection
+        return { x: 0.5 + w[0], y: 0.7 + w[1], v: q.v, w };
+      }),
+    }));
+    const info = { mode: "2d" as const, tilt: 0, used: 0 } as {
+      mode: "2d" | "3d";
+      tilt: number;
+      used: number;
+    };
+    const reps = findReps(measureFrames(frames, 1, undefined, 0.5, info));
+    expect(info.mode).toBe("3d");
+    expect(Math.abs(info.tilt - 10)).toBeLessThanOrEqual(2);
+    expect(reps).toHaveLength(3);
+    for (const r of reps) {
+      expect(Math.abs(r.thighBottom - 5)).toBeLessThanOrEqual(4);
+      expect(Math.abs(r.torsoBottom - 35)).toBeLessThanOrEqual(4);
+    }
+  });
 });

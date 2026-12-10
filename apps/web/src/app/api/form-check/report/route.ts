@@ -12,7 +12,7 @@ export const maxDuration = 60;
 const Input = z.object({
   exercise: z.literal("squat"),
   firstName: z.string().max(40).optional(),
-  side: z.enum(["left", "right"]),
+  side: z.enum(["left", "right", "both"]),
   average: z.number().min(0).max(100),
   reps: z
     .array(

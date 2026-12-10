@@ -11,7 +11,7 @@ import {
   type StickPose,
 } from "@ck/core";
 import { Button, Card, Cap } from "@/components/app/ui";
-import { BONES, loadPose, trackVideo } from "@/lib/pose-runner";
+import { BONES, loadPose, poseModel, trackVideo } from "@/lib/pose-runner";
 import { saveReferenceAction } from "@/app/(app)/form-check/actions";
 import type { FormReport } from "@/app/api/form-check/report/route";
 
@@ -124,7 +124,7 @@ function MemberCheck({
       }
       await loadPose();
       const frames = await trackVideo(v, {
-        fps: 15,
+        fps: v.duration <= 25 ? 20 : 15,
         signal: cancel.current,
         onProgress: (share) =>
           setStage({
@@ -206,6 +206,7 @@ function MemberCheck({
           videoRef={videoRef}
           url={url}
           frames={stage.k === "done" ? stage.frames : null}
+          trace={stage.k === "done" ? stage.a.trace : null}
         />
       )}
 
@@ -228,7 +229,8 @@ function MemberCheck({
             />
           </div>
           <p className="mt-1 text-[11px] text-muted">
-            All on your phone. A 15-second clip takes about half a minute.
+            All on your phone, with the most accurate body tracker. A 15-second clip takes
+            about a minute; keep this screen open.
           </p>
         </Card>
       )}
@@ -401,12 +403,14 @@ function SkeletonVideo({
   videoRef,
   url,
   frames,
+  trace,
   crossOrigin,
   start = 0,
 }: {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   url: string;
   frames: FormFrame[] | null;
+  trace?: SquatAnalysis["trace"] | null;
   crossOrigin?: boolean;
   start?: number;
 }) {
@@ -457,12 +461,26 @@ function SkeletonVideo({
             ctx.fill();
           }
         }
+        // The measured angles at this moment, so she can check them against the picture.
+        if (trace?.length) {
+          let m = trace[0]!;
+          for (const x of trace) if (Math.abs(x.t - t) < Math.abs(m.t - t)) m = x;
+          if (Math.abs(m.t - t) < 0.2) {
+            const text = `knee ${m.knee}°  thigh ${m.thigh <= 0 ? "at/below parallel" : m.thigh + "° above"}  torso ${m.torso}°`;
+            ctx.font = "600 12px system-ui, sans-serif";
+            const w = ctx.measureText(text).width;
+            ctx.fillStyle = "rgba(15,23,42,0.75)";
+            ctx.fillRect(8, 8, w + 12, 22);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(text, 14, 23);
+          }
+        }
       }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [frames, videoRef, start]);
+  }, [frames, trace, videoRef, start]);
 
   return (
     <div className="relative overflow-hidden rounded-card bg-black">
@@ -707,11 +725,12 @@ function Results({
           </p>
         )}
         <p className="mt-2 text-[10px] text-muted">
-          Measured from the {a.side} side, {a.framesWithBody} of {a.framesAnalysed}{" "}
-          frames. One camera gives estimates, not lab numbers. Technique feedback only,
-          not medical advice.
+          Both legs measured, {a.framesWithBody} of {a.framesAnalysed} frames. One camera
+          gives estimates, not lab numbers. Technique feedback only, not medical advice.
         </p>
       </Card>
+
+      <HowMeasured a={a} />
 
       {history.length > 1 && (
         <Card>
@@ -748,6 +767,111 @@ function Results({
 
       <Button onClick={onAgain}>Check another set</Button>
     </div>
+  );
+}
+
+/* The knee angle over time with each rep marked: shows where the counting may have gone wrong. */
+function HowMeasured({ a }: { a: SquatAnalysis }) {
+  const [open, setOpen] = useState(false);
+  const tr = a.trace;
+  if (tr.length < 2) return null;
+  const W = 320;
+  const H = 120;
+  const t0 = tr[0]!.t;
+  const t1 = tr[tr.length - 1]!.t || 1;
+  const X = (t: number) => ((t - t0) / Math.max(0.01, t1 - t0)) * W;
+  const Y = (deg: number) => H - (Math.max(40, Math.min(185, deg)) - 40) / (145 / H);
+  const line = (k: "knee" | "thigh") =>
+    tr
+      .map(
+        (p, i) =>
+          `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(k === "thigh" ? p.thigh + 90 : p.knee).toFixed(1)}`,
+      )
+      .join(" ");
+  return (
+    <Card>
+      <button
+        type="button"
+        className="flex w-full items-center justify-between text-left"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
+        <Cap>How we measured</Cap>
+        <span className="text-xs text-muted">{open ? "Hide" : "Show"}</span>
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2 text-xs">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="w-full rounded bg-page"
+            role="img"
+            aria-label="Knee angle over time with each rep marked"
+          >
+            {a.reps.map((r) => (
+              <g key={r.n}>
+                <rect
+                  x={X(r.start)}
+                  y={0}
+                  width={Math.max(1, X(r.end) - X(r.start))}
+                  height={H}
+                  fill="#d4af37"
+                  opacity={0.15}
+                />
+                <line
+                  x1={X(r.bottom)}
+                  x2={X(r.bottom)}
+                  y1={0}
+                  y2={H}
+                  stroke="#b8912a"
+                  strokeDasharray="3 3"
+                />
+                <text x={X(r.bottom) + 3} y={11} fontSize={9} fill="#6f5712">
+                  rep {r.n}
+                </text>
+              </g>
+            ))}
+            <line
+              x1={0}
+              x2={W}
+              y1={Y(90)}
+              y2={Y(90)}
+              stroke="#94a3b8"
+              strokeDasharray="2 4"
+            />
+            <path d={line("knee")} fill="none" stroke="#1b2a4a" strokeWidth={1.5} />
+            <path
+              d={line("thigh")}
+              fill="none"
+              stroke="#16a34a"
+              strokeWidth={1}
+              opacity={0.7}
+            />
+          </svg>
+          <p className="text-muted">
+            Navy: knee angle (straight leg at the top). Green: thigh (the dotted line is
+            parallel to the floor). Gold bands: each rep we counted, from when you started
+            to move to when you stood up. The angles also show on your video while it
+            plays.
+          </p>
+          <ul className="space-y-0.5 text-muted">
+            <li>
+              Method:{" "}
+              {a.measure.mode === "3d"
+                ? "3D body points (works even if the phone is not exactly side-on)"
+                : "flat picture (best when filmed exactly side-on)"}
+            </li>
+            <li>Phone tilt corrected: {a.measure.tilt}°</li>
+            <li>Body tracker: {poseModel || "-"}</li>
+            <li>
+              Frames with your body: {a.framesWithBody} of {a.framesAnalysed}
+            </li>
+          </ul>
+          <p className="text-muted">
+            If a rep is missing or wrong, tell us the rep number and what you saw.
+          </p>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -893,7 +1017,7 @@ function ReferenceSetup({
       const frames = await trackVideo(v, {
         start,
         end,
-        fps: 12,
+        fps: 15,
         onProgress: (s) => setBusy(s),
       });
       const a = analyzeSquat(frames, v.videoWidth / v.videoHeight || 16 / 9);
@@ -976,6 +1100,7 @@ function ReferenceSetup({
             videoRef={videoRef}
             url={url}
             frames={found?.frames ?? null}
+            trace={found?.a.trace ?? null}
             crossOrigin
             start={start}
           />
