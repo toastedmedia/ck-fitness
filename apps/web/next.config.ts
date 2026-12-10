@@ -52,6 +52,17 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Form check prototype: films a squat with the live camera (video only, no microphone).
+      {
+        source: "/form-check",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=(), payment=(self)",
+          },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       // Never cache anything that is personal or admin.
       {
         source:

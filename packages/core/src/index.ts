@@ -42,3 +42,4 @@ export * from "./coach";
 export * from "./coach-topics";
 export * from "./help";
 export * from "./price-text";
+export * from "./form-check";
