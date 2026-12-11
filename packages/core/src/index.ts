@@ -31,6 +31,7 @@ export * from "./leads";
 export * from "./apns";
 export * from "./health";
 export * from "./drip";
+export * from "./follow-up-emails";
 export * from "./offer";
 export * from "./contact";
 export * from "./foodscan";

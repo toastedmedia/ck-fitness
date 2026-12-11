@@ -216,6 +216,9 @@ page updates at once. **Hours and settings:** online booking on/off, weekly hour
 | Automatic lead emails     | Email -> **Automations**                   | Leads with permission                                                                                                                                                     |
 | Texts                     | **Text messages** (after Twilio is set up) | Opted-in members (welcome text excepted)                                                                                                                                  |
 
+**Follow up after an email:** open the sent campaign -> Results -> **Send a follow-up email**. Each group shows the email it would
+get; tap **Preview**, then **Use this email** to make a draft. Pick either the three smaller groups or "Sent, not joined", not both.
+
 Emails can use sections: `## ` heading, `::offer` box with a code, `::cards` (three cards), a picture or GIF (2 MB), and a
 button to any app page or training.
 
