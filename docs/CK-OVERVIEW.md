@@ -184,14 +184,14 @@ switched-off features, marketing, iPhone checks, legal) is the **Pending / next*
 
 ### The offers (CAD)
 
-| Offer                           | Price                                                                                                     | Where it goes                                             | Can we promote it now?                                                                    |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Free app + Start Here**       | Free                                                                                                      | App Store (iPhone) or app.chardikalafitness.com/signup    | Yes                                                                                       |
-| **Free 15-minute consultation** | Free, phone call with Chanveer                                                                            | chardikalafitness.com/consult                             | Yes: every day, 8 AM to 8 PM Vancouver                                                    |
-| **CK Membership**               | $199.99 to join, $49.99 a month for 6 months, then $29.99 a month, plus GST (first payment $249.98 + GST) | Stripe link, sent by email or WhatsApp                    | Yes, after the consult or by email. No price on our pages; nothing sold in the iPhone app |
-| **Winter Challenge, 30 days**   | $89 early bird + GST                                                                                      | chardikalafitness.com/winter-challenge                    | Page is live; owners to confirm it is still selling                                       |
-| **Studio personal training**    | Per 4 weeks, GST included: 1x a week $168, 2x $306.60, 3x $441, 4x $504                                   | chardikalafitness.com/studiotraining                      | Page is live; owners to confirm prices                                                    |
-| **Retired (2026-12-11)**        | Online Club, outdoor bootcamp, online programs                                                            | Old pages still open at /onlineclub, /bootcamp, /programs | **No. Do not promote, link to or quote these**                                            |
+| Offer                           | Price                                                                                                     | Where it goes                                          | Can we promote it now?                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| **Free app + Start Here**       | Free                                                                                                      | App Store (iPhone) or app.chardikalafitness.com/signup | Yes                                                                                       |
+| **Free 15-minute consultation** | Free, phone call with Chanveer                                                                            | chardikalafitness.com/consult                          | Yes: every day, 8 AM to 8 PM Vancouver                                                    |
+| **CK Membership**               | $199.99 to join, $49.99 a month for 6 months, then $29.99 a month, plus GST (first payment $249.98 + GST) | Stripe link, sent by email or WhatsApp                 | Yes, after the consult or by email. No price on our pages; nothing sold in the iPhone app |
+| **Winter Challenge, 30 days**   | $89 early bird + GST                                                                                      | chardikalafitness.com/winter-challenge                 | Page is live; owners to confirm it is still selling                                       |
+| **Studio personal training**    | Per 4 weeks, GST included: 1x a week $168, 2x $306.60, 3x $441, 4x $504                                   | chardikalafitness.com/studiotraining                   | Page is live; owners to confirm prices                                                    |
+| **Retired (2026-12-11)**        | Online Club, outdoor bootcamp, online programs                                                            | Old pages open the free consultation                   | **No. Do not promote, link to or quote these**                                            |
 
 ### The funnel
 
@@ -227,7 +227,7 @@ Steps 2b and 3 are measured on the website only. Sign-ups and activity inside th
 
 ### Ready, and still to switch on
 
-- **Ready:** consultation booking and emails, lead board, about 1,540 leads with email permission, tracking on all 12 website pages,
+- **Ready:** consultation booking and emails, lead board, about 1,540 leads with email permission, tracking on every website page,
   eleven finished videos (4 reels, 6 feature ads, App Promo v7.1) in `~/Downloads/Edited Videos` (check the voiceover claims before running them).
 - **Built but, when last recorded, off or in draft:** the Meta consultation campaign ($10 a day, 3 ads); the invite email to leads; "Invite
   follow-up" (6 emails over 35 days); "Free app to CK Membership" (8 emails over 37 days).
