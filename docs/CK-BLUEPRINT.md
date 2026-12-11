@@ -2,14 +2,14 @@
 
 How to use every part of the app and Admin, step by step: to train staff, help clients and write content. The bigger
 picture (business, trainings, what is built) is `CK-OVERVIEW.md`; more Admin detail is `ADMIN.md`; everything still open is
-the Pending list in `../CLAUDE.md`. Updated 2026-12-03.
+the Pending list in `../CLAUDE.md`. Offers and the marketing funnel: `CK-OVERVIEW.md` section 11. Updated 2026-12-11.
 
 ## Part 0: which training for whom
 
 | She says...                                                  | Recommend                                                                           | Access                            |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- | --------------------------------- |
 | "I've never trained" / "I don't know where to start"         | **Start Here** (2 weeks, Workout A and B), then the 12-Week                         | Free                              |
-| "I had a baby" / "my core feels weak" / "back after a break" | **5 Days Core & Pelvic Foundation** first (6-15 min a day)                          | Selected members (given by staff) |
+| "I had a baby" / "my core feels weak" / "back after a break" | **5 Days Core & Pelvic Foundation** first (6-15 min a day)                          | Unpublished; ask the owners first |
 | "I want real results: fat loss, toning, strength"            | **12-Week Transformation** (Foundation -> Strength and Sculpt -> Sculpt & Progress) | CK Members                        |
 | "I want a challenge with a group" (winter)                   | **CK Winter Challenge: 30 Day Journey**                                             | Bought separately ($89)           |
 | "I want a plan made for me" / plateau / event / postpartum   | **Free 15-minute consultation** with Chanveer (`/consult`), studio sessions         | Free call                         |
@@ -70,9 +70,14 @@ got in the way if she wants (no time, low motivation, sore, sick, travel...). On
 Trainings tab -> open a training -> lessons by phase and week -> video, instructions, Mark complete, Up next. A lock means it
 is for CK Members: **Ask about member access** sends the team a message (no prices or buying in the app).
 
-### Meal plan
+### Meal plan (CK Members)
 
 Home or Progress -> **Meal plan** -> Vegetarian / Non-vegetarian at the top. New plans arrive with a notification and email.
+
+### Calories (CK Members)
+
+Home -> **Log meal** -> take a photo -> check each food and its grams -> confirm. Numbers are estimates. 5 photo scans a day;
+adding meals by hand is unlimited. Packaged food: Nutrition -> **Scan a packaged food** (barcode).
 
 ### Ask Coach (CK Members, when the owners switch it on)
 
@@ -168,8 +173,8 @@ in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) 
 
 - **Import CSV** (choose tags for everyone, the file's own tags, source, stage, and **email permission** honestly), **Export
   CSV**, bulk tag or stage in List view.
-- **Automations:** start on a tag, a stage, a new lead or a booking; up to 10 emails with days between; stop at Client/Lost;
-  On/Off; send a step to me. "Free app to CK Membership" exists and is OFF.
+- **Automations** (Messages -> Email -> Automations): start on a tag, a stage, a new lead or a booking; up to 10 emails with days between; stop at Client/Lost;
+  On/Off; send a step to me. Two are written: "Invite follow-up" (leads) and "Free app to CK Membership" (free accounts).
 
 ### Calendar
 
@@ -205,8 +210,8 @@ page updates at once. **Hours and settings:** online booking on/off, weekly hour
 | One person                | Users -> name -> **Send message**          | Her bell, and her phone if notifications are on                                                                                                                           |
 | Push / in-app news        | Messages -> **Push notifications**         | Lock-screen push + chosen audience's bell (test to my phone first)                                                                                                        |
 | Daily automatic pushes    | Messages -> **Automatic pushes**           | Morning, midday, evening, Sunday, workout day, Monday check-in, quiet 3 days, monthly measurements; edit time, days, words; re-ask settings; "notifications blocked" list |
-| Email to members or leads | **Emails -> Create email**                 | Only people who allow that kind of email; leads can go day by day; Results, Pause                                                                                         |
-| Automatic lead emails     | Leads -> **Automations**                   | Leads with permission                                                                                                                                                     |
+| Email to members or leads | **Email -> Create campaign**               | Only people who allow that kind of email; leads can go day by day; Results, Pause                                                                                         |
+| Automatic lead emails     | Email -> **Automations**                   | Leads with permission                                                                                                                                                     |
 | Texts                     | **Text messages** (after Twilio is set up) | Opted-in members (welcome text excepted)                                                                                                                                  |
 
 Emails can use sections: `## ` heading, `::offer` box with a code, `::cards` (three cards), a picture or GIF (2 MB), and a
@@ -253,8 +258,8 @@ WhatsApp and play inside the Help page. Ask Coach answers "how do I" questions f
   App Store Connect API key.
 - **Apple:** keep the review account (`appreview@chardikalafitness.com`), its Member access and the published trainings;
   nothing sold or linked for purchase inside the app; describe new features (Ask Coach) in the next review notes.
-- **Switches** (Community, Nutrition, selling, new design) are changed by a developer in `apps/web/src/lib/flags.ts`; Ask
-  Coach's audience is in Admin.
+- **Switches:** Community, calorie tracker and app design are in Admin -> Settings -> Feature switches; Ask Coach's audience is
+  in Admin -> Ask Coach. Selling inside the app stays off.
 - **Chanveer's voice:** ElevenLabs voice "Chan" for voice notes and how-to videos (calm "Hey <name>," style, ends with a
   question).
 - **What's still open:** the Pending list in `../CLAUDE.md` (A to J).

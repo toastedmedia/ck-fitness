@@ -2,7 +2,7 @@
 
 Everything CK Fitness is and everything that has been built, in one place: for owners, coaches, partners and anyone
 writing content about CK. How to use each part, step by step, is in `CK-BLUEPRINT.md`. Status, decisions and the full
-**Pending** list are in `../CLAUDE.md`; the feature checklist is `../FEATURES.md`. Updated 2026-12-03.
+**Pending** list are in `../CLAUDE.md`; the feature checklist is `../FEATURES.md`. Updated 2026-12-11. For campaigns and funnels, start at **section 11**.
 
 ## 1. The business
 
@@ -23,8 +23,9 @@ run by **Kv** and **Chanveer**. Coach Chanveer leads the coaching and is the fac
 ## 2. How people come to CK (the journey)
 
 1. **Find us:** Instagram, Meta ads, Google, word of mouth, the Winter Challenge.
-2. **Website** chardikalafitness.com: Winter Challenge page, `/links` (link-in-bio page: App Store card, 12-Week card, app
-   benefits, WhatsApp, Instagram), `/consult` (book a free 15-minute call with Chanveer), older programme pages.
+2. **Website** chardikalafitness.com: the home page is the links page (free consultation, Winter Challenge, 24-Week card, App
+   Store button, WhatsApp, Instagram); `/winter-challenge`; `/consult` (book a free 15-minute call with Chanveer); older
+   programme pages.
 3. **Free consultation**, booked online (every day 8 AM-8 PM Vancouver; staff block times in Admin -> Calendar -> Block time), with confirmation, reminder, move and cancel emails.
 4. **Free app account** (App Store on iPhone; the web app on Android and computers): free trainings, daily routine, progress.
 5. **CK Membership:** studio clients get the member trainings switched on by staff; others buy through Stripe payment links
@@ -35,15 +36,18 @@ run by **Kv** and **Chanveer**. Coach Chanveer leads the coaching and is the fac
 Nothing is sold inside the phone app (App Store rules): locked items say "Ask about member access", which sends the team a
 message.
 
-## 3. The trainings (live, 2026-12-03)
+## 3. The trainings (2026-12-11; only Start Here is free, every other published training shows locked to free accounts)
 
-| Training                                  | Who can open it                         | Length                        | What it is                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ----------------------------------------- | --------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Start Here: Complete Beginner Workout** | Everyone (free)                         | 2 weeks                       | The first step for beginners: a warm-up to do before every workout, **Workout A: Full Body Beginner Strength**, **Workout B: Lower Body + Core + Cardio**, important safety notes and a message from Chanveer. 18 lessons, 15 videos; 36 people started.                                                                                                                                                                      |
-| **12-Week Transformation**                | CK Members                              | 12 weeks                      | The flagship home programme for women who want to lose fat, tone, get stronger and feel healthier, with nutrition guidance and weekly accountability. **Phase 1 Foundation** (weeks 1-4), **Phase 2 Strength and Sculpt** (5-8), **Phase 3 Sculpt & Progress** (9-12). 191 lessons, 189 videos; 22 started. "No extreme diets. Just real results."                                                                            |
-| **5 Days Core & Pelvic Foundation**       | Selected members (published 2026-12-03) | 5 days, 6 to 15 minutes a day | A gentle start for a stronger, steadier core: new to training, back after a break, or after pregnancy. Day 1 Connect (breathing, pelvic floor), Day 2 Stabilize (dead bug, bird dog), Day 3 Mobilize (cat-cow, child's pose, 90/90, hip flexors, deep squat), Day 4 Strengthen (supported squat, glute bridge, reverse lunge, hip hinge, sumo squat), Day 5 follow-along; then "What's next". 17 lessons, 16 videos; 8 given. |
-| **CK Winter Challenge: 30 Day Journey**   | Only people who bought it               | 4 weeks                       | The paid winter challenge ($89 on the website): Week 1 Build the Habit, Week 2 Build Strength, Week 3 Progress, Week 4 Strong & Consistent; lower body, upper body, glutes, full body, conditioning, walks and rest days. 201 lessons, 136 videos; 12 participants.                                                                                                                                                           |
-| **Foundation Strength & Sculpt**          | Draft                                   | 4 weeks                       | Planned beginner member programme; shell only.                                                                                                                                                                                                                                                                                                                                                                                |
+| Training                                  | Who can open it              | Length                        | What it is                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------------------------- | ---------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Start Here: Complete Beginner Workout** | Everyone (free)              | 2 weeks                       | The first step for beginners: a warm-up to do before every workout, **Workout A: Full Body Beginner Strength**, **Workout B: Lower Body + Core + Cardio**, important safety notes and a message from Chanveer. 18 lessons, 15 videos; 36 people started.                                                                                                                                                                      |
+| **12-Week Transformation**                | CK Members                   | 12 weeks                      | The flagship home programme for women who want to lose fat, tone, get stronger and feel healthier, with nutrition guidance and weekly accountability. **Phase 1 Foundation** (weeks 1-4), **Phase 2 Strength and Sculpt** (5-8), **Phase 3 Sculpt & Progress** (9-12). 191 lessons, 189 videos; 22 started. "No extreme diets. Just real results."                                                                            |
+| **5 Days Core & Pelvic Foundation**       | Unpublished since 2026-12-04 | 5 days, 6 to 15 minutes a day | A gentle start for a stronger, steadier core: new to training, back after a break, or after pregnancy. Day 1 Connect (breathing, pelvic floor), Day 2 Stabilize (dead bug, bird dog), Day 3 Mobilize (cat-cow, child's pose, 90/90, hip flexors, deep squat), Day 4 Strengthen (supported squat, glute bridge, reverse lunge, hip hinge, sumo squat), Day 5 follow-along; then "What's next". 17 lessons, 16 videos; 8 given. |
+| **CK Winter Challenge: 30 Day Journey**   | Only people who bought it    | 4 weeks                       | The paid winter challenge ($89 on the website): Week 1 Build the Habit, Week 2 Build Strength, Week 3 Progress, Week 4 Strong & Consistent; lower body, upper body, glutes, full body, conditioning, walks and rest days. 201 lessons, 136 videos; 12 participants.                                                                                                                                                           |
+| **Foundation Strength & Sculpt**          | Draft                        | 4 weeks                       | Planned beginner member programme; shell only.                                                                                                                                                                                                                                                                                                                                                                                |
+
+**24-Week Transformation:** the 12-Week is becoming a 24-week programme. The website card already says 24 weeks, but the app
+holds weeks 1-12 until weeks 13-24 are filmed and added.
 
 Every lesson has a video (streamed at the best quality for the connection), written instructions and a thumbnail, with
 Coach Chanveer coaching on screen. **Meal plans** (vegetarian and non-vegetarian; CK Members only, locked for free accounts) are written by the coaches each week or
@@ -103,14 +107,17 @@ WhatsApp, Privacy, Terms, download my data, delete my account.
 announcements; training welcome emails and announcements; membership, receipt and card-declined emails; support replies;
 Coach check-ins. Unsubscribe wherever required.
 
+**CK Nutrition (on for every CK Member since 2026-12-06):** photograph a meal and the AI lists each food with grams, calories,
+protein, carbs and fat for her to check and correct (estimates; 5 photo scans a day); targets, history, streaks, coach view;
+and **CK Food Scan**, a barcode scanner with a CK Score. Free accounts see it locked.
+
 **Built but switched off:** **Community** (feed, reactions, comments, photo posts with approval, report and block,
-moderation); **CK Nutrition** (AI meal-photo calorie tracker on Claude: each food with grams, calories, protein, carbs, fat;
-targets, history, streaks, coach view) and **CK Food Scan** (barcode scanner with a CK Score). Waiting for testing and owner
-decisions.
+moderation). Owners switch it on in Admin -> Settings -> Feature switches.
 
 ## 5. The staff side (Admin, app.chardikalafitness.com/admin)
 
-Roles: owner, admin, coach, support, content manager. Each sees only what its job needs; every view of a member record is
+The menu has 7 places: Today, People, Ask Coach, Content, Messages, Money, Settings. Roles: owner, admin, coach, support,
+content manager. Each sees only what its job needs; every view of a member record is
 logged.
 
 - **People:** Users (search, sort, tags, bulk actions, add member, CSV import, give access, delete); the member record
@@ -120,25 +127,25 @@ logged.
 - **Leads (our own CRM):** pipeline board with drag and drop (New lead -> Contacted -> Consult booked -> Consult done ->
   Client / Lost); lead popup with notes, follow-ups, tags, email permission and booking; CSV import (1,554 Go High Level
   contacts imported) and export; email automations.
-- **Calendar:** consultation bookings, hours and settings, days off, two-way Google Calendar (once Chanveer connects).
+- **Calendar:** consultation bookings, Block time, hours and settings, days off, two-way Google Calendar (once Chanveer connects).
 - **Content:** the Trainings builder (phases, weeks, lessons, drag and drop, video upload with automatic streaming versions,
   thumbnails, publish checks, "who can see it": all members or selected members, welcome emails and announcements, member
   progress); Video streaming overview; Home banners; Meal plans.
-- **Messages:** Emails (campaigns to members or leads, sections, offer boxes, cards, GIFs, daily sending limits, results,
+- **Messages:** Emails (Dashboard, Campaigns, Automations, Subscribers, Templates, Reports; campaigns to members or leads, sections, offer boxes, cards, GIFs, daily sending limits, results,
   pause); Push notifications (with "send a test to my phone"); Automatic pushes (times, days, words, re-ask settings, who has
   notifications on); Text messages (Twilio; off until set up).
 - **Money:** Billing (Stripe subscriptions and invoices).
-- **System:** KPIs and charts; Settings (price text, referral reward, score weights, support email, mailing address, scan
+- **Settings:** Feature switches (Community, calorie tracker, app design); Extra AI scans; KPIs and charts; Settings (referral reward, score weights, support email, mailing address, scan
   limits); Calorie test (Opus vs Sonnet); **Android test app** download; Audit log.
 
 ## 6. Website, ads and tracking
 
-chardikalafitness.com runs on the same system as the app: Winter Challenge page, `/links`, `/consult` booking, Instagram short
+chardikalafitness.com runs on the same system as the app: links home page, `/winter-challenge`, `/consult` booking, Instagram short
 links (`/dm`, `/bio`, `/story`), older programme pages, and Apple's Smart App Banner in iPhone Safari. Meta Pixel +
-Conversions API and Google Analytics 4 run on the website only (never inside the app), with events for sign-ups, bookings,
+Conversions API, Google Analytics 4 and Google Tag Manager (GTM-KLT8BGJR, ready for Google Ads and TikTok) run on the website only (never inside the app), with events for sign-ups, bookings,
 checkouts and WhatsApp clicks. A first Meta campaign ("Free consultation, Surrey", $10 a day) is built as a draft.
 
-## 7. Numbers (live database, 2026-12-03)
+## 7. Numbers (last read from the live database 2026-12-03; check Admin -> Today for current)
 
 138 accounts (116 finished setup), 31 with CK Membership access, 14 have used the phone app, 1,578 leads in the CRM, 2 meal
 plans live, 5 trainings (4 published, 427 lessons in all).
@@ -172,3 +179,57 @@ plans live, 5 trainings (4 published, 427 lessons in all).
 
 Everything still to do (owners and development: money and accounts, Android and Firebase, Ask Coach, content, trainings,
 switched-off features, marketing, iPhone checks, legal) is the **Pending / next** section of `../CLAUDE.md`.
+
+## 11. For marketing: offers, funnel and what is ready (2026-12-11)
+
+### The offers (CAD)
+
+| Offer                           | Price                                                                                                         | Where it goes                                          | Can we promote it now?                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| **Free app + Start Here**       | Free                                                                                                          | App Store (iPhone) or app.chardikalafitness.com/signup | Yes                                                                                       |
+| **Free 15-minute consultation** | Free, phone call with Chanveer                                                                                | chardikalafitness.com/consult                          | Yes: every day, 8 AM to 8 PM Vancouver                                                    |
+| **CK Membership**               | $199.99 to join, $49.99 a month for 6 months, then $29.99 a month, plus GST (first payment $249.98 + GST)     | Stripe link, sent by email or WhatsApp                 | Yes, after the consult or by email. No price on our pages; nothing sold in the iPhone app |
+| **Winter Challenge, 30 days**   | $89 early bird + GST                                                                                          | chardikalafitness.com/winter-challenge                 | Page is live; owners to confirm it is still selling                                       |
+| **Studio personal training**    | Per 4 weeks, GST included: 1x a week $168, 2x $306.60, 3x $441, 4x $504                                       | chardikalafitness.com/studiotraining                   | Page is live; owners to confirm prices                                                    |
+| **Older pages**                 | Outdoor bootcamp (from $20), Online Club ($29 a month, 16 live classes), online programs ($236.25 to $577.50) | /bootcamp, /onlineclub, /programs                      | **Confirm first:** may be out of date, and the Online Club undercuts CK Membership        |
+
+### The funnel
+
+| Step               | What she does                          | Where                             | How we measure it (Meta / Google)                        |
+| ------------------ | -------------------------------------- | --------------------------------- | -------------------------------------------------------- |
+| 1. See us          | Reel, ad, DM, referral                 | Instagram, Facebook               | Link clicks, PageView                                    |
+| 2a. Book a call    | Picks a time                           | /consult                          | `Schedule` / `book_consultation_complete`                |
+| 2b. Join free      | Makes a free account                   | /dm link, /signup, App Store      | `CompleteRegistration` / `sign_up`                       |
+| 3. Get started     | Finishes 5 questions, starts a workout | The app                           | `Lead` / `onboarding_complete`, `start_training`         |
+| 4. Nurture         | Emails, reminders, WhatsApp            | Admin -> Messages -> Email        | Opens, clicks, joined the app                            |
+| 5. Become a member | Pays on Stripe                         | Link by email or WhatsApp         | `InitiateCheckout`; confirm real sales in Admin -> Money |
+| 6. Stay            | Check-ins, Ask Coach, calls            | App, Admin -> People -> Call list | Quiet members, cancellations                             |
+
+Steps 2b and 3 are measured on the website only. Sign-ups and activity inside the iPhone app are not sent to Meta or Google
+(App Store rules), so count those in Admin -> Today.
+
+### Links to use
+
+- Instagram DM: chardikalafitness.com/dm (free sign-up) | Bio: /bio | Stories: /story. Already tagged for tracking.
+- App Store: https://apps.apple.com/app/chardikala-fitness/id6822478487
+- Ads: send to /consult with `utm_source`, `utm_medium` and `utm_campaign` on the end.
+- WhatsApp: https://wa.me/16729622219
+
+### What we can say, and what to avoid
+
+- **Safe:** real coaching from Chanveer; home or studio; beginner friendly; 5 short questions to start; 12-week programme
+  for members; vegetarian and non-vegetarian meal plans for members; calorie estimates from a meal photo for members;
+  Apple Health steps and weight; Monday check-ins; English and Punjabi; "No extreme diets".
+- **Avoid for now:** "24 weeks" as finished; Community; Google Play (Android uses the web app); "unlimited" Ask Coach (it has a
+  daily limit) and Ask Coach at all until it is on for members (Admin -> Ask Coach); a weekly live video call unless it is
+  really offered; exact-calorie claims; guaranteed weight loss; medical or postpartum healing claims.
+- Emails: only people with permission, always with unsubscribe, sent from Admin.
+
+### Ready, and still to switch on
+
+- **Ready:** consultation booking and emails, lead board, about 1,540 leads with email permission, tracking on all 12 website pages,
+  eleven finished videos (4 reels, 6 feature ads, App Promo v7.1) in `~/Downloads/Edited Videos` (check the voiceover claims before running them).
+- **Built but, when last recorded, off or in draft:** the Meta consultation campaign ($10 a day, 3 ads); the invite email to leads; "Invite
+  follow-up" (6 emails over 35 days); "Free app to CK Membership" (8 emails over 37 days).
+- **Before spending:** finish "Account info needed" in Meta; mark the Google Analytics key events; make one real test payment;
+  choose about 30 people for the first email test; Google Ads and TikTok still need their account IDs.
