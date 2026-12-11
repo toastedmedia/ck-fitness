@@ -141,3 +141,15 @@ describe("sendingHour", () => {
     expect(sendingHour(new Date("2026-10-01T15:59:00Z"))).toBe(false); // 8:59
   });
 });
+
+describe("cleanSteps pictures", () => {
+  it("keeps a stored email picture and drops anything else", () => {
+    const step = (image_path: string) =>
+      cleanSteps([{ subject: "a", body: "b", image_path }])[0]!.image_path;
+    expect(step("emails/0a1b-2c.jpg")).toBe("emails/0a1b-2c.jpg");
+    expect(step("emails/x.gif")).toBe("emails/x.gif");
+    expect(step("https://evil.com/x.jpg")).toBeUndefined();
+    expect(step("emails/../secret.jpg")).toBeUndefined();
+    expect(step("")).toBeUndefined();
+  });
+});

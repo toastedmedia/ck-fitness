@@ -176,7 +176,7 @@ in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) 
 - **Import CSV** (choose tags for everyone, the file's own tags, source, stage, and **email permission** honestly), **Export
   CSV**, bulk tag or stage in List view.
 - **Automations** (Messages -> Email -> Automations): start on a tag, a stage, a new lead or a booking; up to 10 emails with days between; stop at Client/Lost;
-  On/Off; send a step to me. Two are written: "Invite follow-up" (leads) and "Free app to CK Membership" (free accounts).
+  On/Off; send a step to me. Each email can have a photo or GIF (then **Save automation**). Two are written: "Invite follow-up" (leads) and "Free app to CK Membership" (free accounts).
 
 ### Calendar
 

@@ -11,6 +11,7 @@ import {
   type AutomationTrigger,
   type MembershipRow,
 } from "@ck/core";
+import { imageUrlOf } from "@/lib/email/campaign";
 import { mailingAddress } from "@/lib/email/mailing";
 import { signLeadUnsubscribe } from "@/lib/email/token";
 import { sendRaw } from "@/lib/email/send";
@@ -273,7 +274,7 @@ export async function processAutomations(db: Db, limit = 200) {
         preheader: "",
         heading: step.heading || step.subject,
         body: step.body,
-        imageUrl: null,
+        imageUrl: imageUrlOf(step.image_path ?? null),
         ctaLabel: step.cta_label,
         ctaUrl: step.cta_url,
       },

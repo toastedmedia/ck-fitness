@@ -196,7 +196,13 @@ export interface AutomationStep {
   cta_url: string;
   /** Leave this email out for people who already did it. "" or missing = everyone gets it. */
   skip_if?: "" | "joined" | "member";
+  /** Picture in the email: a file in the public email folder ("emails/<id>.jpg"). */
+  image_path?: string;
 }
+
+/** A stored email picture. Anything else (other folders, links) is refused. */
+export const isEmailPicture = (path: unknown): path is string =>
+  typeof path === "string" && /^emails\/[\w-]+\.(jpg|png|webp|gif)$/.test(path);
 
 /** Whether a step is left out for this person. */
 export function skipStep(
@@ -241,6 +247,7 @@ export function cleanSteps(raw: Partial<AutomationStep>[]): AutomationStep[] {
         .trim()
         .slice(0, 500),
       ...(s.skip_if === "joined" || s.skip_if === "member" ? { skip_if: s.skip_if } : {}),
+      ...(isEmailPicture(s.image_path) ? { image_path: s.image_path } : {}),
     }))
     .filter((s) => s.subject && s.body)
     .slice(0, 10);
