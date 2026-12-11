@@ -15,6 +15,8 @@ the Pending list in `../CLAUDE.md`. Offers and the marketing funnel: `CK-OVERVIE
 | "I want a plan made for me" / plateau / event / postpartum   | **Free 15-minute consultation** with Chanveer (`/consult`), studio sessions         | Free call                         |
 | Food questions                                               | Meal plans (vegetarian or non-vegetarian) and Ask Coach                             | CK Members                        |
 
+**Retired, do not sell:** Online Club, outdoor bootcamp and the online programs (4-week, 12-week, hybrid).
+
 Safety: pregnant, recently postpartum, injured or in pain -> doctor's OK first; the questionnaire flags it for coaches and
 Ask Coach follows it.
 

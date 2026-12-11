@@ -130,7 +130,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ **Meta Pixel + Conversions API** (same event ID, counted once): PageView, ButtonClick, CompleteRegistration (sign-up), Lead (onboarding done / app sign-up link), Schedule (consultation), Contact (WhatsApp, help request), ViewContent (challenge, intro video), InitiateCheckout + Purchase ($89, Winter Challenge), plus custom StartTraining, LessonComplete, Login, Share, InstagramClick
 - ✅ **Every website page tracked (2026-12-06):** all 12 pages load `track.js` (6 older pages had none before); every click, every form sent, scroll depth 25/50/75/90%, time on page 30 s and 2 min, InitiateCheckout on every Stripe link (CK Membership $249.98, studio, bootcamp, online club); checked live
 - ✅ **Google Tag Manager GTM-KLT8BGJR (2026-12-06)** on the website and web app, ready for Google Ads and TikTok: every event also goes to the data layer (`ck_<name>`), 10 triggers (Lead, Account created, Onboarding finished, Begin checkout, Purchase, Consultation booked, WhatsApp, Any click, Page view, Form sent) and 9 variables published; no ad tags yet (need the Google Ads and TikTok IDs)
-- ✅ The CK Membership price is not shown on the website (owner, 2026-12-06). The Winter Challenge, studio, bootcamp, Online Club and older programs pages do show their own prices
+- ✅ The CK Membership price is not shown on the website (owner, 2026-12-06). The Winter Challenge and studio pages show their own prices. The Online Club, bootcamp and online programs are **retired** (owner, 2026-12-11), though their old pages are still open
 - ✅ Never in the iPhone/Android app (Apple tracking rules) or admin; no names or health data; email only hashed (server); Privacy Policy updated
 
 ## Platform
