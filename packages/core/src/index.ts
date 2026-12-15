@@ -42,5 +42,6 @@ export * from "./app-links";
 export * from "./coach";
 export * from "./coach-topics";
 export * from "./help";
+export * from "./support";
 export * from "./price-text";
 export * from "./form-check";

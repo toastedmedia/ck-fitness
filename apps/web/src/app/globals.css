@@ -124,7 +124,7 @@ html[data-native] nav[aria-label="Main"] {
   label:has(> input:not([type="checkbox"]):not([type="radio"]):not([type="file"])),
   label:has(> select),
   label:has(> textarea) {
-    font-size: 14px;
+    font-size: 16px;
   }
   input[type="date"],
   input[type="time"],
@@ -409,4 +409,34 @@ html[data-native] [data-design="v2"] nav.pill-nav {
   .panel-in {
     animation: none;
   }
+}
+
+/* Help form: the label and the text typed in the box are the same size (14px on a computer, 16px on a phone,
+   where anything smaller makes iPhone zoom in). */
+.help-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.help-field {
+  font-size: 14px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .help-label,
+  .help-field {
+    font-size: 16px;
+  }
+}
+
+/* Smallest text in the member app: nothing under 11.5px, so captions, pills and notes stay readable next to
+   the 14px body text. (Admin pages keep their denser sizes.) */
+[data-design="v2"]
+  :is(
+    .text-\[9px\],
+    .text-\[9\.5px\],
+    .text-\[10px\],
+    .text-\[10\.5px\],
+    .text-\[11px\]
+  ) {
+  font-size: 11.5px;
 }
