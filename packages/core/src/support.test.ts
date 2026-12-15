@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findRepeat,
+  groupSupport,
   normalizeSupportMessage,
   recentSupportCount,
   supportCounts,
@@ -53,5 +54,36 @@ describe("support requests", () => {
     ];
     expect(recentSupportCount(rows, now)).toBe(2);
     expect(supportCounts(rows)).toEqual({ open: 1, in_progress: 1, resolved: 1 });
+  });
+
+  it("groups the same member's repeated request into one card", () => {
+    const base = { user_id: "u1", category: "help", status: "open" };
+    const rows = [
+      { ...base, id: "a", message: "I need help.", created_at: "2026-12-14T21:59:10Z" },
+      { ...base, id: "b", message: "i need help", created_at: "2026-12-14T21:59:30Z" },
+      { ...base, id: "c", message: "I need help", created_at: "2026-12-14T21:59:50Z" },
+      { ...base, id: "d", message: "Something else", created_at: "2026-12-14T21:00:00Z" },
+      {
+        ...base,
+        user_id: "u2",
+        id: "e",
+        message: "I need help",
+        created_at: "2026-12-14T21:59:55Z",
+      },
+      {
+        ...base,
+        status: "resolved",
+        id: "f",
+        message: "I need help",
+        created_at: "2026-12-10T00:00:00Z",
+      },
+    ];
+    const g = groupSupport(rows);
+    expect(g).toHaveLength(4);
+    const first = g.find((x) => x.id === "c");
+    expect(first?.ids).toEqual(["c", "b", "a"]);
+    expect(first?.sentAt).toHaveLength(3);
+    expect(g.find((x) => x.id === "e")?.ids).toEqual(["e"]);
+    expect(g.find((x) => x.id === "f")?.ids).toEqual(["f"]);
   });
 });

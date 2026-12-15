@@ -796,9 +796,17 @@ export async function setStaffRole(
 
 /* ------------------------------------------------------------------- support */
 export async function updateSupportRequest(
-  id: string,
+  idList: string,
   formData: FormData,
 ): Promise<void> {
+  // One card can stand for several identical requests from the same member: one reply or status
+  // change applies to all of them, and the member is told once.
+  const ids = idList
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => /^[0-9a-f-]{36}$/i.test(x))
+    .slice(0, 50);
+  if (ids.length === 0) redirect("/admin/support");
   const { supabase, user, db } = await requireStaff(SUPPORT);
   const status = ["open", "in_progress", "resolved"].includes(str(formData, "status"))
     ? str(formData, "status")
@@ -815,8 +823,9 @@ export async function updateSupportRequest(
   const { data: row } = await supabase
     .from("support_requests")
     .update(patch)
-    .eq("id", id)
+    .in("id", ids)
     .select("user_id")
+    .limit(1)
     .maybeSingle();
   if (reply && row?.user_id)
     await notifyUser(row.user_id, {

@@ -73,3 +73,49 @@ export function supportCounts(rows: { status: string }[]): Record<SupportStatus,
   }
   return out;
 }
+
+export interface GroupableSupport {
+  id: string;
+  user_id: string;
+  category: string;
+  message: string;
+  status: string;
+  created_at: string;
+}
+
+export type SupportGroup<T extends GroupableSupport> = T & {
+  /** Every request in the group, newest first (the first is this one). */
+  ids: string[];
+  /** When each was sent, newest first. */
+  sentAt: string[];
+};
+
+/**
+ * Admin inbox: the same member sending the same words on the same topic with the same status
+ * becomes one card ("sent 3 times"). The newest request leads the card; rows keep their order.
+ */
+export function groupSupport<T extends GroupableSupport>(rows: T[]): SupportGroup<T>[] {
+  const out: SupportGroup<T>[] = [];
+  const byKey = new Map<string, SupportGroup<T>>();
+  const sorted = [...rows].sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
+  for (const r of sorted) {
+    const key = [
+      r.user_id,
+      r.category,
+      r.status,
+      normalizeSupportMessage(r.message),
+    ].join("|");
+    const hit = byKey.get(key);
+    if (hit) {
+      hit.ids.push(r.id);
+      hit.sentAt.push(r.created_at);
+    } else {
+      const g = { ...r, ids: [r.id], sentAt: [r.created_at] };
+      byKey.set(key, g);
+      out.push(g);
+    }
+  }
+  return out;
+}
