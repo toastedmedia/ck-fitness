@@ -1,6 +1,6 @@
 import "server-only";
 import webpush from "web-push";
-import { apnsConfigured, sendApns } from "@/lib/apns";
+import { nativeConfigured, sendNative as sendToPhones } from "@/lib/native-send";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 /** httpOnly cookie on the phone holding its Apple push token, so sign-out can forget it. */
@@ -25,7 +25,7 @@ export async function sendPush(
   n: { title: string; body?: string; link?: string },
 ) {
   const web = pushConfigured();
-  const native = apnsConfigured();
+  const native = nativeConfigured();
   if (!web && !native) return;
   try {
     const db = createAdminSupabase();
@@ -46,7 +46,7 @@ export async function sendPush(
 
 export type Db = ReturnType<typeof createAdminSupabase>;
 
-/** iPhone app (1.0.1 and later): Apple push to every phone she is signed in on. */
+/** Phone apps: Apple push (iPhone, 1.0.1 and later) or Firebase push (Android) to every phone she is signed in on. */
 async function sendNative(
   db: Db,
   userId: string,
@@ -57,7 +57,7 @@ async function sendNative(
     .select("token")
     .eq("user_id", userId);
   if (!rows?.length) return;
-  const { dead } = await sendApns(
+  const { dead } = await sendToPhones(
     rows.map((r) => r.token as string),
     n,
   );

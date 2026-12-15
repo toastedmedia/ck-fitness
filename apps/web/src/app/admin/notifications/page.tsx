@@ -101,10 +101,11 @@ export default async function AdminNotifications({
               : "Links must start with / (for example /programs)."}
         </Flash>
       ) : null}
-      {!reach.apns ? (
+      {!reach.apns && !reach.fcm ? (
         <Flash bad>
-          iPhone push is not set up on the server (APNS_KEY / APNS_KEY_ID missing in
-          Vercel). Messages will only appear inside the app.
+          Phone push is not set up on the server (APNS_KEY / APNS_KEY_ID for iPhone,
+          FCM_SERVICE_ACCOUNT for Android, missing in Vercel). Messages will only appear
+          inside the app.
         </Flash>
       ) : null}
 

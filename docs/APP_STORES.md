@@ -56,8 +56,8 @@ GitHub Actions "Android test app" builds a debug APK on every change to `apps/mo
 
 - Apple rejects bare website wrappers (guideline 4.2). The shell adds native splash, status bar, keyboard handling, an offline screen and
   haptics/share plugins. **Native push notifications** are built for iPhone from 1.0.1 (`@capacitor/push-notifications`; `patch-ios.sh`
-  adds the push entitlement and the AppDelegate hooks; the server sends through Apple with `lib/apns.ts`). Android still needs
-  Firebase before it gets push. Web push does not work inside the iPhone shell.
+  adds the push entitlement and the AppDelegate hooks; the server sends through Apple with `lib/apns.ts`). Android push is built too (2026-12-14: `lib/fcm.ts`, token `platform` android) and switches on when
+  `apps/mobile/android/app/google-services.json` is committed and `FCM_SERVICE_ACCOUNT` is set in Vercel. Web push does not work inside the iPhone shell.
 - Test locally on Android with Android Studio: `cd apps/mobile && npx cap sync android && npx cap open android`.
 - The iOS project is generated in the cloud build (`npx cap add ios`) so it does not need CocoaPods on this laptop.
 - iPhone version: `apps/mobile/package.json` (`patch-ios.sh` writes it into the app); Android: `versionName` in

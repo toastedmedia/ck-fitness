@@ -1,11 +1,13 @@
 import "server-only";
 import { pushConfigured, sendWebPush, type Db } from "@/lib/push";
-import { apnsConfigured, sendApns } from "@/lib/apns";
+import { apnsConfigured } from "@/lib/apns";
+import { fcmConfigured } from "@/lib/fcm";
+import { nativeConfigured, sendNative } from "@/lib/native-send";
 
 export interface BroadcastResult {
   /** People who got it in their in-app notification list. */
   inApp: number;
-  /** iPhones Apple accepted it for. */
+  /** Phones (iPhone and Android) it was accepted for. */
   phones: number;
   /** Browsers (website on the Home Screen, desktop) it went to. */
   browsers: number;
@@ -37,6 +39,7 @@ export async function pushReach(db: Db) {
     browserPeople: browserUsers.size,
     pushOn: on.size,
     apns: apnsConfigured(),
+    fcm: fcmConfigured(),
     web: pushConfigured(),
   };
 }
@@ -83,7 +86,7 @@ export async function broadcastPush(
     on.push(...((data ?? []) as { user_id: string }[]).map((r) => r.user_id));
   }
   if (!on.length) return result;
-  if (apnsConfigured()) {
+  if (nativeConfigured()) {
     const tokens: string[] = [];
     for (let i = 0; i < on.length; i += 500) {
       const { data } = await db
@@ -93,7 +96,7 @@ export async function broadcastPush(
       tokens.push(...((data ?? []) as { token: string }[]).map((r) => r.token));
     }
     for (let i = 0; i < tokens.length; i += 500) {
-      const { dead, sent } = await sendApns(tokens.slice(i, i + 500), n);
+      const { dead, sent } = await sendNative(tokens.slice(i, i + 500), n);
       result.phones += sent;
       if (dead.length) await db.from("native_push_tokens").delete().in("token", dead);
     }
