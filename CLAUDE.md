@@ -119,7 +119,7 @@ Added 2026-12-02 at the owner's request, after push notifications turned out to 
 
 ## Pending / next (EVERYTHING still open; when the owners ask "what's pending", answer from this list, all of it)
 
-Checked 2026-12-16. Tick items off here (delete them) as they are done; add every new open item here.
+Checked 2026-12-03 (section L added 2026-12-16). Tick items off here (delete them) as they are done; add every new open item here.
 
 **A. Owners: money, safety, accounts (urgent first)**
 
