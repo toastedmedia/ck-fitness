@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { runAutoDrafts } from "@/lib/assistant/inbox";
+import { runAutoDrafts, runFollowUps } from "@/lib/assistant/inbox";
 import { runDailySummary, runDuePushes } from "@/lib/assistant/scheduled";
 import { cronGuard } from "@/lib/cron";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
@@ -57,6 +57,13 @@ export async function GET(request: NextRequest) {
     console.error("assistant drafts", (e as Error).message);
     return 0;
   });
+  // Follow-ups only when no new enquiry needed a draft this run (keeps each run short).
+  const followUps = drafts
+    ? 0
+    : await runFollowUps(db).catch((e) => {
+        console.error("assistant follow-ups", (e as Error).message);
+        return 0;
+      });
   const { data } = await db
     .from("email_campaigns")
     .select("id")
@@ -74,5 +81,6 @@ export async function GET(request: NextRequest) {
     pushes,
     summary,
     drafts,
+    followUps,
   });
 }

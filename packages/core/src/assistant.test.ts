@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  addStyleExample,
+  followupsDue,
+  leadNeedsFollowUp,
+  readFollowups,
+  recentlyHandled,
+  styleBlock,
   leadNeedsDraft,
   pruneInbox,
   readInbox,
@@ -326,5 +332,63 @@ describe("assistant stage 4", () => {
       "https://wa.me/16729622219?text=Hi%20there",
     );
     expect(whatsappLink("123", "x")).toBeNull();
+  });
+});
+
+describe("assistant stage 5", () => {
+  it("keeps the follow-up count per day and forgets old handled people", () => {
+    const s = readFollowups(
+      {
+        day: "2026-12-15",
+        count: 6,
+        handled: { "quiet:a": "2026-12-10", "quiet:b": "2026-08-01" },
+      },
+      "2026-12-16",
+    );
+    expect(s.count).toBe(0);
+    expect(Object.keys(s.handled)).toEqual(["quiet:a"]);
+    expect(followupsDue(s, 9)).toBe(false);
+    expect(followupsDue(s, 10)).toBe(true);
+    expect(followupsDue({ ...s, count: 6 }, 12)).toBe(false);
+    expect(recentlyHandled(s, "quiet:a", "2026-12-16", 30)).toBe(true);
+    expect(recentlyHandled(s, "quiet:a", "2026-12-16", 3)).toBe(false);
+  });
+  it("follows up contacted leads after 3 quiet days only", () => {
+    const now = new Date("2026-12-16T12:00:00Z");
+    const l = {
+      stage: "contacted",
+      last_activity_at: "2026-12-12T12:00:00Z",
+      email: "a@b.c",
+      phone: null,
+    };
+    expect(leadNeedsFollowUp(l, now)).toBe(true);
+    expect(
+      leadNeedsFollowUp({ ...l, last_activity_at: "2026-12-15T12:00:00Z" }, now),
+    ).toBe(false);
+    expect(
+      leadNeedsFollowUp({ ...l, last_activity_at: "2026-11-01T12:00:00Z" }, now),
+    ).toBe(false);
+    expect(leadNeedsFollowUp({ ...l, stage: "new" }, now)).toBe(false);
+  });
+  it("learns from real edits, not typos", () => {
+    const ex = (before: string, after: string) => ({
+      kind: "lead",
+      before,
+      after,
+      at: "x",
+    });
+    expect(addStyleExample([], ex("Hi Ravi, thanks!", "Hi Ravi, thanks!!"))).toHaveLength(
+      0,
+    );
+    const one = addStyleExample(
+      [],
+      ex(
+        "Hello Ravi, thank you for reaching out to us today.",
+        "Hey Ravi! So glad you messaged. Want a quick call this week?",
+      ),
+    );
+    expect(one).toHaveLength(1);
+    expect(styleBlock(one)).toContain("What they sent:");
+    expect(styleBlock([])).toBe("");
   });
 });

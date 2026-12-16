@@ -516,8 +516,8 @@ export function briefingLine(c: {
  */
 export interface InboxItem {
   id: string;
-  /** What arrived. */
-  source: "lead" | "help";
+  /** What it is about: a new enquiry, a help request, or a follow-up the assistant noticed. */
+  source: "lead" | "help" | "followup" | "consult" | "quiet";
   /** The lead's contact id, or the first help request id. */
   ref: string;
   /** "New enquiry: Ravi K (website)". */
@@ -525,7 +525,7 @@ export interface InboxItem {
   /** What they wrote or want (short). */
   context: string;
   /** How the reply goes out. */
-  channel: "email" | "whatsapp" | "app";
+  channel: "email" | "whatsapp" | "app" | "coach";
   /** For email: who it goes to. */
   to?: "member" | "lead";
   /** The member/lead id the action needs (email or app reply). */
@@ -596,4 +596,114 @@ export function whatsappLink(
   if (digits.length < 10 || digits.length > 15) return null;
   const n = digits.length === 10 ? `1${digits}` : digits;
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+}
+
+// ---------------------------------------------------------------- Stage 5: follow-ups and learning
+
+/** Follow-up drafts per Vancouver day, and who was already followed up (key -> day). */
+export interface FollowupState {
+  day: string;
+  count: number;
+  handled: Record<string, string>;
+}
+export const FOLLOWUP_HOUR = 10;
+export const FOLLOWUPS_PER_DAY = 6;
+
+export function readFollowups(v: unknown, today: string): FollowupState {
+  const o = (v && typeof v === "object" ? v : {}) as Partial<FollowupState>;
+  const handled: Record<string, string> = {};
+  const cutoff = Date.parse(`${today}T00:00:00Z`) - 90 * 86_400_000;
+  for (const [k, d] of Object.entries(o.handled ?? {}))
+    if (typeof d === "string" && Date.parse(`${d}T00:00:00Z`) >= cutoff) handled[k] = d;
+  return {
+    day: today,
+    count: o.day === today && typeof o.count === "number" ? o.count : 0,
+    handled,
+  };
+}
+
+/** Follow-ups are drafted from 10 AM Vancouver, up to the daily cap. */
+export function followupsDue(s: FollowupState, hourNow: number): boolean {
+  return hourNow >= FOLLOWUP_HOUR && s.count < FOLLOWUPS_PER_DAY;
+}
+
+/** Was this person followed up within the last `days` days? */
+export function recentlyHandled(
+  s: FollowupState,
+  key: string,
+  today: string,
+  days: number,
+) {
+  const d = s.handled[key];
+  return (
+    Boolean(d) &&
+    Date.parse(`${today}T00:00:00Z`) - Date.parse(`${d}T00:00:00Z`) < days * 86_400_000
+  );
+}
+
+/**
+ * A lead we answered (Contacted) who has gone quiet for 3 to 21 days gets one gentle follow-up.
+ */
+export function leadNeedsFollowUp(
+  l: {
+    stage: string;
+    last_activity_at: string;
+    email: string | null;
+    phone: string | null;
+  },
+  now = new Date(),
+): boolean {
+  const quiet = now.getTime() - new Date(l.last_activity_at).getTime();
+  return (
+    l.stage === "contacted" &&
+    quiet >= 3 * 86_400_000 &&
+    quiet <= 21 * 86_400_000 &&
+    Boolean(l.email || l.phone)
+  );
+}
+
+/** How the owners changed a draft before sending it: the assistant copies their style. */
+export interface StyleExample {
+  kind: string;
+  before: string;
+  after: string;
+  at: string;
+}
+export const STYLE_LIMIT = 8;
+
+/** Adds an edit to the examples, newest first, when the change is more than a typo. */
+export function addStyleExample(list: unknown, ex: StyleExample): StyleExample[] {
+  const old = (Array.isArray(list) ? list : []).filter(
+    (e): e is StyleExample =>
+      Boolean(e) && typeof e.before === "string" && typeof e.after === "string",
+  );
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  const a = norm(ex.before);
+  const b = norm(ex.after);
+  if (!b || a === b || Math.abs(a.length - b.length) + diffWords(a, b) < 4)
+    return old.slice(0, STYLE_LIMIT);
+  return [
+    { ...ex, before: ex.before.slice(0, 1200), after: ex.after.slice(0, 1200) },
+    ...old,
+  ].slice(0, STYLE_LIMIT);
+}
+
+function diffWords(a: string, b: string): number {
+  const A = new Set(a.split(" "));
+  const B = new Set(b.split(" "));
+  let n = 0;
+  for (const w of B) if (!A.has(w)) n++;
+  for (const w of A) if (!B.has(w)) n++;
+  return n;
+}
+
+export function styleBlock(list: StyleExample[]): string {
+  if (!list.length) return "";
+  return [
+    "HOW THE OWNERS EDIT YOUR DRAFTS (newest first). Copy their wording, length and tone:",
+    ...list.map(
+      (e, i) =>
+        `Example ${i + 1} (${e.kind})\nYour draft:\n${e.before}\nWhat they sent:\n${e.after}`,
+    ),
+  ].join("\n\n");
 }

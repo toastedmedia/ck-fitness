@@ -3,8 +3,8 @@
 import { OPS, audit, requireStaff } from "@/lib/admin";
 import { cleanChange, type InboxItem } from "@ck/core";
 import { applyChange } from "@/lib/assistant/changes";
-import { loadInbox, saveInbox } from "@/lib/assistant/inbox";
-import { setStage } from "@/lib/leads";
+import { learnFromEdit, loadInbox, saveInbox } from "@/lib/assistant/inbox";
+import { logActivity, setStage } from "@/lib/leads";
 import { verifyChange, verifyProposal } from "@/lib/assistant/proposal";
 import { schedulePush, whenText } from "@/lib/assistant/scheduled";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
@@ -217,26 +217,24 @@ export async function sendReadyReply(
               subject: edits.subject || item.subject,
               body,
             }
-          : {
-              type: "support_reply",
-              request_ids: item.request_ids ?? [item.ref],
-              reply: body,
-              status: "resolved",
-            },
+          : item.channel === "coach"
+            ? { type: "member_message", user_ids: [item.target], text: body }
+            : {
+                type: "support_reply",
+                request_ids: item.request_ids ?? [item.ref],
+                reply: body,
+                status: "resolved",
+              },
         [],
       );
       if (!c.ok) return { ok: false, text: c.why };
       text = await applyChange(db, c.action, user.id);
     }
-    if (item.source === "lead") {
-      if (item.channel === "whatsapp")
-        await db.from("crm_activities").insert({
-          contact_id: item.ref,
-          kind: "whatsapp",
-          body: body.slice(0, 4000),
-          created_by: user.id,
-        });
-      // Answered: the lead moves from New lead to Contacted.
+    const isLead = ["lead", "followup", "consult"].includes(item.source);
+    if (isLead && item.channel === "whatsapp")
+      await logActivity(db, item.ref, "whatsapp", body, user.id);
+    // A first reply moves a new enquiry from New lead to Contacted (follow-ups keep their stage).
+    if (item.source === "lead")
       await setStage(
         db,
         item.ref,
@@ -244,7 +242,9 @@ export async function sendReadyReply(
         user.id,
         "Replied (ready-made reply from the Admin assistant)",
       );
-    }
+    // The owner's changes teach the next drafts how CK sounds.
+    if (body !== item.body)
+      await learnFromEdit(db, item.source, item.body, body).catch(() => {});
     await finish(id, "sent");
     await audit(supabase, user.id, "assistant.ready_reply", item.ref, {
       channel: item.channel,

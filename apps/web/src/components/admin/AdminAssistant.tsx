@@ -302,7 +302,9 @@ function ReadyCard({ item, onDone }: { item: InboxItem; onDone: () => void }) {
       ? "Email reply"
       : item.channel === "whatsapp"
         ? "WhatsApp reply (she left only a phone number)"
-        : "Reply in the app (bell, push and a 'CK replied' email)";
+        : item.channel === "coach"
+          ? "Coach message in the app (bell and push)"
+          : "Reply in the app (bell, push and a 'CK replied' email)";
   const run = async (fn: () => Promise<{ ok: boolean; text: string }>) => {
     setBusy(true);
     try {

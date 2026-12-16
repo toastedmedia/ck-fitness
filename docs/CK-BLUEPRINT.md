@@ -172,6 +172,11 @@ It can also:
   any words, then **Send** (or **Open WhatsApp** if she left only a phone number), or **Dismiss**. Replying moves a
   lead to Contacted. Add notes like your holiday hours ("remember...") and the drafts use them. Say "turn off
   ready-made replies" to stop it.
+- **Remember to follow up for you:** from 10 AM it also drafts a thank-you after a consultation, one nudge to leads
+  who went quiet after your reply, and a check-in message to members who stopped training for a week. Same Ready for
+  you list, same Send / Dismiss. Each person gets at most one a month.
+- **Learn your style:** when you change a draft before sending, it remembers how you changed it, so the next drafts
+  sound more like you. The more you edit at the start, the less you will need to later.
 - **Speak instead of typing:** tap the microphone next to the message box (Chrome and Safari).
 
 It never changes memberships, payments or staff roles and never deletes anything: it tells you which Admin page to use.
