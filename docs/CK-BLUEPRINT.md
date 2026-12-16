@@ -177,6 +177,10 @@ It can also:
   you list, same Send / Dismiss. Each person gets at most one a month.
 - **Learn your style:** when you change a draft before sending, it remembers how you changed it, so the next drafts
   sound more like you. The more you edit at the start, the less you will need to later.
+- **Settings:** Admin -> Settings -> **Assistant** (or the gear at the top of the chat). Choose who gets the "reply
+  ready" alerts (only owners and admins can), one alert each or one combined, quiet hours (default 9 PM to 8 AM:
+  overnight alerts arrive as one in the morning), which follow-ups to draft and how many a day, and the morning
+  summary time. The same page lists its notes and the edits it learned from, with Remove buttons.
 - **Speak instead of typing:** tap the microphone next to the message box (Chrome and Safari).
 
 It never changes memberships, payments or staff roles and never deletes anything: it tells you which Admin page to use.

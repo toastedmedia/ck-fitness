@@ -623,8 +623,12 @@ export function readFollowups(v: unknown, today: string): FollowupState {
 }
 
 /** Follow-ups are drafted from 10 AM Vancouver, up to the daily cap. */
-export function followupsDue(s: FollowupState, hourNow: number): boolean {
-  return hourNow >= FOLLOWUP_HOUR && s.count < FOLLOWUPS_PER_DAY;
+export function followupsDue(
+  s: FollowupState,
+  hourNow: number,
+  cap: number = FOLLOWUPS_PER_DAY,
+): boolean {
+  return hourNow >= FOLLOWUP_HOUR && s.count < cap;
 }
 
 /** Was this person followed up within the last `days` days? */
@@ -706,4 +710,100 @@ export function styleBlock(list: StyleExample[]): string {
         `Example ${i + 1} (${e.kind})\nYour draft:\n${e.before}\nWhat they sent:\n${e.after}`,
     ),
   ].join("\n\n");
+}
+
+// ---------------------------------------------------------------- Stage 6: the owners' controls
+
+/** Admin -> Settings -> Assistant (app_settings "assistant_settings"). */
+export interface AssistantSettings {
+  /** Phone alerts when a reply or follow-up is ready: one each, one combined, or none. */
+  alerts: "each" | "combined" | "off";
+  /** Who gets them (user ids). Empty = every owner and admin. */
+  alert_to: string[];
+  /** No alerts from quiet_start to quiet_end (Vancouver hours); they come as one in the morning. */
+  quiet_start: number;
+  quiet_end: number;
+  followup_consult: boolean;
+  followup_lead: boolean;
+  followup_quiet: boolean;
+  followups_per_day: number;
+}
+
+export const ASSISTANT_DEFAULTS: AssistantSettings = {
+  alerts: "each",
+  alert_to: [],
+  quiet_start: 21,
+  quiet_end: 8,
+  followup_consult: true,
+  followup_lead: true,
+  followup_quiet: true,
+  followups_per_day: FOLLOWUPS_PER_DAY,
+};
+
+const hourOr = (v: unknown, d: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 23 ? n : d;
+};
+
+export function readAssistantSettings(v: unknown): AssistantSettings {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const d = ASSISTANT_DEFAULTS;
+  const per = Number(o.followups_per_day);
+  return {
+    alerts: (["each", "combined", "off"] as const).includes(o.alerts as "each")
+      ? (o.alerts as AssistantSettings["alerts"])
+      : d.alerts,
+    alert_to: Array.isArray(o.alert_to)
+      ? [...new Set(o.alert_to.map(String).filter((x) => UUID.test(x)))].slice(0, 20)
+      : [],
+    quiet_start: hourOr(o.quiet_start, d.quiet_start),
+    quiet_end: hourOr(o.quiet_end, d.quiet_end),
+    followup_consult: o.followup_consult !== false,
+    followup_lead: o.followup_lead !== false,
+    followup_quiet: o.followup_quiet !== false,
+    followups_per_day:
+      Number.isInteger(per) && per >= 0 && per <= 20 ? per : d.followups_per_day,
+  };
+}
+
+/** Quiet from `start` up to (not including) `end`; works across midnight. Same hours = never quiet. */
+export function inQuietHours(hour: number, start: number, end: number): boolean {
+  if (start === end) return false;
+  return start < end ? hour >= start && hour < end : hour >= start || hour < end;
+}
+
+/**
+ * Which alerts to send now. During quiet hours nothing is sent and the count is kept; the first
+ * run after quiet hours sends one combined alert for everything that waited.
+ */
+export function planAlerts(
+  s: AssistantSettings,
+  titles: string[],
+  hour: number,
+  backlog: number,
+): { notices: { title: string; body: string }[]; backlog: number } {
+  if (s.alerts === "off") return { notices: [], backlog: 0 };
+  if (inQuietHours(hour, s.quiet_start, s.quiet_end))
+    return { notices: [], backlog: backlog + titles.length };
+  const total = titles.length + backlog;
+  if (!total) return { notices: [], backlog: 0 };
+  if (s.alerts === "each" && backlog === 0)
+    return {
+      notices: titles.map((t) => ({
+        title: t,
+        body: "Open the Assistant to send, change or dismiss it.",
+      })),
+      backlog: 0,
+    };
+  return {
+    notices: [
+      {
+        title: `${total} ${total === 1 ? "reply is" : "replies are"} ready in the Assistant`,
+        body: titles.length
+          ? `${titles.slice(0, 3).join("; ")}${total > Math.min(3, titles.length) ? " and more" : ""}.`
+          : "Waiting since last night. Open the Assistant to send, change or dismiss them.",
+      },
+    ],
+    backlog: 0,
+  };
 }

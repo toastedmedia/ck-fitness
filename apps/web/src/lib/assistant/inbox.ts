@@ -20,9 +20,9 @@ import {
   type InboxItem,
   type StyleExample,
 } from "@ck/core";
-import { notifyUser } from "@/lib/events";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { loadNotes } from "./notes";
+import { loadAssistantSettings, sendAlerts } from "./settings";
 
 type Db = ReturnType<typeof createAdminSupabase>;
 // Same model as the chat (not imported from agent.ts, which would import this file back).
@@ -52,6 +52,9 @@ const STYLE = "assistant_style";
 export async function loadStyle(db: Db): Promise<StyleExample[]> {
   const v = await get(db, STYLE);
   return Array.isArray(v) ? (v as StyleExample[]) : [];
+}
+export async function saveStyle(db: Db, list: StyleExample[]) {
+  await put(db, STYLE, list);
 }
 /** Remembers how an owner changed a draft (only real changes), so later drafts sound like them. */
 export async function learnFromEdit(db: Db, kind: string, before: string, after: string) {
@@ -128,18 +131,6 @@ async function writeDraft(
     );
     return null;
   }
-}
-
-/** Owners and admins: the bell and a push to their phone. */
-async function tellOwners(db: Db, title: string, body: string) {
-  const { data } = await db
-    .from("staff_roles")
-    .select("user_id")
-    .eq("active", true)
-    .in("role", ["owner", "admin"]);
-  const ids = [...new Set(((data ?? []) as { user_id: string }[]).map((r) => r.user_id))];
-  for (const id of ids)
-    await notifyUser(id, { kind: "assistant", title, body, link: "/admin?assistant=1" });
 }
 
 type Lead = {
@@ -277,12 +268,11 @@ export async function runAutoDrafts(db: Db, now = new Date()): Promise<number> {
   await put(db, CURSOR, next);
   if (!added.length) return 0;
   await saveInbox(db, [...added, ...inbox]);
-  for (const a of added)
-    await tellOwners(
-      db,
-      `Reply ready: ${a.title}`,
-      "Open the Assistant to send, change or dismiss it.",
-    );
+  await sendAlerts(
+    db,
+    added.map((a) => `Reply ready: ${a.title}`),
+    now,
+  );
   return added.length;
 }
 
@@ -332,8 +322,9 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
     }).format(now),
   );
   const state = readFollowups(await get(db, FOLLOW), today);
-  if (!followupsDue(state, hour)) return 0;
-  const room = Math.min(2, 6 - state.count);
+  const cfg = await loadAssistantSettings(db);
+  if (!followupsDue(state, hour, cfg.followups_per_day)) return 0;
+  const room = Math.min(2, cfg.followups_per_day - state.count);
   const inbox = await loadInbox(db);
   const pendingRefs = new Set(
     inbox.filter((i) => i.state === "pending").map((i) => i.ref),
@@ -354,7 +345,7 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
     .lte("starts_at", now.toISOString())
     .order("starts_at")
     .limit(10);
-  for (const b of (calls ?? []) as {
+  for (const b of (cfg.followup_consult ? (calls ?? []) : []) as {
     id: string;
     contact_id: string | null;
     first_name: string;
@@ -400,7 +391,7 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
   }
 
   // 2. Leads we answered who went quiet for 3 to 21 days: one gentle nudge each.
-  if (added.length < room) {
+  if (cfg.followup_lead && added.length < room) {
     const { data: quietLeads } = await db
       .from("crm_contacts")
       .select(CONTACT_COLS)
@@ -440,7 +431,7 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
   }
 
   // 3. Members who stopped training (7+ days quiet): a kind coach check-in, members first.
-  if (added.length < room) {
+  if (cfg.followup_quiet && added.length < room) {
     const [{ data: risk }, { data: staff }] = await Promise.all([
       db
         .from("risk_states")
@@ -510,12 +501,11 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
   await put(db, FOLLOW, state);
   if (!added.length) return 0;
   await saveInbox(db, [...added, ...(await loadInbox(db))]);
-  for (const a of added)
-    await tellOwners(
-      db,
-      `Follow-up ready: ${a.title}`,
-      "Open the Assistant to send, change or dismiss it.",
-    );
+  await sendAlerts(
+    db,
+    added.map((a) => `Follow-up ready: ${a.title}`),
+    now,
+  );
   return added.length;
 }
 

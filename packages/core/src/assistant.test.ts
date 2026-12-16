@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ASSISTANT_DEFAULTS,
+  inQuietHours,
+  planAlerts,
+  readAssistantSettings,
   addStyleExample,
   followupsDue,
   leadNeedsFollowUp,
@@ -390,5 +394,48 @@ describe("assistant stage 5", () => {
     expect(one).toHaveLength(1);
     expect(styleBlock(one)).toContain("What they sent:");
     expect(styleBlock([])).toBe("");
+  });
+});
+
+describe("assistant stage 6", () => {
+  it("reads settings safely", () => {
+    expect(readAssistantSettings(null)).toEqual(ASSISTANT_DEFAULTS);
+    const s = readAssistantSettings({
+      alerts: "loud",
+      quiet_start: 30,
+      followups_per_day: 99,
+      alert_to: ["x", "11111111-1111-4111-8111-111111111111"],
+      followup_quiet: false,
+    });
+    expect(s.alerts).toBe("each");
+    expect(s.quiet_start).toBe(21);
+    expect(s.followups_per_day).toBe(6);
+    expect(s.alert_to).toEqual(["11111111-1111-4111-8111-111111111111"]);
+    expect(s.followup_quiet).toBe(false);
+  });
+  it("knows quiet hours across midnight", () => {
+    expect(inQuietHours(22, 21, 8)).toBe(true);
+    expect(inQuietHours(3, 21, 8)).toBe(true);
+    expect(inQuietHours(8, 21, 8)).toBe(false);
+    expect(inQuietHours(14, 13, 15)).toBe(true);
+    expect(inQuietHours(14, 9, 9)).toBe(false);
+  });
+  it("plans alerts: each, combined, quiet and the morning catch-up", () => {
+    const s = ASSISTANT_DEFAULTS;
+    expect(planAlerts(s, ["A", "B"], 12, 0).notices.map((n) => n.title)).toEqual([
+      "A",
+      "B",
+    ]);
+    expect(
+      planAlerts({ ...s, alerts: "combined" }, ["A", "B"], 12, 0).notices,
+    ).toHaveLength(1);
+    expect(planAlerts(s, ["A"], 23, 2)).toEqual({ notices: [], backlog: 3 });
+    const morning = planAlerts(s, [], 9, 3);
+    expect(morning.notices[0].title).toBe("3 replies are ready in the Assistant");
+    expect(morning.backlog).toBe(0);
+    expect(planAlerts({ ...s, alerts: "off" }, ["A"], 12, 4)).toEqual({
+      notices: [],
+      backlog: 0,
+    });
   });
 });

@@ -171,6 +171,14 @@ export async function scheduledOverview(db: Db) {
 export async function readSummary(db: Db) {
   return readSummarySetting(await getSetting(db, SUMMARY_KEY));
 }
+export async function saveSummary(db: Db, on: boolean, hour: number) {
+  const s = await readSummary(db);
+  await setSetting(db, SUMMARY_KEY, {
+    ...s,
+    on,
+    hour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : s.hour,
+  });
+}
 export async function setSummaryOn(db: Db, on: boolean) {
   const s = await readSummary(db);
   await setSetting(db, SUMMARY_KEY, { ...s, on });

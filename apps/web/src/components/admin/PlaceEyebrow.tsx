@@ -22,6 +22,7 @@ const PREFIXES: [string, string][] = [
   ["/admin/billing", "Money"],
   ["/admin/kpis", "Money"],
   ["/admin/settings", "Settings"],
+  ["/admin/assistant", "Settings"],
   ["/admin/nutrition-lab", "Settings"],
   ["/admin/android", "Settings"],
   ["/admin/crm", "Settings"],

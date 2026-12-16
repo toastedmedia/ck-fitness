@@ -99,6 +99,7 @@ const NAV: { place: Place; href: string; label: string; roles: string[] }[] = [
   { place: "money", href: "/admin/billing", label: "Payments", roles: OPS_ROLES },
   { place: "money", href: "/admin/kpis", label: "KPIs", roles: OPS_ROLES },
   { place: "settings", href: "/admin/settings", label: "Settings", roles: OPS_ROLES },
+  { place: "settings", href: "/admin/assistant", label: "Assistant", roles: OPS_ROLES },
   {
     place: "settings",
     href: "/admin/nutrition-lab",
