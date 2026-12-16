@@ -157,6 +157,12 @@ It can also:
   the bulk tools in Members or Leads. Giving a training opens that training only, never full membership.
 - **Catch you up:** "what did I miss?" gives the last 24 hours. A **morning summary email** also arrives at about 7 AM
   for owners and admins. Say "turn off the morning summary" (or on) to change it.
+- **The Monday plan:** every Monday at about 8 AM owners and admins get an email and a phone alert with last week in
+  numbers and up to 7 things to do this week (consultations to follow up, new enquiries to answer, help requests,
+  ready replies, follow-ups due, consultations to prepare for, quiet members, people who did not finish setup, one
+  message to members). Open the Assistant: **This week's plan** sits at the top; tap an item and it prepares the
+  messages (you still tap Send). Done items get a tick. "Make it again" (or "Make this week's plan now" on any day)
+  rebuilds it. On/off and the hour: Admin -> Settings -> Assistant.
 
 - **Answer people:** "reply to the help requests that are waiting", "draft replies to this week's new enquiries",
   "send Simran a message: proud of you for this week". Each reply is a card with the exact words; tap **Apply**.
@@ -226,6 +232,13 @@ It never changes memberships, payments or staff roles and never deletes anything
 2. Add a note (Note, Call, WhatsApp, Email, Met in person) and a follow-up date.
 3. Book: **Book a consultation** -> day -> a free time (or **Another time**) -> email them or not -> **Book**.
 4. Drag the card to the right column if the stage did not move by itself.
+5. **After the consultation, if she joins:** open the lead -> **Became a client** (green box, owners and admins; it
+   opens by itself when the lead is at Consult done). Choose CK Membership (**Complimentary** for a studio client,
+   **Paid in cash or e-transfer** with the monthly amount, or **No membership**), optionally a training to put under
+   her trainings, a note, and whether to email her now -> **Make her a client**. In one tap it creates her app account
+   (or links the one she already has), gives the membership, adds the training, marks the consultation done (Google
+   Calendar too), moves the lead to Client and writes it all in the timeline. A new account gets a set-password email;
+   an existing one gets the membership welcome. If she already pays through Stripe, her membership is left alone.
 
 - **Import CSV** (choose tags for everyone, the file's own tags, source, stage, and **email permission** honestly), **Export
   CSV**, bulk tag or stage in List view.
@@ -307,6 +320,15 @@ WhatsApp and play inside the Help page. Ask Coach answers "how do I" questions f
 - Never copy health information into chat or spreadsheets.
 - Record email permission honestly; never email people without it.
 - Never type passwords or keys into messages or documents.
+
+### Site health (owners and admins)
+
+Admin -> Settings -> **Site health**. After every update to the website, an automatic test opens the live site as a
+visitor (and, once the test accounts are set up, as a member and as an admin) and reports here: **Passed** or
+**Failed**, with a link to the report. Below it, **Errors people hit on the site**: any page that broke for someone,
+how many times and when. Owners and admins get an **email** when a check fails (and when it passes again), and when a
+new kind of error appears (at most once every 6 hours per problem, 8 a day). Forward those emails to the developer.
+"Clear the list" once a problem is fixed.
 
 ## Part 3: owners
 

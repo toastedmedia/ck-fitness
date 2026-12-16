@@ -27,6 +27,7 @@ const PREFIXES: [string, string][] = [
   ["/admin/android", "Settings"],
   ["/admin/crm", "Settings"],
   ["/admin/audit", "Settings"],
+  ["/admin/health", "Settings"],
 ];
 
 export function placeFor(path: string): string {

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   ASSISTANT_DEFAULTS,
+  mondayOf,
+  planCandidates,
+  planIntro,
+  readWeeklyPlan,
+  weekdayOf,
+  weeklyPlanBody,
+  weeklyPlanDue,
+  type WeeklyFacts,
   inQuietHours,
   planAlerts,
   readAssistantSettings,
@@ -437,5 +445,69 @@ describe("assistant stage 6", () => {
       notices: [],
       backlog: 0,
     });
+  });
+});
+
+describe("Monday plan", () => {
+  const facts: WeeklyFacts = {
+    week: "2026-12-14",
+    last: {
+      signups: 9,
+      finishedSetup: 6,
+      enquiries: 4,
+      consultsDone: 2,
+      noShows: 1,
+      newClients: 1,
+      workouts: 120,
+      trained: "40%",
+    },
+    consultDone: [{ name: "Aman K", days: 3 }],
+    newLeads: ["Ravi S", "Jas P"],
+    tasksDue: [],
+    consultsThisWeek: [],
+    quiet: 5,
+    notFinished: 0,
+    help: 0,
+    ready: 0,
+    pastDue: 0,
+    scheduled: [],
+  };
+
+  it("works out weeks", () => {
+    expect(weekdayOf("2026-12-14")).toBe(0);
+    expect(weekdayOf("2026-12-20")).toBe(6);
+    expect(mondayOf("2026-12-17")).toBe("2026-12-14");
+    expect(mondayOf("2026-12-14")).toBe("2026-12-14");
+  });
+
+  it("is due on Monday from the hour, once a week", () => {
+    const s = { weekly_plan: true, weekly_hour: 8 };
+    expect(weeklyPlanDue(s, null, "2026-12-14", 7)).toBe(false);
+    expect(weeklyPlanDue(s, null, "2026-12-14", 8)).toBe(true);
+    expect(weeklyPlanDue(s, "2026-12-14", "2026-12-14", 9)).toBe(false);
+    expect(weeklyPlanDue(s, "2026-12-07", "2026-12-15", 9)).toBe(false);
+    expect(weeklyPlanDue({ ...s, weekly_plan: false }, null, "2026-12-14", 9)).toBe(
+      false,
+    );
+  });
+
+  it("lists the useful items first and always one member message", () => {
+    const items = planCandidates(facts);
+    expect(items[0]!.title).toBe("Follow up 1 consultation");
+    expect(items[1]!.why).toContain("Ravi S, Jas P");
+    expect(items.map((i) => i.title)).toContain("Check in with 5 quiet members");
+    expect(items[items.length - 1]!.title).toBe("One message to members this week");
+    expect(planIntro(facts)).toContain("9 new sign-ups");
+  });
+
+  it("reads a stored plan safely", () => {
+    expect(readWeeklyPlan({ week: "bad" })).toBeNull();
+    const p = readWeeklyPlan({
+      week: "2026-12-14",
+      intro: "Hi",
+      items: [{ title: "A", ask: "do a" }, { title: "", ask: "x" }, "junk"],
+    });
+    expect(p?.items).toEqual([{ title: "A", why: "", ask: "do a" }]);
+    expect(weeklyPlanBody(p!, facts)).toContain("- 1. A: ");
   });
 });

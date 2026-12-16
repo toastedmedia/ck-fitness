@@ -22,6 +22,7 @@ import { CRM_ROLES, contactName, type ContactRow } from "@/lib/leads";
 import {
   addActivity,
   addContactTag,
+  becomeClient,
   addTask,
   changeStage,
   deleteActivity,
@@ -132,6 +133,7 @@ export interface LeadDetailFlags {
   error?: string;
   booked?: string;
   book_error?: string;
+  client?: string;
 }
 
 /**
@@ -153,47 +155,53 @@ export async function LeadDetail({
   inModal?: boolean;
 }) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const { db } = await requireStaff([...CRM_ROLES]);
+  const { db, roles } = await requireStaff([...CRM_ROLES]);
+  const canConvert = roles.some((r) => r === "owner" || r === "admin");
   const { data } = await db.from("crm_contacts").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const c = data as ContactRow;
   const now = new Date();
-  const [acts, tasks, books, myTags, allTags, runs, slots, cal] = await Promise.all([
-    db
-      .from("crm_activities")
-      .select("id, kind, body, created_at, created_by")
-      .eq("contact_id", id)
-      .order("created_at", { ascending: false })
-      .limit(200),
-    db
-      .from("crm_tasks")
-      .select("*")
-      .eq("contact_id", id)
-      .order("done_at", { nullsFirst: true })
-      .order("due_at"),
-    db
-      .from("bookings")
-      .select("*")
-      .eq("contact_id", id)
-      .order("starts_at", { ascending: false }),
-    db.from("crm_contact_tags").select("tag_id").eq("contact_id", id),
-    db.from("member_tags").select("id, name").order("name"),
-    db
-      .from("crm_automation_runs")
-      .select("automation_id, step, status, stop_reason, next_at, crm_automations(name)")
-      .eq("contact_id", id),
-    freeSlots(db, now),
-    db
-      .from("bookings")
-      .select("starts_at, first_name, last_name, contact_id")
-      .eq("status", "booked")
-      .gte("starts_at", new Date(now.getTime() - 3600000).toISOString())
-      .lte(
-        "starts_at",
-        new Date(now.getTime() + (BOOK_DAYS + 1) * 86400000).toISOString(),
-      )
-      .order("starts_at"),
-  ]);
+  const [acts, tasks, books, myTags, allTags, runs, slots, cal, progs] =
+    await Promise.all([
+      db
+        .from("crm_activities")
+        .select("id, kind, body, created_at, created_by")
+        .eq("contact_id", id)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      db
+        .from("crm_tasks")
+        .select("*")
+        .eq("contact_id", id)
+        .order("done_at", { nullsFirst: true })
+        .order("due_at"),
+      db
+        .from("bookings")
+        .select("*")
+        .eq("contact_id", id)
+        .order("starts_at", { ascending: false }),
+      db.from("crm_contact_tags").select("tag_id").eq("contact_id", id),
+      db.from("member_tags").select("id, name").order("name"),
+      db
+        .from("crm_automation_runs")
+        .select(
+          "automation_id, step, status, stop_reason, next_at, crm_automations(name)",
+        )
+        .eq("contact_id", id),
+      freeSlots(db, now),
+      db
+        .from("bookings")
+        .select("starts_at, first_name, last_name, contact_id")
+        .eq("status", "booked")
+        .gte("starts_at", new Date(now.getTime() - 3600000).toISOString())
+        .lte(
+          "starts_at",
+          new Date(now.getTime() + (BOOK_DAYS + 1) * 86400000).toISOString(),
+        )
+        .order("starts_at"),
+      db.from("programs").select("id, title").eq("published", true).order("title"),
+    ]);
+  const programList = (progs.data ?? []) as { id: string; title: string }[];
   const tagList = (allTags.data ?? []) as { id: string; name: string }[];
   const mine = new Set(
     ((myTags.data ?? []) as { tag_id: string }[]).map((t) => t.tag_id),
@@ -368,6 +376,13 @@ export async function LeadDetail({
       </section>
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.booked ? <Flash>Consultation booked.</Flash> : null}
+      {sp.client ? (
+        <Flash>
+          {sp.client === "new"
+            ? "Done: she is a client now. Her app account was created; everything is in the timeline below."
+            : "Done: she is a client now, linked to her app account. Everything is in the timeline below."}
+        </Flash>
+      ) : null}
       {sp.error ? (
         <Flash bad>
           {sp.error === "email"
@@ -376,7 +391,11 @@ export async function LeadDetail({
               ? "Another contact already has this email."
               : sp.error === "confirm"
                 ? "Type DELETE in capitals to delete."
-                : "Could not save. Try again."}
+                : sp.error === "client_email"
+                  ? "Add her email address first: the app account needs one."
+                  : sp.error === "client"
+                    ? "Could not create the account or give access. Nothing was moved to Client. Try again."
+                    : "Could not save. Try again."}
         </Flash>
       ) : null}
 
@@ -422,6 +441,159 @@ export async function LeadDetail({
           </Link>
         ) : null}
       </div>
+
+      {canConvert && c.stage !== "client" ? (
+        <details
+          id="became-client"
+          className="group rounded-2xl bg-white shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-2 ring-[#2F8A4E]/40"
+          open={c.stage === "consult_done" || undefined}
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-4">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#2F8A4E] text-white"
+              aria-hidden="true"
+            >
+              <LineIcon d={ICON.user} className="size-[18px]" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-base text-brand">
+                Became a client
+              </span>
+              <span className="block text-xs text-muted">
+                One tap: app account, CK Membership, a training, consultation done, stage
+                Client.
+              </span>
+            </span>
+            <span className="text-sm font-bold text-[#2F8A4E] group-open:hidden">
+              Open
+            </span>
+          </summary>
+          <form action={becomeClient.bind(null, id)} className="grid gap-4 px-4 pb-4">
+            {keep}
+            {c.user_id ? (
+              <p className="rounded-xl bg-[#f0f8f2] p-3 text-sm text-brand">
+                She already has an app account; it will be used.
+              </p>
+            ) : c.email ? (
+              <p className="rounded-xl bg-[#f0f8f2] p-3 text-sm text-brand">
+                An app account will be made for <b>{c.email}</b> (or linked, if she
+                already signed up with it).
+              </p>
+            ) : (
+              <label className="text-sm font-bold text-brand">
+                Her email address (needed for the app account)
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="off"
+                  className={field}
+                />
+              </label>
+            )}
+            {!c.user_id && (!c.first_name || !c.last_name) ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-sm font-bold text-brand">
+                  First name
+                  <input
+                    name="first_name"
+                    defaultValue={c.first_name}
+                    className={field}
+                  />
+                </label>
+                <label className="text-sm font-bold text-brand">
+                  Last name
+                  <input name="last_name" defaultValue={c.last_name} className={field} />
+                </label>
+              </div>
+            ) : null}
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 text-sm font-bold text-brand">CK Membership</legend>
+              {[
+                {
+                  v: "complimentary",
+                  t: "Complimentary (studio client, $0)",
+                  d: "All member trainings, for as long as she trains with us.",
+                },
+                {
+                  v: "paid",
+                  t: "Paid in cash or e-transfer",
+                  d: "Counted as paying, with the monthly amount below.",
+                },
+                {
+                  v: "none",
+                  t: "No membership",
+                  d: "Free app only (plus the training below, if you choose one).",
+                },
+              ].map((o, i) => (
+                <label
+                  key={o.v}
+                  className="flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ring-[#dfe3ec] has-[:checked]:bg-[#f0f8f2] has-[:checked]:ring-[#2F8A4E]"
+                >
+                  <input
+                    type="radio"
+                    name="membership"
+                    value={o.v}
+                    defaultChecked={i === 0}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="block text-sm font-bold text-brand">{o.t}</span>
+                    <span className="block text-xs text-muted">{o.d}</span>
+                  </span>
+                </label>
+              ))}
+              <label className="text-sm font-bold text-brand">
+                Monthly amount before GST (only for paid in cash or e-transfer)
+                <input
+                  name="monthly"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  inputMode="decimal"
+                  defaultValue="49"
+                  className={`${field} max-w-40`}
+                />
+              </label>
+            </fieldset>
+            <label className="text-sm font-bold text-brand">
+              Put a training under her trainings (optional)
+              <select name="program_id" defaultValue="" className={field}>
+                <option value="">No, she will choose</option>
+                {programList.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-bold text-brand">
+              Note for the timeline (optional)
+              <input
+                name="note"
+                maxLength={2000}
+                placeholder="For example: trains Tuesdays and Thursdays"
+                className={field}
+              />
+            </label>
+            <label className="flex items-start gap-2 text-sm text-brand">
+              <input type="checkbox" name="notify" defaultChecked className="mt-1" />
+              <span>
+                Email her now: a set-password link for a new account, or the membership
+                welcome if she already has one.
+              </span>
+            </label>
+            <div>
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2F8A4E] px-5 text-sm font-bold text-white shadow-sm hover:brightness-110"
+              >
+                Make her a client
+              </button>
+            </div>
+          </form>
+        </details>
+      ) : null}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[

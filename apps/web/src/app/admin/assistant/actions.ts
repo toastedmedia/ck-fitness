@@ -55,9 +55,16 @@ export async function saveAssistantSummary(formData: FormData): Promise<void> {
   const on = formData.get("on") === "on";
   const hour = num(formData, "hour");
   await saveSummary(db, on, hour);
+  const was = await loadAssistantSettings(db);
+  const weekly = readAssistantSettings({
+    ...was,
+    weekly_plan: formData.get("weekly_plan") === "on",
+    weekly_hour: num(formData, "weekly_hour"),
+  });
+  await saveAssistantSettings(db, weekly);
   await audit(supabase, user.id, "assistant.settings", "summary", {
-    before,
-    after: { on, hour },
+    before: { ...before, weekly_plan: was.weekly_plan, weekly_hour: was.weekly_hour },
+    after: { on, hour, weekly_plan: weekly.weekly_plan, weekly_hour: weekly.weekly_hour },
   });
   redirect(`${BACK}?saved=summary`);
 }

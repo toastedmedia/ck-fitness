@@ -27,6 +27,7 @@ import { pushTargets } from "@/lib/push-broadcast";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { describeChange } from "./changes";
 import { loadNotes } from "./notes";
+import { currentWeeklyPlan, weeklyFacts } from "./weekly";
 import { signProposal } from "./proposal";
 import { readSummary, scheduledOverview, summaryFacts, whenText } from "./scheduled";
 
@@ -83,6 +84,7 @@ export const TOOL_STATUS: Record<string, string> = {
   prepare_change: "Preparing the change",
   list_scheduled: "Reading what is scheduled",
   daily_summary: "Reading the last 24 hours",
+  weekly_plan: "Looking at this week's plan",
   list_notes: "Reading my notes",
 };
 
@@ -150,6 +152,7 @@ const schemas = {
   list_notes: z.object({}),
   list_scheduled: z.object({}),
   daily_summary: z.object({}),
+  weekly_plan: z.object({}),
   prepare_push: z.object({
     title: z.string().min(1).max(100),
     body: z.string().max(400).optional(),
@@ -418,6 +421,12 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
     name: "daily_summary",
     description:
       "The last 24 hours in one go: sign-ups (finished setup or not), new enquiries, new members, help requests waiting, today's consultations, failed payments, quiet members, unhelpful Coach answers, bounced emails, and what is scheduled. The same facts the morning summary email uses. Use for 'summary', 'catch me up', 'what did I miss'.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "weekly_plan",
+    description:
+      "This week's Monday plan (made every Monday morning, or from the panel): last week in numbers and up to 7 things to do this week, plus the facts behind it (consultations done but not clients, uncontacted leads, follow-ups due, consultations this week, quiet members, people who did not finish setup). Use for 'what should we do this week', 'the plan', 'priorities'.",
     input_schema: { type: "object", properties: {} },
   },
 ];
@@ -1123,6 +1132,14 @@ export async function runAssistantTool(
 
       case "list_notes":
         return { text: json(await loadNotes(db)) };
+
+      case "weekly_plan":
+        return {
+          text: json({
+            plan: await currentWeeklyPlan(db),
+            facts: await weeklyFacts(db),
+          }),
+        };
     }
   } catch (e) {
     console.error("assistant tool", name, (e as Error).message);

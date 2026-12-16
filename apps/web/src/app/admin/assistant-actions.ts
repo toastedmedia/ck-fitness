@@ -1,12 +1,13 @@
 "use server";
 
 import { OPS, audit, requireStaff } from "@/lib/admin";
-import { cleanChange, type InboxItem } from "@ck/core";
+import { cleanChange, type InboxItem, type WeeklyPlan } from "@ck/core";
 import { applyChange } from "@/lib/assistant/changes";
 import { learnFromEdit, loadInbox, saveInbox } from "@/lib/assistant/inbox";
 import { logActivity, setStage } from "@/lib/leads";
 import { verifyChange, verifyProposal } from "@/lib/assistant/proposal";
 import { schedulePush, whenText } from "@/lib/assistant/scheduled";
+import { buildWeeklyPlan, currentWeeklyPlan } from "@/lib/assistant/weekly";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
 import { emailConfigured } from "@/lib/email/send";
 import { broadcastPush, pushTargets } from "@/lib/push-broadcast";
@@ -170,6 +171,28 @@ export async function applyAssistantChange(
     return { ok: true, text };
   } catch (e) {
     return { ok: false, text: `That did not work: ${(e as Error).message}` };
+  }
+}
+
+/** This week's Monday plan, if there is one. */
+export async function loadWeeklyPlan(): Promise<WeeklyPlan | null> {
+  const { db } = await requireStaff(OPS);
+  const plan = await currentWeeklyPlan(db);
+  return plan && plan.items.length ? plan : null;
+}
+
+/** Makes (or remakes) this week's plan now, any day of the week. Nothing is sent. */
+export async function makeWeeklyPlan(): Promise<WeeklyPlan | null> {
+  const { db, supabase, user } = await requireStaff(OPS);
+  try {
+    const { plan } = await buildWeeklyPlan(db);
+    await audit(supabase, user.id, "assistant.weekly_plan", plan.week, {
+      week: plan.week,
+      items: plan.items.length,
+    });
+    return plan;
+  } catch {
+    return null;
   }
 }
 

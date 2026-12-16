@@ -1,0 +1,67 @@
+name: Check after update
+
+# After every push to main, Vercel deploys the site. This waits until the new version is live,
+# then opens it in a browser as a visitor, a member and an admin (the signed-in parts run when the
+# E2E_* test-account secrets are set) and reports the result to Admin -> Settings -> Site health,
+# which emails the owners and admins if something broke.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SITE: https://app.chardikalafitness.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the new version to be live
+        id: wait
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsS "$SITE/api/version" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p' || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then echo "Live: $live"; exit 0; fi
+            echo "Live is ${live:-unknown}, waiting for $GITHUB_SHA ($i/60)"
+            sleep 20
+          done
+          echo "::warning::The new version did not appear within 20 minutes (a later push may have replaced it). Checking whatever is live."
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: e2e
+      - name: Open the live site
+        id: test
+        working-directory: e2e
+        run: npx playwright test --trace off
+        env:
+          BASE_URL: ${{ env.SITE }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+      - name: Report to Site health
+        if: always() && steps.test.outcome != 'skipped'
+        env:
+          VIDEO_JOB_SECRET: ${{ secrets.VIDEO_JOB_SECRET }}
+          OUTCOME: ${{ steps.test.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SIGNED_IN: ${{ secrets.E2E_ADMIN_EMAIL != '' && 'visitor, member and admin pages' || 'visitor pages only (add the E2E test-account secrets for signed-in checks)' }}
+        run: |
+          if [ -z "${VIDEO_JOB_SECRET:-}" ]; then echo "No VIDEO_JOB_SECRET; not reporting."; exit 0; fi
+          if [ "$OUTCOME" = "success" ]; then ok=true; summary="All checks passed: $SIGNED_IN."; else ok=false; summary="Some checks failed ($SIGNED_IN). Open the report for the failing page."; fi
+          body=$(jq -n --argjson ok "$ok" --arg sha "${GITHUB_SHA:0:7}" --arg summary "$summary" --arg url "$RUN_URL" '{ok:$ok,sha:$sha,summary:$summary,url:$url}')
+          curl -fsS -X POST "$SITE/api/health/report" -H "authorization: Bearer $VIDEO_JOB_SECRET" -H "content-type: application/json" -d "$body" || echo "::warning::Could not report to the site."

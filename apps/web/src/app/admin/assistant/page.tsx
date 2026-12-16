@@ -25,7 +25,7 @@ const hourLabel = (h: number) =>
 const SAVED: Record<string, string> = {
   alerts: "Alert settings saved.",
   drafting: "Ready-made replies and follow-ups saved.",
-  summary: "Morning summary saved.",
+  summary: "Morning summary and Monday plan saved.",
   note: "Notes updated.",
   style: "Learned edits updated.",
 };
@@ -214,7 +214,7 @@ export default async function AssistantSettingsPage({
           </form>
         </Panel>
 
-        <Panel title="Morning summary email">
+        <Panel title="Morning summary and Monday plan">
           <p className={hint}>
             Sign-ups, enquiries, help requests, today&apos;s consultations, failed
             payments, quiet members and what is scheduled, emailed to every owner and
@@ -227,6 +227,21 @@ export default async function AssistantSettingsPage({
             </label>
             <label className="flex flex-wrap items-center gap-2 text-sm">
               At about <HourSelect name="hour" value={summary.hour} /> Vancouver time
+            </label>
+            <p className="mt-2 text-sm font-bold text-brand">The Monday plan</p>
+            <p className="-mt-2 text-xs text-muted">
+              Every Monday: last week in numbers and up to 7 things to do this week (leads
+              to follow up, enquiries to answer, quiet members, consultations). Emailed to
+              owners and admins, with a phone alert; tap an item in the Assistant and it
+              prepares it.
+            </p>
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name="weekly_plan" defaultChecked={s.weekly_plan} />{" "}
+              Make the Monday plan
+            </label>
+            <label className="flex flex-wrap items-center gap-2 text-sm">
+              On Mondays at about <HourSelect name="weekly_hour" value={s.weekly_hour} />{" "}
+              Vancouver time
             </label>
             <div>
               <ABtn variant="primary">Save</ABtn>

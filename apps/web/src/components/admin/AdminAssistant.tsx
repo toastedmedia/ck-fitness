@@ -1,11 +1,19 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { coachBlocks, whatsappLink, type CoachInline, type InboxItem } from "@ck/core";
+import {
+  coachBlocks,
+  whatsappLink,
+  type CoachInline,
+  type InboxItem,
+  type WeeklyPlan,
+} from "@ck/core";
 import {
   applyAssistantChange,
   dismissReadyReply,
   loadReadyReplies,
+  loadWeeklyPlan,
+  makeWeeklyPlan,
   sendReadyReply,
   scheduleAssistantEmail,
   sendAssistantEmail,
@@ -415,6 +423,9 @@ export function AdminAssistant() {
   const input = useRef<HTMLTextAreaElement>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [ready, setReady] = useState<InboxItem[]>([]);
+  const [plan, setPlan] = useState<WeeklyPlan | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planDone, setPlanDone] = useState<string[]>([]);
   const [listening, setListening] = useState(false);
   const [canTalk, setCanTalk] = useState(false);
   const recog = useRef<{ stop: () => void } | null>(null);
@@ -434,7 +445,40 @@ export function AdminAssistant() {
         setBrief((b) => (b ? { ...b, ready: r.length } : b));
       })
       .catch(() => {});
+    loadWeeklyPlan()
+      .then((p) => {
+        setPlan(p);
+        if (p)
+          try {
+            const d = JSON.parse(localStorage.getItem(`ck-plan-done-${p.week}`) ?? "[]");
+            setPlanDone(Array.isArray(d) ? d.map(String) : []);
+          } catch {
+            /* ignore */
+          }
+      })
+      .catch(() => {});
   }, [open]);
+  const doPlanItem = (title: string, request: string) => {
+    if (plan) {
+      const next = [...new Set([...planDone, title])];
+      setPlanDone(next);
+      try {
+        localStorage.setItem(`ck-plan-done-${plan.week}`, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+    }
+    void ask(request);
+  };
+  const remakePlan = async () => {
+    setPlanBusy(true);
+    try {
+      const p = await makeWeeklyPlan();
+      if (p) setPlan(p);
+    } finally {
+      setPlanBusy(false);
+    }
+  };
   const doneReady = (id: string) => {
     setReady((r) => r.filter((i) => i.id !== id));
     setBrief((b) => (b ? { ...b, ready: Math.max(0, b.ready - 1) } : b));
@@ -715,6 +759,60 @@ export function AdminAssistant() {
                 ))}
               </div>
             ) : null}
+            {plan ? (
+              <details
+                className="group mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-[#2F8A4E]/40"
+                open={planDone.length < plan.items.length || undefined}
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                    This week&apos;s plan ({planDone.length} of {plan.items.length} done)
+                  </span>
+                  <span className="text-xs font-bold text-[#2F8A4E] group-open:hidden">
+                    Show
+                  </span>
+                </summary>
+                {plan.intro ? (
+                  <p className="mt-2 text-sm text-brand">{plan.intro}</p>
+                ) : null}
+                <ol className="mt-2 flex flex-col gap-1.5">
+                  {plan.items.map((it, i) => {
+                    const done = planDone.includes(it.title);
+                    return (
+                      <li key={it.title}>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => doPlanItem(it.title, it.ask)}
+                          className={`w-full rounded-xl px-3 py-2 text-left ring-1 disabled:opacity-50 ${done ? "bg-[#f0f8f2] ring-[#2F8A4E]/30" : "bg-[#f7f8fb] ring-[#dfe3ec] hover:ring-brand/40"}`}
+                        >
+                          <span className="block text-sm font-bold text-brand">
+                            {done ? "✓ " : `${i + 1}. `}
+                            {it.title}
+                          </span>
+                          {it.why ? (
+                            <span className="block text-xs text-muted">{it.why}</span>
+                          ) : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-muted">
+                    Tap an item and I prepare it. Nothing goes out until you tap Send.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={planBusy}
+                    onClick={remakePlan}
+                    className="text-xs font-bold text-brand underline disabled:opacity-50"
+                  >
+                    {planBusy ? "Making it..." : "Make it again"}
+                  </button>
+                </div>
+              </details>
+            ) : null}
             {brief?.line ? (
               <div className="mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-accent/50">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
@@ -742,6 +840,18 @@ export function AdminAssistant() {
                   </button>
                 </div>
               </div>
+            ) : null}
+            {!plan ? (
+              <button
+                type="button"
+                disabled={planBusy}
+                onClick={remakePlan}
+                className="mb-3 w-full rounded-2xl bg-white px-3 py-2.5 text-left text-sm font-bold text-[#2F8A4E] ring-1 ring-[#2F8A4E]/40 disabled:opacity-50"
+              >
+                {planBusy
+                  ? "Making this week's plan (about 20 seconds)..."
+                  : "Make this week's plan now (it also comes every Monday)"}
+              </button>
             ) : null}
             {msgs.length === 0 ? (
               <div className="flex flex-col gap-2">

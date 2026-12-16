@@ -727,6 +727,9 @@ export interface AssistantSettings {
   followup_lead: boolean;
   followup_quiet: boolean;
   followups_per_day: number;
+  /** The Monday plan: on/off and the Vancouver hour it is made (Mondays only). */
+  weekly_plan: boolean;
+  weekly_hour: number;
 }
 
 export const ASSISTANT_DEFAULTS: AssistantSettings = {
@@ -738,6 +741,8 @@ export const ASSISTANT_DEFAULTS: AssistantSettings = {
   followup_lead: true,
   followup_quiet: true,
   followups_per_day: FOLLOWUPS_PER_DAY,
+  weekly_plan: true,
+  weekly_hour: 8,
 };
 
 const hourOr = (v: unknown, d: number) => {
@@ -763,6 +768,8 @@ export function readAssistantSettings(v: unknown): AssistantSettings {
     followup_quiet: o.followup_quiet !== false,
     followups_per_day:
       Number.isInteger(per) && per >= 0 && per <= 20 ? per : d.followups_per_day,
+    weekly_plan: o.weekly_plan !== false,
+    weekly_hour: hourOr(o.weekly_hour, d.weekly_hour),
   };
 }
 
@@ -806,4 +813,210 @@ export function planAlerts(
     ],
     backlog: 0,
   };
+}
+
+// ---------------------------------------------------------------- The Monday plan
+
+export interface PlanItem {
+  title: string;
+  why: string;
+  /** What tapping the item asks the assistant (so it prepares the cards). */
+  ask: string;
+}
+
+export interface WeeklyPlan {
+  /** Monday of the week (YYYY-MM-DD, Vancouver). */
+  week: string;
+  created_at: string;
+  intro: string;
+  items: PlanItem[];
+}
+
+export const PLAN_ITEMS_MAX = 7;
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 0 = Monday ... 6 = Sunday, for a YYYY-MM-DD day. */
+export function weekdayOf(day: string): number {
+  return (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+}
+
+/** The Monday of the week a YYYY-MM-DD day is in. */
+export function mondayOf(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - weekdayOf(day));
+  return d.toISOString().slice(0, 10);
+}
+
+function cleanItem(v: unknown): PlanItem | null {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const t = (x: unknown, max: number) =>
+    typeof x === "string" ? x.trim().slice(0, max) : "";
+  const item = { title: t(o.title, 90), why: t(o.why, 300), ask: t(o.ask, 400) };
+  return item.title && item.ask ? item : null;
+}
+
+export function cleanPlanItems(v: unknown): PlanItem[] {
+  return (Array.isArray(v) ? v : [])
+    .map(cleanItem)
+    .filter((x): x is PlanItem => Boolean(x))
+    .slice(0, PLAN_ITEMS_MAX);
+}
+
+export function readWeeklyPlan(v: unknown): WeeklyPlan | null {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  if (typeof o.week !== "string" || !DAY_RE.test(o.week)) return null;
+  const items = cleanPlanItems(o.items);
+  return {
+    week: o.week,
+    created_at: typeof o.created_at === "string" ? o.created_at : "",
+    intro: typeof o.intro === "string" ? o.intro.slice(0, 1200) : "",
+    items,
+  };
+}
+
+/** Make this week's plan now? Mondays from the chosen hour, once per week. */
+export function weeklyPlanDue(
+  s: Pick<AssistantSettings, "weekly_plan" | "weekly_hour">,
+  lastWeek: string | null,
+  today: string,
+  hour: number,
+): boolean {
+  return (
+    s.weekly_plan &&
+    weekdayOf(today) === 0 &&
+    hour >= s.weekly_hour &&
+    lastWeek !== mondayOf(today)
+  );
+}
+
+export interface WeeklyFacts {
+  week: string;
+  last: {
+    signups: number;
+    finishedSetup: number;
+    enquiries: number;
+    consultsDone: number;
+    noShows: number;
+    newClients: number;
+    workouts: number;
+    trained: string;
+  };
+  consultDone: { name: string; days: number }[];
+  newLeads: string[];
+  tasksDue: { name: string; title: string }[];
+  consultsThisWeek: { when: string; name: string; goal: string }[];
+  quiet: number;
+  notFinished: number;
+  help: number;
+  ready: number;
+  pastDue: number;
+  scheduled: string[];
+}
+
+const names = (list: string[], max = 4) =>
+  list.length > max
+    ? `${list.slice(0, max).join(", ")} and ${list.length - max} more`
+    : list.join(", ");
+
+/** The plan's items, most useful first, worked out from the numbers alone (the AI may reword them). */
+export function planCandidates(f: WeeklyFacts): PlanItem[] {
+  const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
+  const out: PlanItem[] = [];
+  if (f.consultDone.length)
+    out.push({
+      title: `Follow up ${n(f.consultDone.length, "consultation", "consultations")}`,
+      why: `${names(f.consultDone.map((c) => c.name))} had a consultation but are not clients yet.`,
+      ask: "Write a warm follow-up for each lead whose consultation is done but who is not a client yet, and show them to me as ready replies.",
+    });
+  if (f.newLeads.length)
+    out.push({
+      title: `Reply to ${n(f.newLeads.length, "new enquiry", "new enquiries")}`,
+      why: `${names(f.newLeads)} have not been contacted yet.`,
+      ask: "Write a first reply for each new lead who has not been contacted yet.",
+    });
+  if (f.help)
+    out.push({
+      title: `Answer ${n(f.help, "help request", "help requests")}`,
+      why: "Members are waiting for a reply in the app.",
+      ask: "Show me the open help requests and prepare a reply for each.",
+    });
+  if (f.ready)
+    out.push({
+      title: `Send ${n(f.ready, "ready reply", "ready replies")}`,
+      why: "Already written and waiting for your tap.",
+      ask: "Show me the ready replies that are waiting.",
+    });
+  if (f.tasksDue.length)
+    out.push({
+      title: `Do ${n(f.tasksDue.length, "follow-up", "follow-ups")} due this week`,
+      why: f.tasksDue
+        .slice(0, 3)
+        .map((t) => `${t.name}: ${t.title}`)
+        .join("; "),
+      ask: "List my lead follow-ups due this week and suggest what to say to each.",
+    });
+  if (f.consultsThisWeek.length)
+    out.push({
+      title: `Prepare for ${n(f.consultsThisWeek.length, "consultation", "consultations")}`,
+      why: f.consultsThisWeek
+        .slice(0, 3)
+        .map((c) => `${c.when} ${c.name}`)
+        .join(", "),
+      ask: "Tell me about each consultation booked this week: who, when, and their goal, with one tip for each call.",
+    });
+  if (f.quiet)
+    out.push({
+      title: `Check in with ${n(f.quiet, "quiet member", "quiet members")}`,
+      why: "They have not trained for 7 days or more.",
+      ask: "Prepare a short, kind check-in message for the members who have not trained for 7 days or more.",
+    });
+  if (f.notFinished)
+    out.push({
+      title: `Help ${n(f.notFinished, "person", "people")} finish setup`,
+      why: "Signed up in the last 30 days but never finished setting up.",
+      ask: "Draft a 'Finish your setup' email to the people who signed up but did not finish setting up.",
+    });
+  if (f.pastDue)
+    out.push({
+      title: `Sort ${n(f.pastDue, "payment problem", "payment problems")}`,
+      why: "A card was declined.",
+      ask: "Who has a payment problem right now?",
+    });
+  out.push({
+    title: "One message to members this week",
+    why: "Keep members training with a short push or email.",
+    ask: "Suggest one push and one email for members this week, based on what is coming up, and prepare the push.",
+  });
+  return out.slice(0, PLAN_ITEMS_MAX);
+}
+
+/** A plain intro when the AI is not available. */
+export function planIntro(f: WeeklyFacts): string {
+  const l = f.last;
+  return `Last week: ${l.signups} new sign-ups (${l.finishedSetup} finished setup), ${l.enquiries} enquiries, ${l.consultsDone} consultations done, ${l.newClients} new clients and ${l.workouts} workouts done (${l.trained} of members trained).`;
+}
+
+/** The Monday email body (campaign layout syntax). */
+export function weeklyPlanBody(plan: WeeklyPlan, f: WeeklyFacts): string {
+  const out = [
+    "Good morning {{name}}. Here is your plan for this week at CK Fitness.",
+    plan.intro,
+  ];
+  out.push(
+    "## This week",
+    plan.items.map((i, k) => `- ${k + 1}. ${i.title}: ${i.why}`).join("\n"),
+  );
+  if (f.scheduled.length)
+    out.push(
+      "## Already going out",
+      f.scheduled
+        .slice(0, 6)
+        .map((s) => `- ${s}`)
+        .join("\n"),
+    );
+  out.push(
+    "Open the Admin assistant and tap an item: it prepares the messages for you, and nothing goes out until you tap Send.",
+  );
+  return out.filter(Boolean).join("\n\n");
 }

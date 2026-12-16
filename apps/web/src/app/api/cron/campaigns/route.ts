@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { runAutoDrafts, runFollowUps } from "@/lib/assistant/inbox";
 import { sendAlerts } from "@/lib/assistant/settings";
 import { runDailySummary, runDuePushes } from "@/lib/assistant/scheduled";
+import { runWeeklyPlan } from "@/lib/assistant/weekly";
 import { cronGuard } from "@/lib/cron";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
 import { emailConfigured } from "@/lib/email/send";
@@ -13,7 +14,8 @@ export const maxDuration = 60;
 /**
  * Every 5 minutes: starts scheduled emails whose time has come, then keeps sending the rest. Also
  * sends pushes the Admin assistant scheduled, drafts replies to new enquiries and help requests
- * (waiting in the assistant's "Ready for you"), and once a day the morning summary to owners/admins.
+ * (waiting in the assistant's "Ready for you"), once a day the morning summary to owners/admins and
+ * on Mondays the weekly plan.
  */
 export async function GET(request: NextRequest) {
   const denied = cronGuard(request);
@@ -54,17 +56,25 @@ export async function GET(request: NextRequest) {
         return 0;
       })
     : 0;
-  const drafts = await runAutoDrafts(db).catch((e) => {
-    console.error("assistant drafts", (e as Error).message);
-    return 0;
+  // The Monday plan (once a week). The run that makes it skips drafting, to stay short.
+  const weekly = await runWeeklyPlan(db).catch((e) => {
+    console.error("weekly plan", (e as Error).message);
+    return false;
   });
-  // Follow-ups only when no new enquiry needed a draft this run (keeps each run short).
-  const followUps = drafts
+  const drafts = weekly
     ? 0
-    : await runFollowUps(db).catch((e) => {
-        console.error("assistant follow-ups", (e as Error).message);
+    : await runAutoDrafts(db).catch((e) => {
+        console.error("assistant drafts", (e as Error).message);
         return 0;
       });
+  // Follow-ups only when no new enquiry needed a draft this run (keeps each run short).
+  const followUps =
+    drafts || weekly
+      ? 0
+      : await runFollowUps(db).catch((e) => {
+          console.error("assistant follow-ups", (e as Error).message);
+          return 0;
+        });
   // Alerts held during quiet hours go out as one after them.
   if (!drafts && !followUps)
     await sendAlerts(db, []).catch((e) =>
@@ -86,6 +96,7 @@ export async function GET(request: NextRequest) {
     results,
     pushes,
     summary,
+    weekly,
     drafts,
     followUps,
   });

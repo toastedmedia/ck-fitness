@@ -257,7 +257,7 @@ export async function summaryFacts(db: Db, now = new Date()) {
 }
 
 /** Owners and admins with an email address. */
-async function summaryRecipients(db: Db) {
+export async function summaryRecipients(db: Db) {
   const { data: roles } = await db
     .from("staff_roles")
     .select("user_id")

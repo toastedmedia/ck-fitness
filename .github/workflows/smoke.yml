@@ -28,9 +28,11 @@ jobs:
         working-directory: e2e
         env:
           BASE_URL: ${{ github.event.inputs.base_url || 'https://app.chardikalafitness.com' }}
-          # Optional: add these two repository secrets to also test a real login.
+          # Optional test accounts (repository secrets) for the signed-in checks.
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

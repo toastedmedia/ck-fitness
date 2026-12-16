@@ -4,14 +4,24 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   ACTIVITY_KINDS,
+  BOOKING_TZ,
   CRM_SOURCES,
   CRM_STAGES,
   cleanEmail,
   impliedUntil,
   isStage,
   normalizePhone,
+  addDays,
+  clientMembership,
+  clientSummary,
+  consultToComplete,
+  dayKey,
+  zonedTime,
 } from "@ck/core";
-import { audit, requireStaff } from "@/lib/admin";
+import { OPS, audit, requireStaff } from "@/lib/admin";
+import { sendMemberEmail } from "@/lib/email/send";
+import { syncBookingEvent, type EventBooking } from "@/lib/google-calendar";
+import { createMember, grantAccess } from "@/lib/members";
 import {
   CRM_ROLES,
   logActivity,
@@ -339,4 +349,170 @@ export async function moveLead(id: string, stage: string): Promise<{ ok: boolean
   await setStage(db, id, stage, user.id);
   revalidatePath("/admin/leads");
   return { ok: true };
+}
+
+/**
+ * "Became a client" (owners and admins): one tap after a consultation. Creates or links the app
+ * account, gives CK Membership by hand (complimentary or cash), optionally a training under her
+ * trainings, marks the consultation done, moves the lead to Client and, if ticked, emails her.
+ * Never touches a Stripe subscription.
+ */
+export async function becomeClient(id: string, formData: FormData): Promise<void> {
+  const { db, user, supabase } = await requireStaff(OPS);
+  if (!/^[0-9a-f-]{36}$/.test(id)) redirect("/admin/leads");
+  const to = (q: string) => withQ(leadBack(formData, id), q);
+  const { data } = await db.from("crm_contacts").select("*").eq("id", id).maybeSingle();
+  if (!data) redirect("/admin/leads");
+  const c = data as {
+    id: string;
+    user_id: string | null;
+    first_name: string;
+    last_name: string;
+    email: string | null;
+    phone: string | null;
+    implied_consent_until: string | null;
+  };
+  const typed = str(formData, "email", 200);
+  const email = c.email ?? (typed ? cleanEmail(typed) : null);
+  if (!c.user_id && !email) redirect(to("error=client_email"));
+  const first = str(formData, "first_name", 60) || c.first_name;
+  const last = str(formData, "last_name", 60) || c.last_name;
+  const membership = clientMembership(
+    str(formData, "membership", 20),
+    formData.get("monthly"),
+  );
+  const programId = str(formData, "program_id", 40);
+  const notify = formData.get("notify") === "on";
+
+  let userId = c.user_id;
+  let created = false;
+  let membershipSkipped = false;
+  let training: string | null = null;
+  try {
+    if (!userId) {
+      const made = await createMember(db, {
+        first,
+        last,
+        email: email!,
+        phone: c.phone ? normalizePhone(c.phone) : null,
+      });
+      userId = made.id;
+      created = made.created;
+    }
+    const now = new Date().toISOString();
+    const contactUpdate: Record<string, unknown> = { user_id: userId, updated_at: now };
+    if (!c.email && email) contactUpdate.email = email;
+    if (!c.first_name && first) contactUpdate.first_name = first;
+    if (!c.last_name && last) contactUpdate.last_name = last;
+    // A client of the studio: CASL implied consent for 2 years (never shortens a longer one).
+    const until = impliedUntil(now, "customer");
+    if (!c.implied_consent_until || c.implied_consent_until < until) {
+      contactUpdate.implied_consent_until = until;
+      contactUpdate.consent_note = "Client of the studio";
+    }
+    const { error: linkError } = await db
+      .from("crm_contacts")
+      .update(contactUpdate)
+      .eq("id", id);
+    if (linkError) await db.from("crm_contacts").update({ user_id: userId }).eq("id", id);
+
+    if (membership.kind !== "none") {
+      const { data: m } = await db
+        .from("memberships")
+        .select("provider")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (m && m.provider !== "manual") membershipSkipped = true;
+      else {
+        const row = {
+          user_id: userId,
+          provider: "manual",
+          source: "manual",
+          entitlement: "ck_member",
+          status: "active",
+          period_end: null,
+          cancel_at_period_end: false,
+          started_at: now,
+        };
+        const { error } = await db.from("memberships").upsert(
+          {
+            ...row,
+            manual_kind: membership.kind,
+            manual_monthly: membership.monthly,
+          },
+          { onConflict: "user_id" },
+        );
+        if (error) await db.from("memberships").upsert(row, { onConflict: "user_id" });
+      }
+    }
+    if (/^[0-9a-f-]{36}$/.test(programId)) {
+      await grantAccess(db, userId!, programId, {
+        by: user.id,
+        membership: membership.kind !== "none",
+      });
+      const { data: p } = await db
+        .from("programs")
+        .select("title")
+        .eq("id", programId)
+        .maybeSingle();
+      training = (p?.title as string | undefined) ?? "A training";
+    }
+  } catch {
+    redirect(to("error=client"));
+  }
+
+  // The consultation that just happened (if any) is marked done, in Google Calendar too.
+  const today = dayKey(new Date(), BOOKING_TZ);
+  const endOfToday = zonedTime(addDays(today, 1), "00:00", BOOKING_TZ);
+  const { data: books } = await db.from("bookings").select("*").eq("contact_id", id);
+  const consult = consultToComplete(
+    (books ?? []) as { id: string; status: string; starts_at: string }[],
+    endOfToday,
+  );
+  if (consult) {
+    await db.from("bookings").update({ status: "completed" }).eq("id", consult.id);
+    await syncBookingEvent(db, {
+      ...(consult as unknown as EventBooking),
+      status: "completed",
+    });
+  }
+
+  let emailed: "set_password" | "welcome" | null = null;
+  if (notify) {
+    if (created && email) {
+      const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+      if (site) {
+        const { error } = await db.auth.resetPasswordForEmail(email, {
+          redirectTo: `${site}/auth/callback?next=/reset-password`,
+        });
+        if (!error) emailed = "set_password";
+      }
+    } else if (membership.kind !== "none" && !membershipSkipped) {
+      if (await sendMemberEmail(userId!, "membership_welcome")) emailed = "welcome";
+    }
+  }
+
+  const line = clientSummary({
+    created,
+    membership,
+    membershipSkipped,
+    training,
+    consult: Boolean(consult),
+    emailed,
+  });
+  const note = str(formData, "note", 2000);
+  await logActivity(db, id, "note", note ? `${line} ${note}` : line, user.id);
+  await setStage(db, id, "client", user.id, "Became a client");
+  await audit(supabase, user.id, "crm.became_client", id, {
+    user_id: userId,
+    created,
+    membership: membership.kind,
+    monthly: membership.monthly,
+    membershipSkipped,
+    programId: programId || null,
+    consult: consult?.id ?? null,
+    emailed,
+  });
+  revalidatePath("/admin/leads");
+  redirect(to(`client=${created ? "new" : "linked"}`));
 }

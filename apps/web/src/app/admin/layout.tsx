@@ -108,6 +108,7 @@ const NAV: { place: Place; href: string; label: string; roles: string[] }[] = [
   },
   { place: "settings", href: "/admin/android", label: "Android test app", roles: ALL },
   { place: "settings", href: "/admin/crm", label: "CRM sync", roles: OPS_ROLES },
+  { place: "settings", href: "/admin/health", label: "Site health", roles: OPS_ROLES },
   { place: "settings", href: "/admin/audit", label: "Audit log", roles: OPS_ROLES },
 ];
 

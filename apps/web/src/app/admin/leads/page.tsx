@@ -88,6 +88,7 @@ export default async function LeadsPage({
     saved?: string;
     booked?: string;
     book_error?: string;
+    client?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -682,6 +683,7 @@ export default async function LeadsPage({
               error: sp.error,
               booked: sp.booked,
               book_error: sp.book_error,
+              client: sp.client,
             }}
             inModal
           />
