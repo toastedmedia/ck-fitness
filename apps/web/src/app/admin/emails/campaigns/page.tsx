@@ -30,7 +30,42 @@ export default async function Campaigns({
 }) {
   const sp = await searchParams;
   const { db } = await requireStaff(OPS);
-  const [all, sends] = await Promise.all([campaignList(db), leadSends(db)]);
+  const [all, sends, { data: resendRows }] = await Promise.all([
+    campaignList(db),
+    leadSends(db),
+    db
+      .from("admin_audit_log")
+      .select("created_at,actor_id,details")
+      .eq("action", "emails.resend_confirmations")
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
+  const resends = (resendRows ?? []) as {
+    created_at: string;
+    actor_id: string | null;
+    details: { sent?: number; failed?: number } | null;
+  }[];
+  const actorIds = [
+    ...new Set(resends.map((r) => r.actor_id).filter(Boolean)),
+  ] as string[];
+  const { data: actorRows } = actorIds.length
+    ? await db
+        .from("profiles")
+        .select("user_id,first_name,last_name")
+        .in("user_id", actorIds)
+    : { data: [] };
+  const actorName = new Map(
+    (
+      (actorRows ?? []) as {
+        user_id: string;
+        first_name: string | null;
+        last_name: string | null;
+      }[]
+    ).map((a) => [
+      a.user_id,
+      [a.first_name, a.last_name].filter(Boolean).join(" ") || "Staff",
+    ]),
+  );
   const per = perCampaign(sends);
   const f = FILTERS.some(([k]) => k === sp.f) ? sp.f! : "all";
   const q = (sp.q ?? "").trim().toLowerCase();
@@ -150,6 +185,29 @@ export default async function Campaigns({
           . Opens and clicks are tracked on emails to leads.
         </p>
       </Panel>
+      {resends.length ? (
+        <Panel>
+          <h2 className="font-display text-lg text-brand">Confirmation emails resent</h2>
+          <p className="mb-3 text-sm text-muted">
+            Sent with &ldquo;Resend the confirmation email&rdquo; to people who signed up
+            but never confirmed their email. These are sign-up emails from the login
+            service, not campaigns, so they have no opens or clicks. A person confirmed
+            when they leave the &ldquo;never confirmed&rdquo; count in Create campaign.
+          </p>
+          <Table head={["When", "Who pressed it", "Sent", "Could not send"]}>
+            {resends.map((r) => (
+              <tr key={r.created_at}>
+                <td className={td}>{day(r.created_at)}</td>
+                <td className={td}>
+                  {r.actor_id ? (actorName.get(r.actor_id) ?? "Staff") : "Staff"}
+                </td>
+                <td className={`${td} tabular-nums`}>{r.details?.sent ?? 0}</td>
+                <td className={`${td} tabular-nums`}>{r.details?.failed ?? 0}</td>
+              </tr>
+            ))}
+          </Table>
+        </Panel>
+      ) : null}
     </>
   );
 }

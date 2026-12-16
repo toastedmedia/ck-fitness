@@ -716,7 +716,7 @@ export function CampaignForm({
                     .then((r) =>
                       setResend({
                         busy: false,
-                        note: `Sent ${r.sent}${r.failed ? `, ${r.failed} could not be sent (email service limit; try again in an hour)` : ""}${r.waiting ? `. ${r.waiting} already got one in the last 24 hours` : ""}${r.left ? `. ${r.left} still to go: press again` : ""}.`,
+                        note: `Confirmation email sent to ${r.sent}${r.failed ? `, ${r.failed} could not be sent (email service limit; try again in an hour)` : ""}${r.waiting ? `. ${r.waiting} already got one in the last 24 hours` : ""}${r.left ? `. ${r.left} still to go: press again` : ""}. This is not a campaign: it is listed under Campaigns → Confirmation emails resent. To email the people above, carry on with the steps.`,
                       }),
                     )
                     .catch(() =>
