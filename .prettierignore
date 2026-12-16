@@ -3,6 +3,7 @@ node_modules
 package-lock.json
 *.pdf
 docs/design/home-refined.html
+docs/design/admin-redesign/
 e2e/playwright-report
 apps/mobile/android
 apps/mobile/ios

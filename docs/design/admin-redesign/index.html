@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CK Admin redesign</title>
+<meta name="claude:search" content="Clickable mockup of a gym business admin panel in five different designs. Switch between the designs, open any page or tab, see it as different staff roles or on a phone, read the knowledge base and try an assistant that learns from corrections. Also called an admin dashboard prototype or back office redesign.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="chrome">
+ <b id="ttl">CK Admin redesign</b>
+ <button id="cmpb" aria-pressed="true">Compare all five</button>
+ <div id="ds" role="group" aria-label="Designs"></div>
+ <div id="tools">
+  <button id="prev" aria-label="Previous page">‹</button>
+  <label class="vh" for="jump">Page</label><select id="jump"></select>
+  <button id="next" aria-label="Next page">›</button><span id="n"></span>
+  <label class="vh" for="role">See it as</label><select id="role"><option value="o">See as owner</option><option value="c">See as coach</option><option value="s">See as support</option><option value="m">See as content</option></select>
+  <button id="phone" aria-pressed="false">Phone</button>
+ </div>
+</header>
+<div id="compare" hidden>
+ <h1>Five ways to run CK Admin</h1>
+ <p>Each one is clickable and has all <span id="np"></span> pages, a knowledge base of <span id="ng"></span> guides and the Assistant. Change the page above to compare the same page in all five.</p>
+ <div id="cg"></div>
+ <p class="fine">The figures on Today for the last 7 days come from your Admin on December 16, 2026. Every name, message and other number is a sample. Nothing here sends or saves anything.</p>
+</div>
+<div id="stage" hidden></div>
+<dialog id="sd" aria-label="Search"><div class="dlg"><label class="vh" for="sq">Search</label><input id="sq" type="search" placeholder="A name, a page, or how to do something" autocomplete="off"><div id="sr"></div></div></dialog>
+<dialog id="sheet" aria-label="All pages"><div class="dlg"><button class="b" data-close>Close</button><div id="shb"></div></div></dialog>
+<script src="kb.js"></script>
+<script src="pages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
