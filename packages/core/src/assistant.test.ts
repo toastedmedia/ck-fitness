@@ -204,7 +204,6 @@ describe("assistant stage 2", () => {
     expect(body).not.toContain("payments");
     expect(
       summaryBody({
-        ...({} as never),
         signups: 0,
         finishedSetup: 0,
         notFinished: 0,
