@@ -41,6 +41,9 @@ type Msg = {
 };
 
 const KEY = "ck-admin-assistant";
+const SEEN = "ck-admin-assistant-seen";
+const BRIEF = "ck-admin-assistant-brief";
+type Brief = { line: string | null; hours: number; at: number };
 const STARTERS = [
   "Any new enquiries or sign-ups this week?",
   "How did the last 7 days go?",
@@ -50,6 +53,8 @@ const STARTERS = [
   "How did our last email campaign do?",
   "Catch me up on the last 24 hours",
   "What's scheduled to go out?",
+  "Reply to the help requests that are waiting",
+  "Draft replies to this week's new enquiries",
 ];
 
 function Inl({ parts }: { parts: CoachInline[] }) {
@@ -288,6 +293,54 @@ export function AdminAssistant() {
   const [status, setStatus] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const [brief, setBrief] = useState<Brief | null>(null);
+
+  // "Since your last visit": counts of what arrived since the assistant was last opened on this
+  // browser. Checked at most every 5 minutes, so moving between admin pages stays quick.
+  useEffect(() => {
+    try {
+      const seen = localStorage.getItem(SEEN);
+      if (!seen) {
+        localStorage.setItem(SEEN, new Date().toISOString());
+        return;
+      }
+      const cached = JSON.parse(sessionStorage.getItem(BRIEF) ?? "null") as Brief | null;
+      if (cached && Date.now() - cached.at < 5 * 60_000) {
+        setBrief(cached);
+        return;
+      }
+      fetch(`/api/admin/assistant/brief?since=${encodeURIComponent(seen)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { line: string | null; hours: number } | null) => {
+          if (!d) return;
+          const b = { line: d.line, hours: d.hours, at: Date.now() };
+          sessionStorage.setItem(BRIEF, JSON.stringify(b));
+          setBrief(b);
+        })
+        .catch(() => {});
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const markSeen = () => {
+    try {
+      localStorage.setItem(SEEN, new Date().toISOString());
+      sessionStorage.setItem(
+        BRIEF,
+        JSON.stringify({ line: null, hours: 0, at: Date.now() } satisfies Brief),
+      );
+    } catch {
+      /* ignore */
+    }
+  };
+  const catchUp = () => {
+    const hours = brief?.hours ?? 24;
+    markSeen();
+    setBrief(null);
+    void ask(
+      `What's new in the last ${hours} hours? List the new enquiries, sign-ups, help requests and bookings, then suggest what I should do about each (and prepare replies where it makes sense).`,
+    );
+  };
 
   useEffect(() => {
     try {
@@ -392,9 +445,17 @@ export function AdminAssistant() {
           type="button"
           onClick={() => setOpen(true)}
           className="fixed bottom-5 right-5 z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-on-brand shadow-lg ring-2 ring-accent/60"
-          aria-label="Open the CK assistant"
+          aria-label={
+            brief?.line ? `Open the CK assistant: ${brief.line}` : "Open the CK assistant"
+          }
         >
           <span aria-hidden>✦</span> Assistant
+          {brief?.line ? (
+            <span
+              aria-hidden
+              className="ml-1 inline-block size-2.5 rounded-full bg-accent ring-2 ring-white"
+            />
+          ) : null}
         </button>
       )}
       {open ? (
@@ -435,6 +496,34 @@ export function AdminAssistant() {
             </button>
           </div>
           <div ref={scroller} className="flex-1 overflow-y-auto bg-[#f7f8fb] px-4 py-4">
+            {brief?.line ? (
+              <div className="mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-accent/50">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                  Since your last visit
+                </p>
+                <p className="mt-1 text-sm font-semibold text-brand">{brief.line}</p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={catchUp}
+                    className="inline-flex min-h-9 items-center rounded-full bg-brand px-4 text-xs font-bold text-on-brand disabled:opacity-50"
+                  >
+                    Catch me up
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markSeen();
+                      setBrief(null);
+                    }}
+                    className="inline-flex min-h-9 items-center rounded-full border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand"
+                  >
+                    Later
+                  </button>
+                </div>
+              </div>
+            ) : null}
             {msgs.length === 0 ? (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted">

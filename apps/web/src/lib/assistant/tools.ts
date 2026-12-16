@@ -26,6 +26,7 @@ import { campaignList, campaignState, leadSends, perCampaign } from "@/lib/email
 import { pushTargets } from "@/lib/push-broadcast";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { describeChange } from "./changes";
+import { loadNotes } from "./notes";
 import { signProposal } from "./proposal";
 import { readSummary, scheduledOverview, summaryFacts, whenText } from "./scheduled";
 
@@ -82,6 +83,7 @@ export const TOOL_STATUS: Record<string, string> = {
   prepare_change: "Preparing the change",
   list_scheduled: "Reading what is scheduled",
   daily_summary: "Reading the last 24 hours",
+  list_notes: "Reading my notes",
 };
 
 const audienceSchema = z.object({
@@ -101,7 +103,10 @@ const audienceSchema = z.object({
 
 const schemas = {
   get_numbers: z.object({ range: z.enum(["today", "7d", "30d", "q"]).optional() }),
-  whats_new: z.object({ days: z.number().int().min(1).max(60).optional() }),
+  whats_new: z.object({
+    days: z.number().int().min(1).max(60).optional(),
+    hours: z.number().int().min(1).max(1440).optional(),
+  }),
   find_people: z.object({ query: z.string().min(1).max(120) }),
   get_person: z.object({
     user_id: z.string().max(40).optional(),
@@ -135,7 +140,14 @@ const schemas = {
     due: z.string().max(20).optional(),
     id: z.string().max(40).optional(),
     on: z.boolean().optional(),
+    request_ids: z.array(z.string().max(40)).max(50).optional(),
+    reply: z.string().max(2000).optional(),
+    status: z.enum(["open", "in_progress", "resolved"]).optional(),
+    to: z.enum(["member", "lead"]).optional(),
+    subject: z.string().max(150).optional(),
+    body: z.string().max(4000).optional(),
   }),
+  list_notes: z.object({}),
   list_scheduled: z.object({}),
   daily_summary: z.object({}),
   prepare_push: z.object({
@@ -239,6 +251,11 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
       type: "object",
       properties: {
         days: { type: "integer", description: "Look back this many days (default 7)." },
+        hours: {
+          type: "integer",
+          description:
+            "Or look back this many hours (wins over days), e.g. since the owner last looked.",
+        },
       },
     },
   },
@@ -337,7 +354,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
   {
     name: "prepare_change",
     description:
-      "Prepares a change in the admin. NOTHING changes until the owner taps Apply on the card. Types: member_tag_add / member_tag_remove (tag = tag NAME, new names are created; user_ids), lead_tag_add / lead_tag_remove (tag NAME; contact_ids; adding a tag starts matching lead automations), lead_stage (stage key; contact_ids; optional note), give_training (program_id; user_ids; opens THIS training only, never CK Membership), lead_note (contact_id; text), lead_follow_up (contact_id; title; due YYYY-MM-DD), cancel_scheduled_push / cancel_scheduled_email (id from list_scheduled), daily_summary (on true/false: the morning email to owners and admins). At most 100 people per change. Find ids with find_people, whats_new or list_options first; never guess ids.",
+      "Prepares a change in the admin. NOTHING changes until the owner taps Apply on the card. Types: member_tag_add / member_tag_remove (tag = tag NAME, new names are created; user_ids), lead_tag_add / lead_tag_remove (tag NAME; contact_ids; adding a tag starts matching lead automations), lead_stage (stage key; contact_ids; optional note), give_training (program_id; user_ids; opens THIS training only, never CK Membership), lead_note (contact_id; text), lead_follow_up (contact_id; title; due YYYY-MM-DD), cancel_scheduled_push / cancel_scheduled_email (id from list_scheduled), daily_summary (on true/false: the morning email to owners and admins), support_reply (request_ids of ONE member's help request(s) from whats_new/get_person; reply; status open/in_progress/resolved, default resolved), member_message (user_ids; text up to 500 characters; arrives as 'A message from your CK coach' in the bell and as a push, so no selling), email_person (to 'member' + user id or 'lead' + contact id in id; subject; body in the email body format: a one-to-one email such as a reply to an enquiry, sent at once after Apply; never for promotions to people who did not ask), note_add (text: a business fact to remember), note_remove (id from list_notes). At most 100 people per change. Find ids with find_people, whats_new or list_options first; never guess ids.",
     input_schema: {
       type: "object",
       properties: {
@@ -355,8 +372,19 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
             "cancel_scheduled_push",
             "cancel_scheduled_email",
             "daily_summary",
+            "support_reply",
+            "member_message",
+            "email_person",
+            "note_add",
+            "note_remove",
           ],
         },
+        request_ids: { type: "array", items: { type: "string" } },
+        reply: { type: "string" },
+        status: { type: "string", enum: ["open", "in_progress", "resolved"] },
+        to: { type: "string", enum: ["member", "lead"] },
+        subject: { type: "string" },
+        body: { type: "string" },
         tag: { type: "string" },
         user_ids: { type: "array", items: { type: "string" } },
         contact_ids: { type: "array", items: { type: "string" } },
@@ -372,6 +400,12 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
       },
       required: ["type"],
     },
+  },
+  {
+    name: "list_notes",
+    description:
+      "The business notes the owners asked you to remember, with their ids (to remove one with prepare_change note_remove). They are also already in your instructions.",
+    input_schema: { type: "object", properties: {} },
   },
   {
     name: "list_scheduled",
@@ -522,8 +556,11 @@ export async function runAssistantTool(
       }
 
       case "whats_new": {
+        const hours = input.hours as number | undefined;
         const days = (input.days as number) ?? 7;
-        const since = new Date(Date.now() - days * 86_400_000).toISOString();
+        const since = new Date(
+          Date.now() - (hours ? hours * 3_600_000 : days * 86_400_000),
+        ).toISOString();
         const [
           { data: staff },
           { data: signups },
@@ -571,6 +608,33 @@ export async function runAssistantTool(
             created_at: string;
           }[]
         ).filter((p) => !staffIds.has(p.user_id));
+        const helpRows = (help ?? []) as {
+          id: string;
+          user_id: string;
+          category: string;
+          message: string;
+          created_at: string;
+          status: string;
+        }[];
+        const { data: hp } = helpRows.length
+          ? await db
+              .from("profiles")
+              .select("user_id,first_name,last_name,email")
+              .in(
+                "user_id",
+                helpRows.map((h) => h.user_id),
+              )
+          : { data: [] };
+        const helpNames = new Map(
+          (
+            (hp ?? []) as {
+              user_id: string;
+              first_name: string | null;
+              last_name: string | null;
+              email: string | null;
+            }[]
+          ).map((p) => [p.user_id, nameOf(p)]),
+        );
         const { data: starts } = await db
           .from("memberships")
           .select("user_id,status,entitlement,started_at")
@@ -579,7 +643,7 @@ export async function runAssistantTool(
           .limit(50);
         return {
           text: json({
-            days,
+            ...(hours ? { hours } : { days }),
             new_app_signups: people.length,
             finished_setup: people.filter((p) => p.onboarding_complete).length,
             signups: people.slice(0, 30).map((p) => ({
@@ -611,14 +675,10 @@ export async function runAssistantTool(
               goal: l.goal,
               arrived: vanDate(l.created_at),
             })),
-            help_requests_waiting: (
-              (help ?? []) as {
-                category: string;
-                message: string;
-                created_at: string;
-                status: string;
-              }[]
-            ).map((h) => ({
+            help_requests_waiting: helpRows.map((h) => ({
+              request_id: h.id,
+              user_id: h.user_id,
+              member: helpNames.get(h.user_id) ?? "(unknown)",
               topic: h.category,
               message: h.message.slice(0, 200),
               status: h.status,
@@ -752,7 +812,7 @@ export async function runAssistantTool(
               .gte("scheduled_for", since),
             db
               .from("support_requests")
-              .select("category,message,status,created_at")
+              .select("id,category,message,status,created_at,staff_reply")
               .eq("user_id", uid)
               .order("created_at", { ascending: false })
               .limit(5),
@@ -1059,6 +1119,9 @@ export async function runAssistantTool(
 
       case "daily_summary":
         return { text: json(await summaryFacts(db)) };
+
+      case "list_notes":
+        return { text: json(await loadNotes(db)) };
     }
   } catch (e) {
     console.error("assistant tool", name, (e as Error).message);

@@ -158,6 +158,15 @@ It can also:
 - **Catch you up:** "what did I miss?" gives the last 24 hours. A **morning summary email** also arrives at about 7 AM
   for owners and admins. Say "turn off the morning summary" (or on) to change it.
 
+- **Answer people:** "reply to the help requests that are waiting", "draft replies to this week's new enquiries",
+  "send Simran a message: proud of you for this week". Each reply is a card with the exact words; tap **Apply**.
+  Help-request replies reach the member in the app and by email; coach messages arrive as "A message from your CK
+  coach" with a push; enquiry replies go by email and are saved on the lead.
+- **Remember things:** "remember we're closed Dec 25 to Jan 1" or "remember the Winter Challenge starts Jan 5". It
+  uses these notes in every chat. Ask "what do you remember?" and "forget the closure note" to tidy them.
+- **Tell you what's new:** a gold dot on the Assistant button means something arrived since you last opened it.
+  Open it and tap **Catch me up** (or **Later**).
+
 It never changes memberships, payments or staff roles and never deletes anything: it tells you which Admin page to use.
 
 ### Daily routine (10 minutes)

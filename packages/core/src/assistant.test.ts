@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  briefingLine,
+  notesBlock,
+  readNotes,
   CHANGE_LIMIT,
   cleanAssistantHistory,
   cleanChange,
@@ -219,5 +222,66 @@ describe("assistant stage 2", () => {
         day: "x",
       }),
     ).toContain("Nothing urgent");
+  });
+});
+
+describe("assistant stage 3", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  it("checks replies, messages, personal emails and notes", () => {
+    expect(
+      cleanChange({ type: "support_reply", request_ids: [A], reply: "Hi!" }, []),
+    ).toEqual({
+      ok: true,
+      action: {
+        type: "support_reply",
+        request_ids: [A],
+        reply: "Hi!",
+        status: "resolved",
+      },
+    });
+    expect(
+      cleanChange({ type: "support_reply", request_ids: [A], reply: " " }, []).ok,
+    ).toBe(false);
+    expect(
+      cleanChange({ type: "member_message", user_ids: [A], text: "Proud of you!" }, [])
+        .ok,
+    ).toBe(true);
+    expect(
+      cleanChange(
+        { type: "member_message", user_ids: [A], text: "Membership is $49.99 now" },
+        [],
+      ).ok,
+    ).toBe(false);
+    expect(
+      cleanChange(
+        { type: "email_person", to: "lead", id: A, subject: "Hi", body: "Thanks" },
+        [],
+      ).ok,
+    ).toBe(true);
+    expect(
+      cleanChange({ type: "email_person", to: "x", id: A, subject: "Hi", body: "B" }, [])
+        .ok,
+    ).toBe(false);
+    expect(cleanChange({ type: "note_add", text: "Closed Dec 25 to Jan 1" }, []).ok).toBe(
+      true,
+    );
+    expect(cleanChange({ type: "note_remove" }, []).ok).toBe(false);
+  });
+
+  it("reads notes and writes the instructions block", () => {
+    const notes = readNotes([
+      { id: "a1", text: "Closed Dec 25", by: "x", at: "2026-12-16T00:00:00Z" },
+      5,
+    ]);
+    expect(notes).toHaveLength(1);
+    expect(notesBlock(notes)).toContain("- [a1] 2026-12-16: Closed Dec 25");
+    expect(notesBlock([])).toContain("none yet");
+  });
+
+  it("writes the briefing line", () => {
+    expect(briefingLine({ signups: 2, leads: 1, help: 0, bookings: 0 })).toBe(
+      "1 new enquiry, 2 new sign-ups",
+    );
+    expect(briefingLine({ signups: 0, leads: 0, help: 0, bookings: 0 })).toBeNull();
   });
 });

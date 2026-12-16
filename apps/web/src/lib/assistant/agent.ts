@@ -1,9 +1,10 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { coachCostUsd } from "@ck/core";
+import { coachCostUsd, notesBlock } from "@ck/core";
 import { PRICES } from "@/lib/nutrition-ai";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { ASSISTANT_GUIDE } from "./guide.generated";
+import { loadNotes } from "./notes";
 import { ASSISTANT_RULES } from "./prompt";
 import {
   ASSISTANT_TOOLS,
@@ -56,7 +57,7 @@ export async function* runAssistant(input: {
     { type: "text", text: ASSISTANT_GUIDE, cache_control: { type: "ephemeral" } },
     {
       type: "text",
-      text: `Now: ${now} (Vancouver). You are talking to ${input.actorName}.`,
+      text: `${notesBlock(await loadNotes(input.db).catch(() => []))}\n\nNow: ${now} (Vancouver). You are talking to ${input.actorName}.`,
     },
   ];
   const messages: Anthropic.MessageParam[] = [

@@ -149,7 +149,23 @@ export type ChangeAction =
   | { type: "lead_follow_up"; contact_id: string; title: string; due: string }
   | { type: "cancel_scheduled_push"; id: string }
   | { type: "cancel_scheduled_email"; id: string }
-  | { type: "daily_summary"; on: boolean };
+  | { type: "daily_summary"; on: boolean }
+  | {
+      type: "support_reply";
+      request_ids: string[];
+      reply: string;
+      status: "open" | "in_progress" | "resolved";
+    }
+  | { type: "member_message"; user_ids: string[]; text: string }
+  | {
+      type: "email_person";
+      to: "member" | "lead";
+      id: string;
+      subject: string;
+      body: string;
+    }
+  | { type: "note_add"; text: string }
+  | { type: "note_remove"; id: string };
 
 export interface ChangeProposal {
   kind: "change";
@@ -242,6 +258,59 @@ export function cleanChange(
     }
     case "daily_summary":
       return { ok: true, action: { type, on: input.on !== false } };
+    case "support_reply": {
+      const list = ids(input.request_ids).slice(0, 50);
+      const reply = String(input.reply ?? "")
+        .trim()
+        .slice(0, 2000);
+      const status = (["open", "in_progress", "resolved"] as const).includes(
+        input.status as "open",
+      )
+        ? (input.status as "open" | "in_progress" | "resolved")
+        : "resolved";
+      if (!list.length) return { ok: false, why: "Which help request? Give its id." };
+      if (!reply) return { ok: false, why: "Write the reply." };
+      return { ok: true, action: { type, request_ids: list, reply, status } };
+    }
+    case "member_message": {
+      const list = ids(input.user_ids);
+      const bad = many(list, "member (user)");
+      if (bad) return { ok: false, why: bad };
+      const text = String(input.text ?? "")
+        .trim()
+        .slice(0, 500);
+      if (!text) return { ok: false, why: "Write the message." };
+      // It reaches the member's phone as a push, so the Apple rule applies.
+      const sales = pushSalesProblem(text);
+      if (sales) return { ok: false, why: sales };
+      return { ok: true, action: { type, user_ids: list, text } };
+    }
+    case "email_person": {
+      const to = input.to === "lead" ? "lead" : input.to === "member" ? "member" : null;
+      const id = String(input.id ?? "");
+      const subject = clip(input.subject, 150);
+      const body = String(input.body ?? "")
+        .trim()
+        .slice(0, 4000);
+      if (!to || !UUID.test(id))
+        return {
+          ok: false,
+          why: "Say who: to 'member' with a user id, or 'lead' with a contact id.",
+        };
+      if (!subject || !body)
+        return { ok: false, why: "An email needs a subject and words." };
+      return { ok: true, action: { type, to, id, subject, body } };
+    }
+    case "note_add": {
+      const text = clip(input.text, NOTE_MAX);
+      if (!text) return { ok: false, why: "What should I remember?" };
+      return { ok: true, action: { type, text } };
+    }
+    case "note_remove": {
+      const id = clip(input.id, 20);
+      if (!id) return { ok: false, why: "Which note? Give its id (list_notes)." };
+      return { ok: true, action: { type, id } };
+    }
   }
   return { ok: false, why: `Unknown change "${type}".` };
 }
@@ -387,4 +456,51 @@ export function summaryBody(f: SummaryFacts): string {
     );
   out.push("Open the Admin and ask the Assistant if you want anything done.");
   return out.join("\n\n");
+}
+
+// ---------------------------------------------------------------- Stage 3: what the assistant remembers
+
+/** A business fact the owners told the assistant to keep in mind (app_settings "assistant_notes"). */
+export interface AssistantNote {
+  id: string;
+  text: string;
+  by: string;
+  at: string;
+}
+export const NOTE_MAX = 500;
+export const NOTES_LIMIT = 40;
+
+export function readNotes(v: unknown): AssistantNote[] {
+  return (Array.isArray(v) ? v : [])
+    .filter(
+      (n): n is AssistantNote =>
+        Boolean(n) && typeof n.id === "string" && typeof n.text === "string",
+    )
+    .slice(0, NOTES_LIMIT);
+}
+
+/** The notes as a block for the assistant's instructions. */
+export function notesBlock(notes: AssistantNote[]): string {
+  if (!notes.length) return "OWNER NOTES: none yet.";
+  return [
+    "OWNER NOTES (facts the owners asked you to remember; they win over the guide when they disagree):",
+    ...notes.map((n) => `- [${n.id}] ${n.at.slice(0, 10)}: ${n.text}`),
+  ].join("\n");
+}
+
+/** What changed since the owner last opened the assistant (for the little briefing). */
+export function briefingLine(c: {
+  signups: number;
+  leads: number;
+  help: number;
+  bookings: number;
+}): string | null {
+  const bits: string[] = [];
+  const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
+  if (c.leads) bits.push(n(c.leads, "new enquiry", "new enquiries"));
+  if (c.signups) bits.push(n(c.signups, "new sign-up", "new sign-ups"));
+  if (c.help) bits.push(n(c.help, "help request", "help requests"));
+  if (c.bookings)
+    bits.push(n(c.bookings, "new consultation booked", "new consultations booked"));
+  return bits.length ? bits.join(", ") : null;
 }

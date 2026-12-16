@@ -227,7 +227,7 @@ export async function summaryFacts(db: Db, now = new Date()) {
     notFinished: people.filter((p) => !p.onboarding_complete).length,
     // App sign-ups also become leads (source App sign-up); list the enquiries from elsewhere.
     leads: ((leads ?? []) as { first_name: string; last_name: string; source: string }[])
-      .filter((l) => !/app/i.test(l.source))
+      .filter((l) => l.source !== "app")
       .map((l) => ({
         name: [l.first_name, l.last_name].filter(Boolean).join(" ") || "(no name)",
         source: l.source,
