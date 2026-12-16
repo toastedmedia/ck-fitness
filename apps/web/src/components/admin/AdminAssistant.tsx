@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { coachBlocks, type CoachInline } from "@ck/core";
+import { coachBlocks, whatsappLink, type CoachInline, type InboxItem } from "@ck/core";
 import {
   applyAssistantChange,
+  dismissReadyReply,
+  loadReadyReplies,
+  sendReadyReply,
   scheduleAssistantEmail,
   sendAssistantEmail,
   sendAssistantPush,
@@ -43,7 +46,7 @@ type Msg = {
 const KEY = "ck-admin-assistant";
 const SEEN = "ck-admin-assistant-seen";
 const BRIEF = "ck-admin-assistant-brief";
-type Brief = { line: string | null; hours: number; at: number };
+type Brief = { line: string | null; hours: number; ready: number; at: number };
 const STARTERS = [
   "Any new enquiries or sign-ups this week?",
   "How did the last 7 days go?",
@@ -284,6 +287,121 @@ function ActionCard({ card }: { card: Card }) {
   );
 }
 
+/** A reply the assistant drafted on its own: change the words, then send, or dismiss. */
+function ReadyCard({ item, onDone }: { item: InboxItem; onDone: () => void }) {
+  const [subject, setSubject] = useState(item.subject ?? "");
+  const [body, setBody] = useState(item.body);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const btn =
+    "inline-flex min-h-9 items-center rounded-full px-4 text-xs font-bold disabled:opacity-50";
+  const ghost = `${btn} border border-[#dfe3ec] bg-white text-brand`;
+  const how =
+    item.channel === "email"
+      ? "Email reply"
+      : item.channel === "whatsapp"
+        ? "WhatsApp reply (she left only a phone number)"
+        : "Reply in the app (bell, push and a 'CK replied' email)";
+  const run = async (fn: () => Promise<{ ok: boolean; text: string }>) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      setNote(r);
+      if (r.ok) setTimeout(onDone, 1500);
+    } catch {
+      setNote({ ok: false, text: "That did not go through. Please try again." });
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  };
+  const wa = item.channel === "whatsapp" ? whatsappLink(item.phone, body) : null;
+  return (
+    <div className="rounded-2xl border border-accent/50 bg-white p-3 shadow-sm">
+      <p className="text-sm font-bold text-brand">{item.title}</p>
+      <p className="mt-1 rounded-xl bg-[#f3f5f9] px-3 py-2 text-xs text-muted">
+        &ldquo;{item.context}&rdquo;
+      </p>
+      <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-muted">
+        {how}
+      </p>
+      {item.channel === "email" ? (
+        <input
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          aria-label="Subject"
+          className="mt-1 w-full rounded-xl border border-[#dfe3ec] px-3 py-2 text-sm font-semibold"
+        />
+      ) : null}
+      <textarea
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        rows={Math.min(10, Math.max(4, body.split("\n").length + 1))}
+        aria-label="Reply"
+        className="mt-1 w-full rounded-xl border border-[#dfe3ec] px-3 py-2 text-sm"
+      />
+      {confirm ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold">Send this reply now?</span>
+          <button
+            type="button"
+            disabled={busy}
+            className={`${btn} bg-accent text-brand`}
+            onClick={() => run(() => sendReadyReply(item.id, { subject, body }))}
+          >
+            Yes, send it
+          </button>
+          <button type="button" className={ghost} onClick={() => setConfirm(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {item.channel === "whatsapp" ? (
+            wa ? (
+              <a
+                href={wa}
+                target="_blank"
+                rel="noreferrer"
+                className={`${btn} bg-[#1F8A4C] text-white`}
+                onClick={() => run(() => sendReadyReply(item.id, { body }))}
+              >
+                Open WhatsApp
+              </a>
+            ) : null
+          ) : (
+            <button
+              type="button"
+              disabled={busy || !body.trim()}
+              className={`${btn} bg-brand text-on-brand`}
+              onClick={() => setConfirm(true)}
+            >
+              {busy ? "Working..." : "Send"}
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            className={ghost}
+            onClick={() => run(dismissReadyReply.bind(null, item.id))}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      {note ? (
+        <p
+          className={`mt-2 text-sm font-semibold ${note.ok ? "text-[#2F8A4E]" : "text-[#B3261E]"}`}
+          role="status"
+        >
+          {note.text}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** The Admin assistant: a chat button on every admin page (owners and admins). */
 export function AdminAssistant() {
   const [open, setOpen] = useState(false);
@@ -294,15 +412,84 @@ export function AdminAssistant() {
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
+  const [ready, setReady] = useState<InboxItem[]>([]);
+  const [listening, setListening] = useState(false);
+  const [canTalk, setCanTalk] = useState(false);
+  const recog = useRef<{ stop: () => void } | null>(null);
+
+  // A tap on the "Reply ready" notification opens /admin?assistant=1: open the chat at once.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("assistant") === "1")
+      setOpen(true);
+    setCanTalk("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+  }, []);
+  // Replies drafted on their own, fetched each time the chat opens.
+  useEffect(() => {
+    if (!open) return;
+    loadReadyReplies()
+      .then((r) => {
+        setReady(r);
+        setBrief((b) => (b ? { ...b, ready: r.length } : b));
+      })
+      .catch(() => {});
+  }, [open]);
+  const doneReady = (id: string) => {
+    setReady((r) => r.filter((i) => i.id !== id));
+    setBrief((b) => (b ? { ...b, ready: Math.max(0, b.ready - 1) } : b));
+    try {
+      sessionStorage.removeItem(BRIEF);
+    } catch {
+      /* ignore */
+    }
+  };
+  // Voice typing (the browser's own speech recognition; Chrome and Safari).
+  const talk = () => {
+    if (listening) {
+      recog.current?.stop();
+      return;
+    }
+    const W = window as unknown as Record<string, unknown>;
+    const Ctor = (W.SpeechRecognition ?? W.webkitSpeechRecognition) as
+      | (new () => {
+          lang: string;
+          interimResults: boolean;
+          continuous: boolean;
+          onresult: (e: {
+            results: ArrayLike<ArrayLike<{ transcript: string }>>;
+          }) => void;
+          onend: () => void;
+          onerror: () => void;
+          start: () => void;
+          stop: () => void;
+        })
+      | undefined;
+    if (!Ctor) return;
+    const r = new Ctor();
+    r.lang = "en-CA";
+    r.interimResults = true;
+    r.continuous = false;
+    const before = text ? `${text.trim()} ` : "";
+    r.onresult = (e) => {
+      const said = Array.from(e.results)
+        .map((x) => x[0]?.transcript ?? "")
+        .join("");
+      setText(before + said);
+    };
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    recog.current = r;
+    setListening(true);
+    r.start();
+  };
 
   // "Since your last visit": counts of what arrived since the assistant was last opened on this
   // browser. Checked at most every 5 minutes, so moving between admin pages stays quick.
   useEffect(() => {
     try {
-      const seen = localStorage.getItem(SEEN);
+      let seen = localStorage.getItem(SEEN);
       if (!seen) {
-        localStorage.setItem(SEEN, new Date().toISOString());
-        return;
+        seen = new Date().toISOString();
+        localStorage.setItem(SEEN, seen);
       }
       const cached = JSON.parse(sessionStorage.getItem(BRIEF) ?? "null") as Brief | null;
       if (cached && Date.now() - cached.at < 5 * 60_000) {
@@ -311,9 +498,9 @@ export function AdminAssistant() {
       }
       fetch(`/api/admin/assistant/brief?since=${encodeURIComponent(seen)}`)
         .then((r) => (r.ok ? r.json() : null))
-        .then((d: { line: string | null; hours: number } | null) => {
+        .then((d: { line: string | null; hours: number; ready?: number } | null) => {
           if (!d) return;
-          const b = { line: d.line, hours: d.hours, at: Date.now() };
+          const b = { line: d.line, hours: d.hours, ready: d.ready ?? 0, at: Date.now() };
           sessionStorage.setItem(BRIEF, JSON.stringify(b));
           setBrief(b);
         })
@@ -327,7 +514,12 @@ export function AdminAssistant() {
       localStorage.setItem(SEEN, new Date().toISOString());
       sessionStorage.setItem(
         BRIEF,
-        JSON.stringify({ line: null, hours: 0, at: Date.now() } satisfies Brief),
+        JSON.stringify({
+          line: null,
+          hours: 0,
+          ready: brief?.ready ?? 0,
+          at: Date.now(),
+        } satisfies Brief),
       );
     } catch {
       /* ignore */
@@ -336,7 +528,7 @@ export function AdminAssistant() {
   const catchUp = () => {
     const hours = brief?.hours ?? 24;
     markSeen();
-    setBrief(null);
+    setBrief((b) => (b ? { ...b, line: null } : b));
     void ask(
       `What's new in the last ${hours} hours? List the new enquiries, sign-ups, help requests and bookings, then suggest what I should do about each (and prepare replies where it makes sense).`,
     );
@@ -450,7 +642,7 @@ export function AdminAssistant() {
           }
         >
           <span aria-hidden>✦</span> Assistant
-          {brief?.line ? (
+          {brief?.line || brief?.ready ? (
             <span
               aria-hidden
               className="ml-1 inline-block size-2.5 rounded-full bg-accent ring-2 ring-white"
@@ -496,6 +688,20 @@ export function AdminAssistant() {
             </button>
           </div>
           <div ref={scroller} className="flex-1 overflow-y-auto bg-[#f7f8fb] px-4 py-4">
+            {ready.length ? (
+              <div className="mb-3 flex flex-col gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                  Ready for you ({ready.length})
+                </p>
+                {ready.map((item) => (
+                  <ReadyCard
+                    key={item.id}
+                    item={item}
+                    onDone={() => doneReady(item.id)}
+                  />
+                ))}
+              </div>
+            ) : null}
             {brief?.line ? (
               <div className="mb-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-accent/50">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
@@ -515,7 +721,7 @@ export function AdminAssistant() {
                     type="button"
                     onClick={() => {
                       markSeen();
-                      setBrief(null);
+                      setBrief((b) => (b ? { ...b, line: null } : b));
                     }}
                     className="inline-flex min-h-9 items-center rounded-full border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand"
                   >
@@ -596,6 +802,24 @@ export function AdminAssistant() {
               className="min-h-11 flex-1 resize-none rounded-2xl border border-[#dfe3ec] px-3 py-2 text-sm"
               aria-label="Your request"
             />
+            {canTalk ? (
+              <button
+                type="button"
+                onClick={talk}
+                aria-pressed={listening}
+                aria-label={listening ? "Stop listening" : "Speak your request"}
+                className={`grid size-11 shrink-0 place-items-center rounded-full ring-1 ${listening ? "animate-pulse bg-accent text-brand ring-accent" : "bg-white text-brand ring-[#dfe3ec]"}`}
+              >
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-5"
+                  fill="currentColor"
+                >
+                  <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z" />
+                </svg>
+              </button>
+            ) : null}
             <button
               type="submit"
               disabled={busy || !text.trim()}

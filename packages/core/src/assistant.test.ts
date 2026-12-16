@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  leadNeedsDraft,
+  pruneInbox,
+  readInbox,
+  whatsappLink,
   briefingLine,
   notesBlock,
   readNotes,
@@ -283,5 +287,44 @@ describe("assistant stage 3", () => {
       "1 new enquiry, 2 new sign-ups",
     );
     expect(briefingLine({ signups: 0, leads: 0, help: 0, bookings: 0 })).toBeNull();
+  });
+});
+
+describe("assistant stage 4", () => {
+  const item = (id: string, state: string, created_at: string, done_at?: string) =>
+    ({ id, ref: "r", body: "b", state, created_at, done_at }) as never;
+  it("reads and prunes the inbox", () => {
+    const now = new Date("2026-12-16T12:00:00Z");
+    const list = readInbox([
+      item("a", "pending", "2026-12-15T00:00:00Z"),
+      item("b", "sent", "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"),
+      item("c", "pending", "2026-11-20T00:00:00Z"),
+      item("d", "weird", "2026-12-15T00:00:00Z"),
+      null,
+    ]);
+    expect(list.map((i) => i.id)).toEqual(["a", "b", "c"]);
+    expect(pruneInbox(list, now).map((i) => i.id)).toEqual(["a"]);
+  });
+  it("drafts only for real new enquiries", () => {
+    const base = {
+      source: "website",
+      stage: "new",
+      created_by: null,
+      external_id: null,
+      email: "a@b.c",
+      phone: null,
+    };
+    expect(leadNeedsDraft(base)).toBe(true);
+    expect(leadNeedsDraft({ ...base, source: "app" })).toBe(false);
+    expect(leadNeedsDraft({ ...base, stage: "consult_booked" })).toBe(false);
+    expect(leadNeedsDraft({ ...base, created_by: "x" })).toBe(false);
+    expect(leadNeedsDraft({ ...base, external_id: "ghl1" })).toBe(false);
+    expect(leadNeedsDraft({ ...base, email: null })).toBe(false);
+  });
+  it("builds WhatsApp links", () => {
+    expect(whatsappLink("(672) 962-2219", "Hi there")).toBe(
+      "https://wa.me/16729622219?text=Hi%20there",
+    );
+    expect(whatsappLink("123", "x")).toBeNull();
   });
 });

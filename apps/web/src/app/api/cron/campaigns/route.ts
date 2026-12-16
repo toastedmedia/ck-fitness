@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { runAutoDrafts } from "@/lib/assistant/inbox";
 import { runDailySummary, runDuePushes } from "@/lib/assistant/scheduled";
 import { cronGuard } from "@/lib/cron";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
@@ -10,7 +11,8 @@ export const maxDuration = 60;
 
 /**
  * Every 5 minutes: starts scheduled emails whose time has come, then keeps sending the rest. Also
- * sends pushes the Admin assistant scheduled and, once a day, the morning summary to owners/admins.
+ * sends pushes the Admin assistant scheduled, drafts replies to new enquiries and help requests
+ * (waiting in the assistant's "Ready for you"), and once a day the morning summary to owners/admins.
  */
 export async function GET(request: NextRequest) {
   const denied = cronGuard(request);
@@ -51,6 +53,10 @@ export async function GET(request: NextRequest) {
         return 0;
       })
     : 0;
+  const drafts = await runAutoDrafts(db).catch((e) => {
+    console.error("assistant drafts", (e as Error).message);
+    return 0;
+  });
   const { data } = await db
     .from("email_campaigns")
     .select("id")
@@ -67,5 +73,6 @@ export async function GET(request: NextRequest) {
     results,
     pushes,
     summary,
+    drafts,
   });
 }

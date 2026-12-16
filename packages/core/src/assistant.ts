@@ -165,7 +165,8 @@ export type ChangeAction =
       body: string;
     }
   | { type: "note_add"; text: string }
-  | { type: "note_remove"; id: string };
+  | { type: "note_remove"; id: string }
+  | { type: "auto_drafts"; on: boolean };
 
 export interface ChangeProposal {
   kind: "change";
@@ -257,6 +258,7 @@ export function cleanChange(
       return { ok: true, action: { type, id } };
     }
     case "daily_summary":
+    case "auto_drafts":
       return { ok: true, action: { type, on: input.on !== false } };
     case "support_reply": {
       const list = ids(input.request_ids).slice(0, 50);
@@ -503,4 +505,95 @@ export function briefingLine(c: {
   if (c.bookings)
     bits.push(n(c.bookings, "new consultation booked", "new consultations booked"));
   return bits.length ? bits.join(", ") : null;
+}
+
+// ---------------------------------------------------------------- Stage 4: replies drafted before you ask
+
+/**
+ * A reply the assistant wrote on its own when something arrived (a new enquiry or a help request),
+ * waiting in "Ready for you" for an owner to send, change or dismiss. Kept server-side in
+ * app_settings "assistant_inbox", so the browser only ever sends the item's id and any edits.
+ */
+export interface InboxItem {
+  id: string;
+  /** What arrived. */
+  source: "lead" | "help";
+  /** The lead's contact id, or the first help request id. */
+  ref: string;
+  /** "New enquiry: Ravi K (website)". */
+  title: string;
+  /** What they wrote or want (short). */
+  context: string;
+  /** How the reply goes out. */
+  channel: "email" | "whatsapp" | "app";
+  /** For email: who it goes to. */
+  to?: "member" | "lead";
+  /** The member/lead id the action needs (email or app reply). */
+  target: string;
+  /** Help requests: every id of that member's same request. */
+  request_ids?: string[];
+  /** WhatsApp: the number in +1... form. */
+  phone?: string;
+  subject?: string;
+  body: string;
+  state: "pending" | "sent" | "dismissed";
+  created_at: string;
+  done_at?: string;
+}
+
+export const INBOX_LIMIT = 60;
+
+export function readInbox(v: unknown): InboxItem[] {
+  return (Array.isArray(v) ? v : []).filter(
+    (i): i is InboxItem =>
+      Boolean(i) &&
+      typeof i.id === "string" &&
+      typeof i.ref === "string" &&
+      typeof i.body === "string" &&
+      ["pending", "sent", "dismissed"].includes(i.state),
+  );
+}
+
+/** Keeps every pending item for 14 days, finished ones for 3, and at most INBOX_LIMIT (newest). */
+export function pruneInbox(list: InboxItem[], now = new Date()): InboxItem[] {
+  const t = now.getTime();
+  return list
+    .filter((i) => {
+      const age = t - new Date(i.done_at ?? i.created_at).getTime();
+      return i.state === "pending" ? age < 14 * 86_400_000 : age < 3 * 86_400_000;
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, INBOX_LIMIT);
+}
+
+/**
+ * A lead gets a drafted reply only when it is a real new enquiry: from the website, a booking page
+ * or a form (not an app sign-up, not added by staff or imported), and still at "New lead".
+ */
+export function leadNeedsDraft(l: {
+  source: string;
+  stage: string;
+  created_by: string | null;
+  external_id: string | null;
+  email: string | null;
+  phone: string | null;
+}): boolean {
+  return (
+    l.source !== "app" &&
+    l.stage === "new" &&
+    !l.created_by &&
+    !l.external_id &&
+    Boolean(l.email || l.phone)
+  );
+}
+
+/** wa.me link that opens WhatsApp with the message typed in (null without a usable number). */
+export function whatsappLink(
+  phone: string | null | undefined,
+  text: string,
+): string | null {
+  const digits = String(phone ?? "").replace(/\D/g, "");
+  if (digits.length < 10 || digits.length > 15) return null;
+  const n = digits.length === 10 ? `1${digits}` : digits;
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }

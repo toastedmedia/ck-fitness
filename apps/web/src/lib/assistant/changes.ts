@@ -6,6 +6,7 @@ import { logActivity, setStage, tagContacts, untagContacts } from "@/lib/leads";
 import { addTag, ensureTag, removeTag } from "@/lib/member-tags";
 import { grantAccess } from "@/lib/members";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
+import { setAutoDraft } from "./inbox";
 import { addNote, loadNotes, removeNote } from "./notes";
 import {
   cancelScheduledPush,
@@ -194,6 +195,14 @@ export async function describeChange(
         count: 1,
       };
     }
+    case "auto_drafts":
+      return {
+        ok: true,
+        summary: a.on
+          ? "Turn ON ready-made replies: new enquiries and help requests get a reply drafted for you to send"
+          : "Turn OFF ready-made replies",
+        count: 1,
+      };
     case "note_add":
       return { ok: true, summary: `Remember: "${a.text}"`, count: 1 };
     case "note_remove": {
@@ -400,6 +409,11 @@ export async function applyChange(
         await logActivity(db, a.id, "email", `Email "${a.subject}": ${a.body}`, actor);
       return `Done: email sent to ${who.email}.`;
     }
+    case "auto_drafts":
+      await setAutoDraft(db, a.on);
+      return a.on
+        ? "Done: ready-made replies are on."
+        : "Done: ready-made replies are off.";
     case "note_add": {
       const n = await addNote(db, a.text, actor);
       return `Done: I will remember that (note ${n.id}).`;

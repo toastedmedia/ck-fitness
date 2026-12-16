@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { briefingLine } from "@ck/core";
 import { OPS, requireStaff } from "@/lib/admin";
+import { loadInbox } from "@/lib/assistant/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
   );
   const iso = since.toISOString();
   const head = { count: "exact" as const, head: true };
-  const [signups, leads, help, bookings] = await Promise.all([
+  const [signups, leads, help, bookings, inbox] = await Promise.all([
     db.from("profiles").select("*", head).gte("created_at", iso),
     // App sign-ups also become leads; count only enquiries that came from elsewhere.
     db.from("crm_contacts").select("*", head).gte("created_at", iso).neq("source", "app"),
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
       .gte("created_at", iso)
       .eq("status", "open"),
     db.from("bookings").select("*", head).gte("created_at", iso).eq("status", "booked"),
+    loadInbox(db).catch(() => []),
   ]);
   const counts = {
     signups: signups.count ?? 0,
@@ -35,5 +37,6 @@ export async function GET(request: NextRequest) {
     line: briefingLine(counts),
     hours: Math.max(1, Math.ceil((Date.now() - since.getTime()) / 3_600_000)),
     ...counts,
+    ready: inbox.filter((i) => i.state === "pending").length,
   });
 }

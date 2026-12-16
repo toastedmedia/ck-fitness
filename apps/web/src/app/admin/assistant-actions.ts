@@ -1,7 +1,10 @@
 "use server";
 
 import { OPS, audit, requireStaff } from "@/lib/admin";
+import { cleanChange, type InboxItem } from "@ck/core";
 import { applyChange } from "@/lib/assistant/changes";
+import { loadInbox, saveInbox } from "@/lib/assistant/inbox";
+import { setStage } from "@/lib/leads";
 import { verifyChange, verifyProposal } from "@/lib/assistant/proposal";
 import { schedulePush, whenText } from "@/lib/assistant/scheduled";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
@@ -168,4 +171,94 @@ export async function applyAssistantChange(
   } catch (e) {
     return { ok: false, text: `That did not work: ${(e as Error).message}` };
   }
+}
+
+/** Replies the assistant drafted on its own, waiting for an owner (newest first). */
+export async function loadReadyReplies(): Promise<InboxItem[]> {
+  const { db } = await requireStaff(OPS);
+  return (await loadInbox(db)).filter((i) => i.state === "pending");
+}
+
+async function finish(id: string, state: "sent" | "dismissed") {
+  const { db } = await requireStaff(OPS);
+  const list = await loadInbox(db);
+  await saveInbox(
+    db,
+    list.map((i) =>
+      i.id === id ? { ...i, state, done_at: new Date().toISOString() } : i,
+    ),
+  );
+}
+
+/**
+ * Sends a ready reply, with the owner's edits. Email and app replies go out from here; WhatsApp
+ * is opened on the owner's phone by the browser, so this only marks it done and logs it.
+ */
+export async function sendReadyReply(
+  id: string,
+  edits: { subject?: string; body: string },
+): Promise<{ ok: boolean; text: string }> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const item = (await loadInbox(db)).find((i) => i.id === id && i.state === "pending");
+  if (!item) return { ok: false, text: "This reply was already sent or dismissed." };
+  const body = String(edits.body ?? "").trim();
+  if (!body) return { ok: false, text: "The reply is empty." };
+  try {
+    let text: string;
+    if (item.channel === "whatsapp") {
+      text = "Marked as sent on WhatsApp.";
+    } else {
+      const c = cleanChange(
+        item.channel === "email"
+          ? {
+              type: "email_person",
+              to: item.to ?? "lead",
+              id: item.target,
+              subject: edits.subject || item.subject,
+              body,
+            }
+          : {
+              type: "support_reply",
+              request_ids: item.request_ids ?? [item.ref],
+              reply: body,
+              status: "resolved",
+            },
+        [],
+      );
+      if (!c.ok) return { ok: false, text: c.why };
+      text = await applyChange(db, c.action, user.id);
+    }
+    if (item.source === "lead") {
+      if (item.channel === "whatsapp")
+        await db.from("crm_activities").insert({
+          contact_id: item.ref,
+          kind: "whatsapp",
+          body: body.slice(0, 4000),
+          created_by: user.id,
+        });
+      // Answered: the lead moves from New lead to Contacted.
+      await setStage(
+        db,
+        item.ref,
+        "contacted",
+        user.id,
+        "Replied (ready-made reply from the Admin assistant)",
+      );
+    }
+    await finish(id, "sent");
+    await audit(supabase, user.id, "assistant.ready_reply", item.ref, {
+      channel: item.channel,
+      edited: body !== item.body,
+    });
+    return { ok: true, text };
+  } catch (e) {
+    return { ok: false, text: `That did not work: ${(e as Error).message}` };
+  }
+}
+
+export async function dismissReadyReply(
+  id: string,
+): Promise<{ ok: boolean; text: string }> {
+  await finish(id, "dismissed");
+  return { ok: true, text: "Dismissed." };
 }

@@ -167,6 +167,13 @@ It can also:
 - **Tell you what's new:** a gold dot on the Assistant button means something arrived since you last opened it.
   Open it and tap **Catch me up** (or **Later**).
 
+- **Have replies ready before you ask:** when a new enquiry or help request comes in, it writes a reply within a few
+  minutes and you get a notification "Reply ready". Open the Assistant: the reply is under **Ready for you**. Change
+  any words, then **Send** (or **Open WhatsApp** if she left only a phone number), or **Dismiss**. Replying moves a
+  lead to Contacted. Add notes like your holiday hours ("remember...") and the drafts use them. Say "turn off
+  ready-made replies" to stop it.
+- **Speak instead of typing:** tap the microphone next to the message box (Chrome and Safari).
+
 It never changes memberships, payments or staff roles and never deletes anything: it tells you which Admin page to use.
 
 ### Daily routine (10 minutes)

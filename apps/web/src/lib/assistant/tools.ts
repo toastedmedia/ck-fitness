@@ -354,7 +354,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
   {
     name: "prepare_change",
     description:
-      "Prepares a change in the admin. NOTHING changes until the owner taps Apply on the card. Types: member_tag_add / member_tag_remove (tag = tag NAME, new names are created; user_ids), lead_tag_add / lead_tag_remove (tag NAME; contact_ids; adding a tag starts matching lead automations), lead_stage (stage key; contact_ids; optional note), give_training (program_id; user_ids; opens THIS training only, never CK Membership), lead_note (contact_id; text), lead_follow_up (contact_id; title; due YYYY-MM-DD), cancel_scheduled_push / cancel_scheduled_email (id from list_scheduled), daily_summary (on true/false: the morning email to owners and admins), support_reply (request_ids of ONE member's help request(s) from whats_new/get_person; reply; status open/in_progress/resolved, default resolved), member_message (user_ids; text up to 500 characters; arrives as 'A message from your CK coach' in the bell and as a push, so no selling), email_person (to 'member' + user id or 'lead' + contact id in id; subject; body in the email body format: a one-to-one email such as a reply to an enquiry, sent at once after Apply; never for promotions to people who did not ask), note_add (text: a business fact to remember), note_remove (id from list_notes). At most 100 people per change. Find ids with find_people, whats_new or list_options first; never guess ids.",
+      "Prepares a change in the admin. NOTHING changes until the owner taps Apply on the card. Types: member_tag_add / member_tag_remove (tag = tag NAME, new names are created; user_ids), lead_tag_add / lead_tag_remove (tag NAME; contact_ids; adding a tag starts matching lead automations), lead_stage (stage key; contact_ids; optional note), give_training (program_id; user_ids; opens THIS training only, never CK Membership), lead_note (contact_id; text), lead_follow_up (contact_id; title; due YYYY-MM-DD), cancel_scheduled_push / cancel_scheduled_email (id from list_scheduled), daily_summary (on true/false: the morning email to owners and admins), support_reply (request_ids of ONE member's help request(s) from whats_new/get_person; reply; status open/in_progress/resolved, default resolved), member_message (user_ids; text up to 500 characters; arrives as 'A message from your CK coach' in the bell and as a push, so no selling), email_person (to 'member' + user id or 'lead' + contact id in id; subject; body in the email body format: a one-to-one email such as a reply to an enquiry, sent at once after Apply; never for promotions to people who did not ask), note_add (text: a business fact to remember), note_remove (id from list_notes), auto_drafts (on true/false: ready-made replies to new enquiries and help requests). At most 100 people per change. Find ids with find_people, whats_new or list_options first; never guess ids.",
     input_schema: {
       type: "object",
       properties: {
@@ -377,6 +377,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
             "email_person",
             "note_add",
             "note_remove",
+            "auto_drafts",
           ],
         },
         request_ids: { type: "array", items: { type: "string" } },
