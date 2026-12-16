@@ -1,4 +1,13 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { CapacitorConfig } from "@capacitor/cli";
+
+/**
+ * Android push needs Firebase: the push plugin crashes the app when android/app/google-services.json
+ * is missing. So the plugin is part of the Android build only once that file is in the repo (it holds
+ * public app settings, not secrets). The server key stays in Vercel (FCM_SERVICE_ACCOUNT).
+ */
+const androidPush = existsSync(join(process.cwd(), "android/app/google-services.json"));
 
 /**
  * The app is a native shell around the live CK Fitness web app, so every web update reaches
@@ -31,8 +40,10 @@ const config: CapacitorConfig = {
     // Android 15+ draws apps under the status and navigation bars; keep the page between them.
     adjustMarginsForEdgeToEdge: "auto",
     // Push needs Firebase (google-services.json) on Android, and Health is iPhone only. Without
-    // Firebase the push plugin would crash the app, so it stays out of Android builds for now.
+    // Firebase the push plugin would crash the app, so it only joins the Android build once that
+    // file exists (see androidPush above).
     includePlugins: [
+      ...(androidPush ? ["@capacitor/push-notifications"] : []),
       "@capacitor/app",
       "@capacitor/haptics",
       "@capacitor/keyboard",

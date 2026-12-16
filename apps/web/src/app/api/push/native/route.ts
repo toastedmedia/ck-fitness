@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isApnsToken } from "@ck/core";
+import { isApnsToken, isFcmToken, pushPlatformOf } from "@ck/core";
 import { PUSH_COOKIE } from "@/lib/push";
 import { isSameOrigin } from "@/lib/same-origin";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -20,22 +20,24 @@ async function who(request: NextRequest) {
 }
 
 /**
- * The iPhone app sends its Apple push token after the member allows notifications. The token
+ * The phone app sends its push token (Apple on iPhone, Firebase on Android) after the member allows notifications. The token
  * belongs to whoever is signed in on that phone now (server only table, see migration 0038).
  */
 export async function POST(request: NextRequest) {
   const w = await who(request);
   if (w.error) return w.error;
   const b = (await request.json().catch(() => ({}))) as { token?: unknown };
-  if (!isApnsToken(b.token))
+  if (!isApnsToken(b.token) && !isFcmToken(b.token))
     return NextResponse.json({ error: "Bad request." }, { status: 400 });
-  const token = b.token.toLowerCase();
+  const platform = pushPlatformOf(b.token);
+  // Apple tokens are hex (stored lowercase); Android tokens are case-sensitive.
+  const token = platform === "ios" ? b.token.toLowerCase() : b.token;
   const db = createAdminSupabase();
   const { error } = await db.from("native_push_tokens").upsert(
     {
       token,
       user_id: w.user.id,
-      platform: "ios",
+      platform,
       last_seen_at: new Date().toISOString(),
     },
     { onConflict: "token" },

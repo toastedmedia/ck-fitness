@@ -58,7 +58,7 @@ import { cancelMembershipSubscription } from "@/lib/stripe";
 import { deleteAccount } from "@/lib/account-delete";
 import { broadcastPush } from "@/lib/push-broadcast";
 import { PUSH_SETTINGS_KEY, loadPushSettings } from "@/lib/push-settings";
-import { RESULT_FILTERS } from "@ck/core";
+import { followUpEmail, RESULT_FILTERS } from "@ck/core";
 import { PUSH_RULE_KEYS, fillPush, mergePushSettings, type PushRuleKey } from "@ck/core";
 import {
   addTag as tagMembers,
@@ -797,9 +797,17 @@ export async function setStaffRole(
 
 /* ------------------------------------------------------------------- support */
 export async function updateSupportRequest(
-  id: string,
+  idList: string,
   formData: FormData,
 ): Promise<void> {
+  // One card can stand for several identical requests from the same member: one reply or status
+  // change applies to all of them, and the member is told once.
+  const ids = idList
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => /^[0-9a-f-]{36}$/i.test(x))
+    .slice(0, 50);
+  if (ids.length === 0) redirect("/admin/support");
   const { supabase, user, db } = await requireStaff(SUPPORT);
   const status = ["open", "in_progress", "resolved"].includes(str(formData, "status"))
     ? str(formData, "status")
@@ -816,8 +824,9 @@ export async function updateSupportRequest(
   const { data: row } = await supabase
     .from("support_requests")
     .update(patch)
-    .eq("id", id)
+    .in("id", ids)
     .select("user_id")
+    .limit(1)
     .maybeSingle();
   if (reply && row?.user_id)
     await notifyUser(row.user_id, {
@@ -2053,17 +2062,19 @@ export async function duplicateCampaign(id: string): Promise<void> {
 export async function followUpCampaign(id: string, filter: string): Promise<void> {
   const { supabase, user, c } = await loadCampaign(id);
   const label = RESULT_FILTERS.find((f) => f.key === filter)?.label ?? "Everyone";
+  // An app invite has ready-written follow-ups; any other email starts as a copy of itself.
+  const ready = followUpEmail(filter, c.cta_url);
   const { data } = await supabase
     .from("email_campaigns")
     .insert({
       name: `Follow-up: ${c.name} (${label})`.slice(0, 120),
-      subject: c.subject,
-      preheader: c.preheader,
-      heading: c.heading,
-      body: c.body,
+      subject: ready?.subject ?? c.subject,
+      preheader: ready?.preheader ?? c.preheader,
+      heading: ready?.heading ?? c.heading,
+      body: ready?.body ?? c.body,
       image_path: c.image_path,
-      cta_label: c.cta_label,
-      cta_url: c.cta_url,
+      cta_label: ready?.ctaLabel ?? c.cta_label,
+      cta_url: ready?.ctaUrl ?? c.cta_url,
       audience: {
         kind: "leads",
         from_campaign: id,

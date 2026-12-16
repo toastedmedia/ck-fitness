@@ -8,6 +8,7 @@ import {
   cleanSteps,
   isStage,
 } from "@ck/core";
+import { imageUrlOf } from "@/lib/email/campaign";
 import { mailingAddress } from "@/lib/email/mailing";
 import { audit, requireStaff } from "@/lib/admin";
 import { triggerAutomations } from "@/lib/automations";
@@ -49,6 +50,7 @@ export async function saveAutomation(id: string, formData: FormData): Promise<vo
       cta_label: str(formData, `s${i}_cta_label`, 40),
       cta_url: str(formData, `s${i}_cta_url`, 500),
       skip_if: str(formData, `s${i}_skip`, 10) as "" | "joined" | "member",
+      image_path: str(formData, `s${i}_image`, 120),
     })),
   );
   if (!steps.length) redirect(`/admin/emails/series/${id}?error=steps`);
@@ -79,6 +81,34 @@ export async function saveAutomation(id: string, formData: FormData): Promise<vo
   }
   await audit(supabase, user.id, "crm.automation_save", saved, { active: row.active });
   redirect(`/admin/emails/series/${saved}?saved=1`);
+}
+
+const PICTURES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+/** Stores one picture for an automation email. The email only uses it once the automation is saved. */
+export async function uploadSeriesPicture(
+  formData: FormData,
+): Promise<{ path?: string; url?: string | null; error?: string }> {
+  const { db } = await staff();
+  const file = formData.get("image");
+  if (
+    !(file instanceof File) ||
+    !file.size ||
+    !PICTURES[file.type] ||
+    file.size > 2_097_152
+  )
+    return { error: "Choose a JPG, PNG, WebP or GIF under 2 MB." };
+  const path = `emails/${crypto.randomUUID()}.${PICTURES[file.type]}`;
+  const { error } = await db.storage
+    .from("program-thumbnails")
+    .upload(path, file, { contentType: file.type });
+  if (error) return { error: "The picture did not upload. Try again." };
+  return { path, url: imageUrlOf(path) };
 }
 
 export async function deleteAutomation(id: string): Promise<void> {
@@ -142,7 +172,7 @@ export async function testStep(id: string, step: number): Promise<void> {
       preheader: "",
       heading: s.heading || s.subject,
       body: s.body,
-      imageUrl: null,
+      imageUrl: imageUrlOf(s.image_path ?? null),
       ctaLabel: s.cta_label,
       ctaUrl: s.cta_url,
     },

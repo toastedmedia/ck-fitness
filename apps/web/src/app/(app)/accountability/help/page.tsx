@@ -1,134 +1,157 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WHATSAPP } from "@ck/core";
-import { Button, Card, Flash } from "@/components/app/ui";
+import { supportCounts, supportStatusLabel, WHATSAPP } from "@ck/core";
+import { Card, Pill } from "@/components/app/ui";
+import { HelpRequestForm } from "@/components/help/HelpRequestForm";
 import { getContext } from "@/lib/app";
-import { sendHelpRequest } from "./actions";
 
 export const metadata: Metadata = { title: "Talk to a real person" };
 
-const TOPICS = [
-  ["help", "General help"],
-  ["coaching", "Coaching with CK"],
-  ["billing", "Membership"],
-  ["other", "Something else"],
+const TOPIC_LABEL: Record<string, string> = {
+  help: "General help",
+  coaching: "Coaching with CK",
+  billing: "Membership",
+  other: "Something else",
+};
+
+const TABS = [
+  ["all", "All"],
+  ["open", "Received"],
+  ["in_progress", "In progress"],
+  ["resolved", "Solved"],
 ] as const;
+
+type Row = {
+  id: string;
+  category: string;
+  message: string;
+  status: string;
+  staff_reply: string | null;
+  created_at: string;
+};
 
 export default async function HelpPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    topic?: string;
-    program?: string;
-    ask?: string;
-    sent?: string;
-    error?: string;
-  }>;
+  searchParams: Promise<{ topic?: string; program?: string; ask?: string; tab?: string }>;
 }) {
   const sp = await searchParams;
   const { supabase, user } = await getContext();
-  const askMember = sp.ask === "member" && !sp.sent;
-  const { data: mine } = await supabase
+  const askMember = sp.ask === "member";
+  const { data } = await supabase
     .from("support_requests")
     .select("id,category,message,status,staff_reply,created_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
-    .limit(5);
+    .limit(100);
+  const all = (data ?? []) as Row[];
+  const counts = supportCounts(all);
+  const tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as string) : "all";
+  const shown = tab === "all" ? all : all.filter((r) => r.status === tab);
+  const defaultCategory = askMember
+    ? "billing"
+    : TOPIC_LABEL[sp.topic ?? ""]
+      ? (sp.topic as string)
+      : "help";
 
   return (
     <>
       <h1 className="sr-only">Talk to a real person</h1>
-      <p className="text-xs text-muted">
+      <p className="text-sm text-muted">
         Tell us what you need and someone from CK will get back to you.
       </p>
       <a
         href={WHATSAPP.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center justify-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+        className="inline-flex min-h-11 items-center justify-center rounded-button border-2 border-line px-4 text-sm font-bold text-brand"
       >
         WhatsApp us ({WHATSAPP.display})
       </a>
-      {sp.sent ? (
-        <Flash>Thank you. We have your message and will reply soon.</Flash>
-      ) : null}
-      {sp.error ? (
-        <Flash tone="error">
-          {sp.error === "message"
-            ? "Please write a short message."
-            : "We could not send that. Please try again."}
-        </Flash>
-      ) : null}
       <Card>
-        <form action={sendHelpRequest} className="flex flex-col gap-3">
-          <input type="hidden" name="program" value={sp.program ?? ""} />
-          <label className="text-xs font-bold text-brand">
-            What is this about?
-            <select
-              name="category"
-              defaultValue={askMember ? "billing" : (sp.topic ?? "help")}
-              className="mt-1 min-h-11 w-full rounded-2xl border-2 border-line bg-surface px-3 text-sm font-normal"
-            >
-              {TOPICS.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-xs font-bold text-brand">
-            Your message
-            <textarea
-              name="message"
-              rows={5}
-              maxLength={2000}
-              required
-              defaultValue={
-                askMember ? "Hi, I would like to know more about member access." : ""
-              }
-              className="mt-1 w-full rounded-2xl border-2 border-line bg-surface p-3 text-sm font-normal"
-            />
-          </label>
-          <p className="text-[10.5px] text-muted">
-            Please do not include medical details. For urgent health concerns, contact a
-            health professional.
-          </p>
-          <Button variant="primary" className="min-h-12">
-            Send message
-          </Button>
-        </form>
+        <HelpRequestForm
+          defaultCategory={defaultCategory}
+          defaultMessage={
+            askMember ? "Hi, I would like to know more about member access." : ""
+          }
+          program={sp.program ?? ""}
+        />
       </Card>
-      {(mine ?? []).length > 0 ? (
-        <Card>
-          <h2 className="text-[13px] font-bold text-brand">Your messages</h2>
-          <ul className="mt-2 flex flex-col divide-y divide-line">
-            {(
-              mine as {
-                id: string;
-                message: string;
-                status: string;
-                staff_reply: string | null;
-              }[]
-            ).map((m) => (
-              <li key={m.id} className="py-2 text-xs">
-                <p className="font-semibold">{m.message.slice(0, 120)}</p>
-                {m.staff_reply ? (
-                  <p className="mt-1 rounded-2xl bg-page p-2">
-                    CK replied: {m.staff_reply}
-                  </p>
-                ) : (
-                  <p className="text-muted">
-                    {m.status === "resolved" ? "Resolved" : "Waiting for a reply"}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
+      <Card>
+        <h2 className="text-base font-bold text-brand">Your requests</h2>
+        {all.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">
+            Nothing yet. When you send a request it shows up here, and you can follow it
+            from Received to Solved.
+          </p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-muted">
+              {counts.open} received · {counts.in_progress} in progress ·{" "}
+              {counts.resolved} solved
+            </p>
+            <nav aria-label="Filter your requests" className="mt-3 flex flex-wrap gap-2">
+              {TABS.map(([k, l]) => (
+                <Link
+                  key={k}
+                  href={
+                    k === "all" ? "/accountability/help" : `/accountability/help?tab=${k}`
+                  }
+                  aria-current={tab === k ? "page" : undefined}
+                  className={`inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold ${tab === k ? "bg-brand text-on-brand" : "bg-page text-brand"}`}
+                >
+                  {l}
+                </Link>
+              ))}
+            </nav>
+            {shown.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">Nothing in this list.</p>
+            ) : (
+              <ul className="mt-2 flex flex-col divide-y divide-line">
+                {shown.map((m) => (
+                  <li key={m.id} className="py-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-muted">
+                        {TOPIC_LABEL[m.category] ?? "Help"} ·{" "}
+                        {new Date(m.created_at).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </span>
+                      <Pill
+                        tone={
+                          m.status === "resolved"
+                            ? "success"
+                            : m.status === "in_progress"
+                              ? "navy"
+                              : "gold"
+                        }
+                      >
+                        {supportStatusLabel(m.status)}
+                      </Pill>
+                    </div>
+                    <p className="mt-1 font-semibold">{m.message.slice(0, 160)}</p>
+                    {m.staff_reply ? (
+                      <p className="mt-2 rounded-2xl bg-page p-3">
+                        <span className="font-bold">CK replied:</span> {m.staff_reply}
+                      </p>
+                    ) : m.status === "resolved" ? null : (
+                      <p className="mt-1 text-xs text-muted">
+                        {m.status === "in_progress"
+                          ? "Someone from CK is working on this."
+                          : "We have it. A reply will show here."}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Card>
       <Link
         href="/profile"
-        className="text-center text-xs font-bold text-brand underline underline-offset-4"
+        className="text-center text-sm font-bold text-brand underline underline-offset-4"
       >
         Back to profile
       </Link>

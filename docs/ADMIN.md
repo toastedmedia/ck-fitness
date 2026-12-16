@@ -147,8 +147,9 @@ Export: Leads -> Export CSV (with a tag filter on, only that tag).
 
 - One-off email: Admin -> Emails -> Create email -> Who gets it -> **Leads** -> tick the tags (and any to leave out).
   The count shows only people we may email. Or filter Leads by a tag and click "Email the leads tagged ...".
-- Automations: Leads -> **Automations** -> New: choose when it starts (tag added, stage, new lead, booked), write up to
-  10 emails with the days between them, tick On, save. "Send email 1 to me" tests it. Emails go out every 15 minutes.
+- Automations: Messages -> Email -> **Automations** -> New: choose when it starts (tag added, stage, new lead, booked), write up to
+  10 emails with the days between them (each can have a **Picture or GIF**, up to 2 MB), tick On, save.
+  "Preview this email" shows the saved version. "Send email 1 to me" tests it. Emails go out every 15 minutes.
 - Every email has an unsubscribe link; unsubscribed people and people without permission are skipped automatically.
 
 ### Send a big list a little at a time, and see the results (needs SQL 0039)
@@ -172,7 +173,10 @@ work): Resend -> Webhooks -> Add -> address `https://app.chardikalafitness.com/a
 `email.delivered`, `email.bounced`, `email.complained`. Copy its signing secret into Vercel as
 `RESEND_WEBHOOK_SECRET` and redeploy. A permanent bounce or spam report then stops further emails to that person.
 
-### Launch email flow (drafts saved 2026-11-30; nothing is sent until you send it)
+### Launch email flow (history: the plan of 2026-11-30)
+
+Now: the launch campaign went out 2026-12-05. The live series are **Invite follow-up** (days 3, 7, 12, 18, 26, 35, people
+who have not joined) and **Free app to CK Membership** (8 emails over 37 days, free accounts). The table below is the old plan.
 
 | When (per person) | Email                                   | Where                                       | Who gets it                                     |
 | ----------------- | --------------------------------------- | ------------------------------------------- | ----------------------------------------------- |

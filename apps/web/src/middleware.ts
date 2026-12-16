@@ -20,9 +20,7 @@ const SHORT_LINKS: Record<string, string> = {
 const WINTER_PAGE = "/site/index.html";
 /** Folders from the old Hostinger site, kept at their addresses (files in public/site/<folder>/). */
 const HOSTINGER_FOLDERS = [
-  "bootcamp",
   "nutritionhandout",
-  "onlineclub",
   "onlineconsultation",
   "register",
   "studiotraining",
@@ -47,16 +45,14 @@ const SITE_PAGES: Record<string, string> = {
       [`/${f}/index.html`, `/site/${f}/index.html`],
     ]),
   ),
-  // Their "All programs" link pointed to a page that no longer existed; it opens the programs page.
-  "/bootcamp/chardikala_programs_hub.html": "/site/programs/index.html",
-  "/studiotraining/chardikala_programs_hub.html": "/site/programs/index.html",
-  "/chardikala_programs_hub.html": "/site/programs/index.html",
-  // The older website pages (in-person and online programs).
-  "/programs": "/site/programs/index.html",
-  "/programs/index.html": "/site/programs/index.html",
-  "/programs/chardikala_inperson.html": "/site/programs/inperson.html",
-  "/programs/chardikala_onlineprograms.html": "/site/programs/online.html",
 };
+/**
+ * Retired offers (owner, 2026-12-11): the Online Club, bootcamp and programs pages, everything under
+ * them and the old "All programs" links open the free consultation page. Their files stay in
+ * public/site/ in case an offer comes back. Temporary (302) so browsers do not keep it.
+ */
+const RETIRED =
+  /^(\/site)?\/(onlineclub|bootcamp|programs)(\/|$)|^(\/studiotraining)?\/chardikala_programs_hub\.html$/i;
 /**
  * The older website still lives on Hostinger (folders such as /bootcamp, /freetraining,
  * /nutritionhandout, /onlineclub, /onlineconsultation, /register, /studiotraining). The domain now
@@ -79,6 +75,11 @@ export function middleware(request: NextRequest) {
     const short = SHORT_LINKS[path.replace(/\/$/, "").toLowerCase()];
     if (short) return NextResponse.redirect(short, 302);
     const key = path.replace(/\/$/, "").toLowerCase() || "/";
+    if (RETIRED.test(path))
+      return NextResponse.redirect(
+        new URL(`/consult${request.nextUrl.search}`, request.url),
+        302,
+      );
     // Stripe sends Winter Challenge buyers back to "/?paid=1": show them the challenge's thank-you.
     const legacy = legacyOrigin();
     const page =
@@ -86,7 +87,7 @@ export function middleware(request: NextRequest) {
         ? WINTER_PAGE
         : SITE_PAGES[key];
     if (page) {
-      // A fresh address (not a copy) so "/bootcamp/" does not become ".../index.html/".
+      // A fresh address (not a copy) so "/register/" does not become ".../index.html/".
       return NextResponse.rewrite(
         new URL(`${page}${request.nextUrl.search}`, request.url),
       );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { SUPPORT, requireStaff } from "@/lib/admin";
+import { groupSupport } from "@ck/core";
 import { updateSupportRequest } from "../actions";
 
 export const metadata: Metadata = { title: "Support" };
@@ -83,7 +84,7 @@ export default async function AdminSupport({
     created_at: string;
     profiles: { first_name: string; last_name: string; email: string } | null;
   };
-  const rows = (data ?? []) as unknown as T[];
+  const rows = groupSupport((data ?? []) as unknown as T[]);
   const when = (d: string) =>
     new Date(d).toLocaleString("en-CA", {
       timeZone: "America/Vancouver",
@@ -188,8 +189,17 @@ export default async function AdminSupport({
                 <span className="block truncate text-xs text-muted">
                   {t.profiles?.email} · {when(t.created_at)}
                 </span>
+                {t.ids.length > 1 ? (
+                  <span className="mt-1 block text-xs font-bold text-danger">
+                    Sent {t.ids.length} times ({t.sentAt.map((d) => when(d)).join(", ")}).
+                    One reply answers all of them.
+                  </span>
+                ) : null}
               </div>
               <div className="flex flex-wrap gap-1.5">
+                {t.ids.length > 1 ? (
+                  <Status tone="bad">{t.ids.length} times</Status>
+                ) : null}
                 <Status tone={t.category === "coaching" ? "warn" : "mute"}>
                   {TOPIC[t.category] ?? t.category}
                 </Status>
@@ -220,7 +230,7 @@ export default async function AdminSupport({
               </p>
             ) : null}
             <form
-              action={updateSupportRequest.bind(null, t.id)}
+              action={updateSupportRequest.bind(null, t.ids.join(","))}
               className="mt-3 grid gap-2 md:grid-cols-[1fr_auto]"
             >
               <textarea

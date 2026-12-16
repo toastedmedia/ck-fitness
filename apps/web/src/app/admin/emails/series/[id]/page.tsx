@@ -6,15 +6,19 @@ import {
   CRM_SOURCES,
   CRM_STAGES,
   automationDays,
+  renderCampaign,
   stageLabel,
   type AutomationStep,
 } from "@ck/core";
+import { StepPicture } from "@/components/admin/StepPicture";
 import { BodyField } from "@/components/admin/BodyField";
 import { EmailHeader } from "@/components/admin/EmailTabs";
 import { LineIcon, STAT_ICONS } from "@/components/admin/StatCard";
 import { ABtn, Flash, Panel, Status, aInput } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin";
-import type { AutomationRow } from "@/lib/automations";
+import { LEAD_EMAIL_REASON, type AutomationRow } from "@/lib/automations";
+import { imageUrlOf, siteBase } from "@/lib/email/campaign";
+import { mailingAddress } from "@/lib/email/mailing";
 import { CRM_ROLES } from "@/lib/leads";
 import { deleteAutomation, enrollExisting, saveAutomation, testStep } from "../actions";
 
@@ -60,6 +64,27 @@ export default async function AutomationPage({
   const steps: Partial<AutomationStep>[] = [...(a?.steps ?? [])];
   while (steps.length < Math.max(5, (a?.steps?.length ?? 0) + 1) && steps.length < 10)
     steps.push({ delay_days: steps.length ? 3 : 0 });
+  const site = siteBase();
+  const address = await mailingAddress(db);
+  const previewOf = (s: Partial<AutomationStep>) =>
+    renderCampaign(
+      {
+        subject: s.subject ?? "",
+        preheader: "",
+        heading: s.heading || s.subject || "",
+        body: s.body ?? "",
+        imageUrl: imageUrlOf(s.image_path ?? null),
+        ctaLabel: s.cta_label ?? "",
+        ctaUrl: s.cta_url ?? "",
+      },
+      { name: "Priya" },
+      {
+        siteUrl: site,
+        mailingAddress: address,
+        unsubscribeUrl: `${site}/unsubscribe-sample`,
+        reason: LEAD_EMAIL_REASON,
+      },
+    ).html;
   const field = `${aInput} mt-1 font-normal`;
   const t = a?.trigger_type ?? "tag_added";
   const saved = (a?.steps ?? []).filter((x) => x.subject);
@@ -367,6 +392,11 @@ export default async function AutomationPage({
                   <div className="sm:col-span-2">
                     <BodyField name={`s${i}_body`} defaultValue={s.body ?? ""} />
                   </div>
+                  <StepPicture
+                    name={`s${i}_image`}
+                    path={s.image_path ?? ""}
+                    url={imageUrlOf(s.image_path ?? null)}
+                  />
                   <label className="text-xs font-bold text-brand">
                     Button text (optional)
                     <input
@@ -388,6 +418,20 @@ export default async function AutomationPage({
                     />
                   </label>
                 </div>
+                {s.subject && s.body ? (
+                  <details className="mt-3">
+                    <summary className="min-h-10 cursor-pointer text-xs font-bold text-brand underline">
+                      Preview this email (as last saved)
+                    </summary>
+                    <iframe
+                      title={`Preview of email ${i + 1}`}
+                      srcDoc={previewOf(s)}
+                      sandbox=""
+                      loading="lazy"
+                      className="mt-2 h-[600px] w-full rounded-xl border border-line bg-white"
+                    />
+                  </details>
+                ) : null}
               </Panel>
             </div>
           ))}

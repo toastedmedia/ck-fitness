@@ -22,18 +22,12 @@ describe("website addresses", () => {
       "/links",
       "/consult",
       "/book",
-      "/programs",
-      "/programs/chardikala_inperson.html",
-      "/programs/chardikala_onlineprograms.html",
       "/winter-challenge",
-      "/bootcamp/",
       "/nutritionhandout",
-      "/onlineclub/",
       "/onlineconsultation/",
       "/OnlineConsultation",
       "/register/",
       "/studiotraining/index.html",
-      "/bootcamp/chardikala_programs_hub.html",
     ]) {
       const r = await visit(path);
       expect(r.to, path).toBeNull();
@@ -51,6 +45,28 @@ describe("website addresses", () => {
     );
     // Stripe's return address for Winter Challenge buyers still shows the thank-you.
     expect(await page("/?paid=1")).toBe("/site/index.html");
+  });
+  it("sends the retired offers to the free consultation, keeping campaign tags", async () => {
+    for (const path of [
+      "/onlineclub",
+      "/OnlineClub/",
+      "/bootcamp/index.html",
+      "/bootcamp/chardikala_programs_hub.html",
+      "/studiotraining/chardikala_programs_hub.html",
+      "/chardikala_programs_hub.html",
+      "/programs",
+      "/programs/chardikala_inperson.html",
+      "/programs/chardikala_onlineprograms.html",
+      "/site/programs/online.html",
+    ]) {
+      const r = await visit(`${path}?utm_source=x`);
+      expect(r.status, path).toBe(302);
+      expect(r.to, path).toBe("https://chardikalafitness.com/consult?utm_source=x");
+    }
+    expect((await visit("/studiotraining")).to).toBeNull();
+    // The app's own trainings are not touched.
+    const app = await visit("/programs/start-here", "app.chardikalafitness.com");
+    expect(app.to ?? "").not.toContain("/consult");
   });
   it("sends only sign-in and app pages to the app", async () => {
     expect((await visit("/signup?ref=A")).to).toBe(
