@@ -119,7 +119,7 @@ Added 2026-12-02 at the owner's request, after push notifications turned out to 
 
 ## Pending / next (EVERYTHING still open; when the owners ask "what's pending", answer from this list, all of it)
 
-Checked 2026-12-03. Tick items off here (delete them) as they are done; add every new open item here.
+Checked 2026-12-16. Tick items off here (delete them) as they are done; add every new open item here.
 
 **A. Owners: money, safety, accounts (urgent first)**
 
@@ -192,6 +192,15 @@ Owner, 2026-12-11: building the marketing campaigns and acquisition funnel (star
 **K. Form check prototype (private)**
 
 1. Owner: open app.chardikalafitness.com/form-check on the phone (owner account), tap Make it mine, set Chanveer's reference from a squat lesson, then test with own squats. Report what works or breaks.
+
+**L. Admin assistant (built 2026-12-16, stages 1-6; owners' quick guide sent to Kv to forward to Chanveer)**
+
+1. **Add a card with auto-reload in the Claude Console** (the assistant, ready replies, follow-ups, Ask Coach and the calorie AI all stop without credit). Nothing of the assistant has been tested against the live Claude API yet.
+2. First test (10 minutes): ask "how did the last 7 days go?", prepare a push and press "Test on my phone", schedule one email, add one note, check Admin -> Settings -> Assistant (alerts: who, quiet hours 9 PM-8 AM).
+3. Add the first notes (studio hours, holiday closures, Winter Challenge dates, anything never to say).
+4. First week: edit ready replies before sending, so it learns CK's style.
+5. Still open from earlier: the "Finish your setup" email to the 14 confirmed-but-not-set-up people (ask the assistant).
+6. Possible next stages (owner to choose): changes by filter (more than 100 people), a weekly "what to do next" report with ready cards, editing email automations by chat, content drafts, WhatsApp Business inbox (needs Meta account and cost), spoken answers in Chanveer's voice (needs ElevenLabs plan + key).
 
 **J. Development backlog (me)**
 Logged-in Playwright tests; week description and image in the training builder; Sentry; production Supabase project (optional now that the live one is in use); final vector logo for the store icon; 20-50 person beta and live QA. Label every change WEBSITE ONLY or NEEDS A NEW APP BUILD.
