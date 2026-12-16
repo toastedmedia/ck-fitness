@@ -9,8 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prebuild": "node scripts/copy-mediapipe.mjs",
-    "predev": "node scripts/copy-mediapipe.mjs"
+    "prebuild": "node scripts/copy-mediapipe.mjs && node scripts/assistant-guide.mjs",
+    "predev": "node scripts/copy-mediapipe.mjs && node scripts/assistant-guide.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

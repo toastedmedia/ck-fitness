@@ -131,6 +131,21 @@ Sign in at app.chardikalafitness.com, then open `/admin`. What you see depends o
 content manager). The menu has 7 places: **Today, People, Ask Coach, Content, Messages, Money, Settings**; the place you are
 in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) and type a name, email, training or page.
 
+### The Admin assistant (owners and admins)
+
+Tap **Assistant** (bottom right on every admin page) and type what you want, like you would text a colleague:
+
+- "Any new enquiries or sign-ups this week?" / "How did the last 7 days go?" / "Find Simran Kaur"
+- "Send a push to all members: our new winter program starts soon, check the app for more info"
+- "Email free members about joining CK Membership before 31 December"
+- "Email the people who signed up but did not finish setup"
+
+It answers with real numbers and links. For a push or an email it shows a card: the words, who gets it and how many.
+Nothing goes out until you tap **Send** and then **Yes, send it**. Try "Test on my phone" first for a push; for an email,
+"Open the draft" lets you change the words, preview, send a test or schedule it. It will not sell in a push (no prices,
+offers or discounts: Apple rule); it writes those as emails. Membership offers by email only reach members who turned
+on "Offers and news", and it tells you how many that is. "New chat" clears the conversation.
+
 ### Daily routine (10 minutes)
 
 1. **Today:** pick Today / 7 days / 30 days / Quarter; work through **Needs you** (each line opens the right page).

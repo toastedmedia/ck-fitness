@@ -353,14 +353,17 @@ export type CoachBlock =
   | { type: "ul" | "ol"; items: CoachInline[][] };
 
 /** Only links to pages inside the app are clickable. Billing pages never are (App Store rules). */
-export function safeCoachHref(href: string): string | null {
+export function safeCoachHref(href: string, admin = false): string | null {
   const h = href.trim();
   if (!h.startsWith("/") || h.startsWith("//") || /[\s<>"']/.test(h)) return null;
+  // The admin assistant may link to admin pages; member answers never.
+  if (admin && /^\/admin(\/|\?|$)/.test(h)) return h;
   if (/^\/(membership|admin|api|dev)(\/|\?|$)/.test(h)) return null;
   return h;
 }
 
-export function parseInline(s: string): CoachInline[] {
+export const parseInline = (s: string, admin = false) => parseInlineWith(s, admin);
+function parseInlineWith(s: string, admin: boolean): CoachInline[] {
   const out: CoachInline[] = [];
   const re = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let last = 0;
@@ -369,7 +372,7 @@ export function parseInline(s: string): CoachInline[] {
     if (m.index > last) out.push({ t: "text", v: s.slice(last, m.index) });
     if (m[1] !== undefined) out.push({ t: "b", v: m[1] });
     else {
-      const href = safeCoachHref(m[3]);
+      const href = safeCoachHref(m[3], admin);
       out.push(href ? { t: "link", v: m[2], href } : { t: "text", v: m[2] });
     }
     last = m.index + m[0].length;
@@ -379,7 +382,8 @@ export function parseInline(s: string): CoachInline[] {
 }
 
 /** A small, safe subset of Markdown: paragraphs, headings, bullet and numbered lists, bold, in-app links. */
-export function coachBlocks(text: string): CoachBlock[] {
+export function coachBlocks(text: string, admin = false): CoachBlock[] {
+  const parseInline = (x: string) => parseInlineWith(x, admin);
   const blocks: CoachBlock[] = [];
   let para: string[] = [];
   let list: { type: "ul" | "ol"; items: CoachInline[][] } | null = null;

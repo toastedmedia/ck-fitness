@@ -14,3 +14,4 @@ marketing/
 
 # MediaPipe files (copied from node_modules at build time)
 apps/web/public/mediapipe/
+apps/web/src/lib/assistant/guide.generated.ts

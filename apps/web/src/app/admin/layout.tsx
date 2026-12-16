@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminAssistant } from "@/components/admin/AdminAssistant";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { ALL_STAFF, requireStaff } from "@/lib/admin";
 
@@ -128,6 +129,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       >
         {children}
       </main>
+      {roles.some((r) => OPS_ROLES.includes(r)) ? <AdminAssistant /> : null}
     </div>
   );
 }

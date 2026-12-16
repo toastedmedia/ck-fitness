@@ -39,6 +39,7 @@ export * from "./design";
 export * from "./swipe";
 export * from "./push-plan";
 export * from "./app-links";
+export * from "./assistant";
 export * from "./coach";
 export * from "./coach-topics";
 export * from "./help";

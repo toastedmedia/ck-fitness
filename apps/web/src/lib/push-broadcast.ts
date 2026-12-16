@@ -3,6 +3,7 @@ import { pushConfigured, sendWebPush, type Db } from "@/lib/push";
 import { apnsConfigured } from "@/lib/apns";
 import { fcmConfigured } from "@/lib/fcm";
 import { nativeConfigured, sendNative } from "@/lib/native-send";
+import { audienceMatches, resolveMembership, type AudienceKey } from "@ck/core";
 
 export interface BroadcastResult {
   /** People who got it in their in-app notification list. */
@@ -112,4 +113,50 @@ export async function broadcastPush(
     for (const u of withSubs) result.browsers += await sendWebPush(db, u, n);
   }
   return result;
+}
+
+/** Who a push goes to: people who finished setup, by plan, optional tag, optional app-only. */
+export async function pushTargets(
+  db: Db,
+  o: { audience: AudienceKey; tagId?: string | null; appOnly?: boolean },
+): Promise<string[]> {
+  const { audience } = o;
+  const tagId = o.tagId ?? "";
+  const appOnly = Boolean(o.appOnly);
+  const [{ data: profiles }, { data: memberships }, { data: tagged }, { data: tokens }] =
+    await Promise.all([
+      db.from("profiles").select("user_id").eq("onboarding_complete", true),
+      db
+        .from("memberships")
+        .select("user_id,entitlement,status,period_end,cancel_at_period_end"),
+      tagId
+        ? db.from("member_tag_map").select("user_id").eq("tag_id", tagId)
+        : Promise.resolve({ data: null }),
+      appOnly
+        ? db.from("native_push_tokens").select("user_id")
+        : Promise.resolve({ data: null }),
+    ]);
+  const ent = new Map(
+    (
+      (memberships ?? []) as {
+        user_id: string;
+        entitlement: string;
+        status: string;
+        period_end: string | null;
+        cancel_at_period_end: boolean;
+      }[]
+    ).map((m) => [m.user_id, resolveMembership(m).entitlement]),
+  );
+  const inTag = tagged
+    ? new Set((tagged as { user_id: string }[]).map((r) => r.user_id))
+    : null;
+  const withApp = tokens
+    ? new Set((tokens as { user_id: string }[]).map((r) => r.user_id))
+    : null;
+  const targets = ((profiles ?? []) as { user_id: string }[])
+    .map((p) => p.user_id)
+    .filter((id) => audienceMatches(audience, ent.get(id) ?? "free"))
+    .filter((id) => !inTag || inTag.has(id))
+    .filter((id) => !withApp || withApp.has(id));
+  return targets;
 }

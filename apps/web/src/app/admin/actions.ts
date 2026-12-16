@@ -19,12 +19,10 @@ import {
   NUTRITION,
   MAX_BULK_ACCESS,
   cleanIds,
-  audienceMatches,
   canManageRole,
   normalizePhone,
   parseProgramImport,
   renderEmail,
-  resolveMembership,
   validateForPublish,
   lessonHasContent,
   fillTraining,
@@ -56,7 +54,7 @@ import { notifyUser, track } from "@/lib/events";
 import { createMember, grantAccess, removeGrant } from "@/lib/members";
 import { cancelMembershipSubscription } from "@/lib/stripe";
 import { deleteAccount } from "@/lib/account-delete";
-import { broadcastPush } from "@/lib/push-broadcast";
+import { broadcastPush, pushTargets } from "@/lib/push-broadcast";
 import { PUSH_SETTINGS_KEY, loadPushSettings } from "@/lib/push-settings";
 import { followUpEmail, RESULT_FILTERS } from "@ck/core";
 import { PUSH_RULE_KEYS, fillPush, mergePushSettings, type PushRuleKey } from "@ck/core";
@@ -866,41 +864,7 @@ export async function sendAnnouncement(formData: FormData): Promise<void> {
   }
   if (formData.get("sure") !== "on") redirect(`${back}?error=sure`);
 
-  const [{ data: profiles }, { data: memberships }, { data: tagged }, { data: tokens }] =
-    await Promise.all([
-      db.from("profiles").select("user_id").eq("onboarding_complete", true),
-      db
-        .from("memberships")
-        .select("user_id,entitlement,status,period_end,cancel_at_period_end"),
-      tagId
-        ? db.from("member_tag_map").select("user_id").eq("tag_id", tagId)
-        : Promise.resolve({ data: null }),
-      appOnly
-        ? db.from("native_push_tokens").select("user_id")
-        : Promise.resolve({ data: null }),
-    ]);
-  const ent = new Map(
-    (
-      (memberships ?? []) as {
-        user_id: string;
-        entitlement: string;
-        status: string;
-        period_end: string | null;
-        cancel_at_period_end: boolean;
-      }[]
-    ).map((m) => [m.user_id, resolveMembership(m).entitlement]),
-  );
-  const inTag = tagged
-    ? new Set((tagged as { user_id: string }[]).map((r) => r.user_id))
-    : null;
-  const withApp = tokens
-    ? new Set((tokens as { user_id: string }[]).map((r) => r.user_id))
-    : null;
-  const targets = ((profiles ?? []) as { user_id: string }[])
-    .map((p) => p.user_id)
-    .filter((id) => audienceMatches(audience, ent.get(id) ?? "free"))
-    .filter((id) => !inTag || inTag.has(id))
-    .filter((id) => !withApp || withApp.has(id));
+  const targets = await pushTargets(db, { audience, tagId, appOnly });
   const r = await broadcastPush(db, targets, msg);
   await audit(supabase, user.id, "announcement.send", audience, {
     title,
