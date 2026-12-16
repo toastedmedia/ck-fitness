@@ -76,6 +76,7 @@ export default async function EditCampaign({
               ? "lacks"
               : "any",
           training: c.audience?.has_training ?? c.audience?.lacks_training ?? "",
+          setup: c.audience?.setup ?? "",
           kind: c.audience?.kind ?? "members",
           leadTags: c.audience?.lead_tags ?? [],
           leadExclude: c.audience?.lead_exclude ?? [],

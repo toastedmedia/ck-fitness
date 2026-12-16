@@ -39,6 +39,7 @@ import { mailingAddress } from "@/lib/email/mailing";
 import { loadProgramEmail, renderWelcome, sendWelcomeEmails } from "@/lib/email/training";
 import {
   audiencePeople,
+  unconfirmedSignups,
   usesNewsConsent,
   audienceUserIds,
   imageUrlOf,
@@ -51,7 +52,7 @@ import {
 } from "@/lib/email/campaign";
 import { resendConfirmationEmail } from "@/lib/email/confirm";
 import { sendMemberEmail, sendRaw, emailConfigured } from "@/lib/email/send";
-import { notifyUser } from "@/lib/events";
+import { notifyUser, track } from "@/lib/events";
 import { createMember, grantAccess, removeGrant } from "@/lib/members";
 import { cancelMembershipSubscription } from "@/lib/stripe";
 import { deleteAccount } from "@/lib/account-delete";
@@ -1716,6 +1717,9 @@ function audienceFrom(formData: FormData): Audience {
     ...(str(formData, "audience_tag") ? { tag_id: str(formData, "audience_tag") } : {}),
     ...(training && mode === "has" ? { has_training: training } : {}),
     ...(training && mode === "lacks" ? { lacks_training: training } : {}),
+    ...(["done", "not_done"].includes(str(formData, "audience_setup"))
+      ? { setup: str(formData, "audience_setup") as "done" | "not_done" }
+      : {}),
   };
 }
 
@@ -2080,11 +2084,66 @@ export async function countCampaignAudience(a: Audience): Promise<number> {
 }
 
 /** Live "This goes to N people" + the names, for the Create email form. */
-export async function previewCampaignAudience(
-  formData: FormData,
-): Promise<{ total: number; people: { name: string; email: string }[] }> {
+export async function previewCampaignAudience(formData: FormData): Promise<{
+  total: number;
+  people: { name: string; email: string }[];
+  /** With "Setup not finished": how many signed up but never confirmed their email. */
+  unconfirmed?: number;
+}> {
   const { db } = await requireStaff(OPS);
-  return audiencePeople(db, audienceFrom(formData));
+  const a = audienceFrom(formData);
+  const reach = await audiencePeople(db, a);
+  if (a.setup !== "not_done") return reach;
+  return { ...reach, unconfirmed: (await unconfirmedSignups(db, a)).length };
+}
+
+/**
+ * Sends the sign-up confirmation email again to people who never confirmed (they cannot sign in, so a
+ * campaign cannot reach them). Up to 40 per press, skipping anyone sent one in the last 24 hours.
+ */
+export async function resendConfirmationsToUnconfirmed(
+  formData: FormData,
+): Promise<{ sent: number; failed: number; waiting: number; left: number }> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const people = await unconfirmedSignups(db, audienceFrom(formData));
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const recent = new Set<string>();
+  for (let i = 0; i < people.length; i += 500) {
+    const { data } = await db
+      .from("analytics_events")
+      .select("user_id")
+      .in(
+        "user_id",
+        people.slice(i, i + 500).map((p) => p.id),
+      )
+      .in("event_name", [
+        "email_confirm_resend_1",
+        "email_confirm_resend_2",
+        "email_confirm_resend_admin",
+      ])
+      .gte("created_at", since);
+    for (const e of (data ?? []) as { user_id: string }[]) recent.add(e.user_id);
+  }
+  const due = people.filter((p) => !recent.has(p.id));
+  let sent = 0;
+  let failed = 0;
+  for (const p of due.slice(0, 40)) {
+    const ok = await resendConfirmationEmail(db, p.email);
+    if (ok) {
+      sent++;
+      await track(p.id, "email_confirm_resend_admin");
+    } else failed++;
+  }
+  await audit(supabase, user.id, "emails.resend_confirmations", "unconfirmed", {
+    sent,
+    failed,
+  });
+  return {
+    sent,
+    failed,
+    waiting: people.length - due.length,
+    left: Math.max(0, due.length - 40),
+  };
 }
 
 /* -------------------------------------------------------------- home banners */

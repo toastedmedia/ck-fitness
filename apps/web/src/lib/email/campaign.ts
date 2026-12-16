@@ -57,6 +57,12 @@ export interface Audience {
   has_training?: string;
   /** Only people who can NOT open this training. */
   lacks_training?: string;
+  /**
+   * "done" = finished the sign-up questions; "not_done" = signed up and confirmed their email but
+   * never finished the questions (people who never confirmed cannot sign in, so they are left out:
+   * they get the confirmation email again instead).
+   */
+  setup?: "done" | "not_done";
 }
 
 /** True when the email relies on the "New trainings and content" switch rather than Offers and news. */
@@ -203,22 +209,84 @@ export async function audienceUserIds(db: Db, a: Audience): Promise<string[]> {
     );
     ids = ids.filter((i) => (a.plan === "member" ? paid.has(i) : !paid.has(i)));
   }
-  // Must have an email address.
+  // Must have an email address (and, with the Setup filter, the right setup state).
   const withEmail: string[] = [];
   for (let i = 0; i < ids.length; i += 500) {
     const { data } = await db
       .from("profiles")
-      .select("user_id,email,terms_accepted_at")
+      .select("user_id,email,terms_accepted_at,onboarding_complete")
       .in("user_id", ids.slice(i, i + 500));
     for (const p of (data ?? []) as {
       user_id: string;
       email: string | null;
       terms_accepted_at: string | null;
-    }[])
+      onboarding_complete: boolean;
+    }[]) {
+      if (a.setup === "done" && !p.onboarding_complete) continue;
+      if (a.setup === "not_done" && p.onboarding_complete) continue;
       if (p.email && (!usesNewsConsent(a) || p.terms_accepted_at))
         withEmail.push(p.user_id);
+    }
   }
-  return withEmail;
+  if (a.setup !== "not_done" || !withEmail.length) return withEmail;
+  const { confirmed } = await emailConfirmation(db);
+  return withEmail.filter((id) => confirmed.has(id));
+}
+
+/** Which accounts confirmed their email address (from Supabase Auth, 1000 at a time). */
+export async function emailConfirmation(
+  db: Db,
+): Promise<{ confirmed: Set<string>; unconfirmed: Map<string, string> }> {
+  const confirmed = new Set<string>();
+  const unconfirmed = new Map<string, string>();
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) break;
+    const users = data?.users ?? [];
+    for (const u of users) {
+      if (u.email_confirmed_at) confirmed.add(u.id);
+      else if (u.email) unconfirmed.set(u.id, u.email);
+    }
+    if (users.length < 1000) break;
+  }
+  return { confirmed, unconfirmed };
+}
+
+/**
+ * People who signed up but never confirmed their email (so they cannot sign in or finish setup),
+ * optionally narrowed by plan and tag. Only accounts that accepted the terms themselves.
+ */
+export async function unconfirmedSignups(
+  db: Db,
+  a: Audience,
+): Promise<{ id: string; email: string }[]> {
+  const { unconfirmed } = await emailConfirmation(db);
+  if (!unconfirmed.size) return [];
+  let ids = [...unconfirmed.keys()];
+  if (a.tag_id) {
+    const { data: tm } = await db
+      .from("member_tag_map")
+      .select("user_id")
+      .eq("tag_id", a.tag_id)
+      .limit(50000);
+    const tagged = new Set(((tm ?? []) as { user_id: string }[]).map((x) => x.user_id));
+    ids = ids.filter((i) => tagged.has(i));
+  }
+  const out: { id: string; email: string }[] = [];
+  for (let i = 0; i < ids.length; i += 500) {
+    const { data } = await db
+      .from("profiles")
+      .select("user_id,terms_accepted_at,onboarding_complete")
+      .in("user_id", ids.slice(i, i + 500));
+    for (const p of (data ?? []) as {
+      user_id: string;
+      terms_accepted_at: string | null;
+      onboarding_complete: boolean;
+    }[])
+      if (p.terms_accepted_at && !p.onboarding_complete)
+        out.push({ id: p.user_id, email: unconfirmed.get(p.user_id)! });
+  }
+  return out;
 }
 
 export const isLeadAudience = (a: Audience | null | undefined) => a?.kind === "leads";
@@ -390,17 +458,28 @@ export async function processCampaign(
     if (!ids.length) break;
     const { data: profs } = await db
       .from("profiles")
-      .select("user_id,email,first_name")
+      .select("user_id,email,first_name,onboarding_complete")
       .in("user_id", ids);
-    const byId = new Map(
-      (
-        (profs ?? []) as {
-          user_id: string;
-          email: string | null;
-          first_name: string | null;
-        }[]
-      ).map((p) => [p.user_id, p]),
-    );
+    const all = (profs ?? []) as {
+      user_id: string;
+      email: string | null;
+      first_name: string | null;
+      onboarding_complete: boolean;
+    }[];
+    // A "finish your setup" email is not sent to someone who finished it after the list was made.
+    const finished =
+      c.audience?.setup === "not_done"
+        ? all.filter((p) => p.onboarding_complete).map((p) => p.user_id)
+        : [];
+    if (finished.length) {
+      await db
+        .from("email_campaign_sends")
+        .update({ status: "skipped", error: "Finished setup before the email went out" })
+        .eq("campaign_id", id)
+        .in("user_id", finished);
+      continue;
+    }
+    const byId = new Map(all.map((p) => [p.user_id, p]));
     const messages = ids.flatMap((uid) => {
       const p = byId.get(uid);
       if (!p?.email) return [];

@@ -239,6 +239,16 @@ export const CAMPAIGN_PRESETS: {
   ctaUrl: string;
 }[] = [
   {
+    key: "setup",
+    label: "Finish your setup",
+    subject: "{{name}}, you're 2 minutes away from your plan",
+    preheader: "Answer a few quick questions and your first workout is ready.",
+    heading: "Let's finish setting you up",
+    body: "Hi {{name}}, you created your Chardikala Fitness account, but your setup is not finished yet.\n\nIt takes about 2 minutes:\n\n- Tell us your goal and how often you can train\n- Let us know about any injuries, pregnancy or postpartum\n- Pick your food preference for your meal plan\n\nAs soon as you finish, your first workout and your daily routine are ready on Home.",
+    ctaLabel: "Finish my setup",
+    ctaUrl: "/onboarding",
+  },
+  {
     key: "diet",
     label: "Diet plan",
     subject: "{{name}}, your simple eating plan is here",

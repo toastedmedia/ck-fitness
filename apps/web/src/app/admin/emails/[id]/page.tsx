@@ -123,6 +123,10 @@ export default async function CampaignPage({
             : a.plan === "member"
               ? "CK Members"
               : "Everyone",
+          a.setup === "not_done"
+            ? "who signed up (email confirmed) but did NOT finish setup"
+            : "",
+          a.setup === "done" ? "who finished setup" : "",
           a.has_training ? `who have ${tp?.title ?? "the training"}` : "",
           a.lacks_training ? `who do NOT have ${tp?.title ?? "the training"}` : "",
           a.given_only ? `given ${tp?.title ?? "the training"}` : "",

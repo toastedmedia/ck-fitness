@@ -7,6 +7,7 @@ import type { createAdminSupabase } from "@/lib/supabase/admin";
 type Db = ReturnType<typeof createAdminSupabase>;
 
 const NOTES: Record<string, string> = {
+  setup: "For people who signed up but did not finish setup",
   diet: "A new meal plan, with a link to it",
   promo: "Offer box with a code and a deadline",
   winter: "A seasonal offer or challenge",

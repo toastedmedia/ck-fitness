@@ -21,12 +21,16 @@ export default async function NewCampaign({
     leads?: string;
     lead_tag?: string;
     template?: string;
+    setup?: string;
   }>;
 }) {
   const sp = await searchParams;
   const { db } = await requireStaff(OPS);
   const data = await builderData(db);
-  const t = data.templates.find((x) => x.id === sp.template);
+  const setup = sp.setup === "not_done" || sp.setup === "done" ? sp.setup : "";
+  const t = data.templates.find(
+    (x) => x.id === (sp.template ?? (setup === "not_done" ? "preset:setup" : "")),
+  );
   return (
     <>
       <Link
@@ -59,7 +63,8 @@ export default async function NewCampaign({
           consent: "news",
           trainingMode: ["has", "lacks"].includes(sp.mode ?? "") ? sp.mode! : "any",
           training: sp.training ?? "",
-          kind: sp.leads || !sp.training ? "leads" : "members",
+          setup,
+          kind: setup ? "members" : sp.leads || !sp.training ? "leads" : "members",
           leadTags: sp.lead_tag ? [sp.lead_tag] : [],
           leadExclude: [],
           leadStages: [],

@@ -137,7 +137,7 @@ in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) 
    suggestion is prefilled; edit before sending).
 3. **Support:** reply to requests, including "member access" messages from free accounts (same day).
 4. **Calendar:** today's consultations; afterwards **Done** or **No-show**.
-5. **Leads:** follow-ups due.
+5. **Leads:** follow-ups due. To remind people who signed up but never finished setup: People -> Members -> Setup not finished -> **Email these people** (the "Finish your setup" email is filled in; people who never confirmed their email get the confirmation email again with the button on the right).
 
 ### Users and the member record
 

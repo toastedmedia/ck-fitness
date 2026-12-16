@@ -9,7 +9,11 @@ import {
 } from "@ck/core";
 import { BlockEditor } from "@/components/admin/BlockEditor";
 import { aInput } from "@/components/admin/ui";
-import { previewCampaignAudience, saveEmailTemplate } from "@/app/admin/actions";
+import {
+  previewCampaignAudience,
+  resendConfirmationsToUnconfirmed,
+  saveEmailTemplate,
+} from "@/app/admin/actions";
 
 export interface CampaignValues {
   name: string;
@@ -26,6 +30,8 @@ export interface CampaignValues {
   /** "any" | "has" | "lacks" */
   trainingMode: string;
   training: string;
+  /** App members: "" = anyone, "done" = finished setup, "not_done" = signed up, setup not finished. */
+  setup?: string;
   /** "members" (app accounts) or "leads" (Admin -> Leads contacts). */
   kind?: string;
   leadTags?: string[];
@@ -181,7 +187,22 @@ export function CampaignForm({
   const [reach, setReach] = useState<{
     total: number;
     people: { name: string; email: string }[];
+    unconfirmed?: number;
   } | null>(null);
+  const [resend, setResend] = useState<{ busy: boolean; note: string }>({
+    busy: false,
+    note: "",
+  });
+  const audienceForm = () => {
+    const fd = new FormData();
+    fd.set("audience_plan", v.plan);
+    fd.set("audience_tag", v.tag);
+    fd.set("audience_consent", v.consent);
+    fd.set("audience_training_mode", v.trainingMode);
+    fd.set("audience_training", v.training);
+    fd.set("audience_setup", v.setup ?? "");
+    return fd;
+  };
   const [counting, setCounting] = useState(false);
   useEffect(() => {
     const fd = new FormData();
@@ -190,6 +211,7 @@ export function CampaignForm({
     fd.set("audience_consent", v.consent);
     fd.set("audience_training_mode", v.trainingMode);
     fd.set("audience_training", v.training);
+    fd.set("audience_setup", v.setup ?? "");
     fd.set("audience_kind", v.kind ?? "members");
     for (const t of v.leadTags ?? []) fd.append("audience_lead_tag", t);
     for (const t of v.leadExclude ?? []) fd.append("audience_lead_exclude", t);
@@ -217,6 +239,7 @@ export function CampaignForm({
     v.consent,
     v.trainingMode,
     v.training,
+    v.setup,
     v.kind,
     v.leadTags,
     v.leadExclude,
@@ -537,6 +560,28 @@ export function CampaignForm({
             </div>
           ) : (
             <div className="mt-5 grid gap-4">
+              <Field label="Have they finished setting up their account?">
+                <select
+                  name="audience_setup"
+                  value={v.setup ?? ""}
+                  onChange={set("setup")}
+                  className={aInput}
+                >
+                  <option value="">Anyone (no setup filter)</option>
+                  <option value="not_done">
+                    Signed up but did NOT finish setup (the questions)
+                  </option>
+                  <option value="done">Finished setup</option>
+                </select>
+              </Field>
+              {v.setup === "not_done" ? (
+                <p className="rounded-xl bg-[#fff7ec] p-3 text-xs leading-relaxed text-[#7a4a12]">
+                  Tip: point the button to <b>/onboarding</b> so they land straight on the
+                  questions. Anyone who finishes setup before their email goes out is
+                  skipped automatically. New sign-ups also get up to 3 automatic setup
+                  reminders in their first 2 weeks (Automations → Built-in app emails).
+                </p>
+              ) : null}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Plan">
                   <select
@@ -650,6 +695,48 @@ export function CampaignForm({
                 : "Only people who signed up themselves and kept Email on. Imported members are never emailed."}
             </p>
           </div>
+          {!leads && v.setup === "not_done" && reach?.unconfirmed ? (
+            <section className={card}>
+              <h3 className="text-sm font-bold text-brand">
+                {reach.unconfirmed.toLocaleString("en-CA")} more never confirmed their
+                email
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                They signed up but never tapped the link in the confirmation email, so
+                they cannot sign in and are not in the count above. Send them the
+                confirmation email again; once they confirm, the link takes them straight
+                to the setup questions.
+              </p>
+              <button
+                type="button"
+                disabled={resend.busy}
+                onClick={() => {
+                  setResend({ busy: true, note: "" });
+                  resendConfirmationsToUnconfirmed(audienceForm())
+                    .then((r) =>
+                      setResend({
+                        busy: false,
+                        note: `Sent ${r.sent}${r.failed ? `, ${r.failed} could not be sent (email service limit; try again in an hour)` : ""}${r.waiting ? `. ${r.waiting} already got one in the last 24 hours` : ""}${r.left ? `. ${r.left} still to go: press again` : ""}.`,
+                      }),
+                    )
+                    .catch(() =>
+                      setResend({
+                        busy: false,
+                        note: "That did not go through. Try again.",
+                      }),
+                    );
+                }}
+                className="mt-3 inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {resend.busy ? "Sending…" : "Resend the confirmation email (up to 40)"}
+              </button>
+              {resend.note ? (
+                <p className="mt-2 text-xs text-brand" role="status">
+                  {resend.note}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
           {reach?.people.length ? (
             <section className={card}>
               <h3 className="text-sm font-bold text-brand">Who it goes to</h3>

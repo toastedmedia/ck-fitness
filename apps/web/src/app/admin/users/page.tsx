@@ -487,6 +487,21 @@ export default async function AdminUsers({
           );
         })}
       </nav>
+      {filter === "incomplete" && (counts.incomplete ?? 0) > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fff7ec] p-4 text-sm text-[#7a4a12]">
+          <span>
+            Remind them to finish: a ready-made &ldquo;Finish your setup&rdquo; email,
+            sent only to the ones who confirmed their email (you can resend the
+            confirmation to the rest from the same page).
+          </span>
+          <Link
+            href="/admin/emails/new?setup=not_done"
+            className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-xs font-bold text-white"
+          >
+            Email these people
+          </Link>
+        </div>
+      ) : null}
       <form className="flex flex-wrap items-center gap-2">
         <input
           name="q"
