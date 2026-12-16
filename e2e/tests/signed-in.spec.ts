@@ -79,6 +79,8 @@ test.describe("signed-in admin pages", () => {
       "/admin/emails/series",
       "/admin/notifications",
       "/admin/push-automations",
+      "/admin/whatsapp",
+      "/admin/whatsapp/setup",
       "/admin/billing",
       "/admin/kpis",
       "/admin/settings",

@@ -19,6 +19,7 @@ const PREFIXES: [string, string][] = [
   ["/admin/notifications", "Messages"],
   ["/admin/push-automations", "Messages"],
   ["/admin/sms", "Messages"],
+  ["/admin/whatsapp", "Messages"],
   ["/admin/billing", "Money"],
   ["/admin/kpis", "Money"],
   ["/admin/settings", "Settings"],

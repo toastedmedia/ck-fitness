@@ -94,7 +94,7 @@ Email body format: blank line between paragraphs, sign off "Coach Chanveer and t
 "subject": a short email subject (empty for WhatsApp and app replies).
 Follow the owner notes below when they apply.`;
 
-async function writeDraft(
+export async function writeDraft(
   db: Db,
   channel: InboxItem["channel"],
   facts: string,

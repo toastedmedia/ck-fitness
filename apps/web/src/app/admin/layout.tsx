@@ -82,6 +82,7 @@ const NAV: { place: Place; href: string; label: string; roles: string[] }[] = [
     label: "Training tags",
     roles: ["owner", "admin", "content_manager"],
   },
+  { place: "messages", href: "/admin/whatsapp", label: "WhatsApp", roles: PEOPLE_ROLES },
   { place: "messages", href: "/admin/emails", label: "Email", roles: OPS_ROLES },
   {
     place: "messages",

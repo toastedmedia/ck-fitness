@@ -282,6 +282,18 @@ page updates at once. **Hours and settings:** online booking on/off, weekly hour
 | Email to members or leads | **Email -> Create campaign**               | Only people who allow that kind of email; leads can go day by day; Results, Pause                                                                                         |
 | Automatic lead emails     | Email -> **Automations**                   | Leads with permission                                                                                                                                                     |
 | Texts                     | **Text messages** (after Twilio is set up) | Opted-in members (welcome text excepted)                                                                                                                                  |
+| WhatsApp chats            | Messages -> **WhatsApp** (once connected)  | The person you are chatting with: free replies for 24 hours after her last message; after that, or to message someone first, an approved template                         |
+
+**WhatsApp inbox (Messages -> WhatsApp; owners, admins, coaches):** every chat with the CK WhatsApp number (672-962-2219)
+shows here; a new chat also becomes a lead (source WhatsApp) or is matched to the lead with the same phone number, and every
+message is added to the lead's timeline. Owners and admins get a phone alert for a new message (at most one per chat every
+30 minutes; quiet hours and who gets alerts follow Settings -> Assistant). Open a chat, type or tap **Write a reply for me**
+(the assistant writes it in CK's voice; edit it, it learns from your edits), then **Send on WhatsApp**. WhatsApp only allows
+free replies for 24 hours after her last message; after that use **Send a template** (templates are made and approved in
+Meta WhatsApp Manager; Meta charges for them). **+ New chat** messages someone first with a template. **Mark done** clears a
+chat from Open until she writes again. Replies sent from the WhatsApp Business app on the phone also appear (marked "from
+the phone") when the number is shared between the phone and Admin. Photos, voice notes and files open in the chat.
+Connection: **WhatsApp -> Connection settings** (owners/admins).
 
 **Follow up after an email:** open the sent campaign -> Results -> **Send a follow-up email**. Each group shows the email it would
 get; tap **Preview**, then **Use this email** to make a draft. Pick either the three smaller groups or "Sent, not joined", not both.

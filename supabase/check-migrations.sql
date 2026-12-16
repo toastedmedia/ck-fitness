@@ -1,4 +1,4 @@
--- CK Fitness: checks that every database change (0001 to 0042; 0040 only changes a storage setting and is not listed) is applied. Read-only, safe to run any time.
+-- CK Fitness: checks that every database change (0001 to 0054; 0040 only changes a storage setting and is not listed) is applied. Read-only, safe to run any time.
 with need(mig, kind, tbl, col) as (values
   ('0001','table','profiles',null),('0001','table','staff_roles',null),('0001','table','app_settings',null),('0001','table','admin_audit_log',null),
   ('0002','table','onboarding_profiles',null),('0002','table','notification_preferences',null),
@@ -53,7 +53,8 @@ with need(mig, kind, tbl, col) as (values
   ('0051','column','email_campaigns','scheduled_for'),
   ('0051','table','email_templates',null),
   ('0052','column','memberships','manual_kind'),
-  ('0053','column','memberships','manual_monthly')
+  ('0053','column','memberships','manual_monthly'),
+  ('0054','table','whatsapp_settings',null),('0054','table','whatsapp_threads',null),('0054','table','whatsapp_messages',null)
 ), found as (
   select n.*, case n.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=n.tbl)

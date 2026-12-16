@@ -2623,3 +2623,65 @@ describe("Coach check-ins (0045)", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("WhatsApp inbox (0054)", () => {
+  const OWNER = "00000000-0000-0000-0000-000000005401";
+  const MEMBER = "00000000-0000-0000-0000-000000005402";
+
+  beforeAll(async () => {
+    for (const u of [OWNER, MEMBER]) await addUser(db, u);
+    await db.query("insert into public.staff_roles (user_id, role) values ($1,'owner')", [
+      OWNER,
+    ]);
+    const t = await db.query<{ id: string }>(
+      "insert into public.whatsapp_threads (wa_id, name) values ('16045550123', 'Priya') returning id",
+    );
+    await db.query(
+      "insert into public.whatsapp_messages (thread_id, wa_message_id, direction, body) values ($1, 'wamid.1', 'in', 'Hi')",
+      [t.rows[0]!.id],
+    );
+  });
+
+  it("starts switched off with a random verify word", async () => {
+    const r = await db.query<{ enabled: boolean; verify_token: string }>(
+      "select enabled, verify_token from public.whatsapp_settings",
+    );
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]!.enabled).toBe(false);
+    expect(r.rows[0]!.verify_token).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it("keeps keys, chats and messages away from every browser session, staff included", async () => {
+    for (const who of [MEMBER, OWNER])
+      await asUser(db, who, async () => {
+        for (const tbl of ["whatsapp_settings", "whatsapp_threads", "whatsapp_messages"])
+          expect((await db.query(`select * from public.${tbl}`)).rows).toHaveLength(0);
+        await expect(
+          db.query("update public.whatsapp_settings set enabled = true where id = 1"),
+        ).resolves.toMatchObject({ affectedRows: 0 });
+        await expect(
+          db.query("insert into public.whatsapp_threads (wa_id) values ('16045550999')"),
+        ).rejects.toThrow();
+      });
+  });
+
+  it("saves each WhatsApp message once and checks the ids' shape", async () => {
+    const t = await db.query<{ id: string }>(
+      "select id from public.whatsapp_threads limit 1",
+    );
+    await expect(
+      db.query(
+        "insert into public.whatsapp_messages (thread_id, wa_message_id, direction) values ($1, 'wamid.1', 'in')",
+        [t.rows[0]!.id],
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "update public.whatsapp_settings set phone_number_id = 'abc' where id = 1",
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.query("insert into public.whatsapp_threads (wa_id) values ('+1604')"),
+    ).rejects.toThrow();
+  });
+});

@@ -49,3 +49,4 @@ export * from "./price-text";
 export * from "./form-check";
 export * from "./client";
 export * from "./site-health";
+export * from "./whatsapp";
