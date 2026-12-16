@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cleanAssistantHistory } from "@ck/core";
-import { OPS, requireStaff } from "@/lib/admin";
+import { ALL_STAFF, OPS, requireStaff } from "@/lib/admin";
 import { runAssistant } from "@/lib/assistant/agent";
 import { isSameOrigin } from "@/lib/same-origin";
 
@@ -11,7 +11,8 @@ export const maxDuration = 120;
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request))
     return NextResponse.json({ error: "Not allowed." }, { status: 403 });
-  const { user, db } = await requireStaff(OPS);
+  const { user, db, roles } = await requireStaff(ALL_STAFF);
+  const full = roles.some((r) => OPS.includes(r));
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const question = String(body.question ?? "")
     .trim()
@@ -34,7 +35,10 @@ export async function POST(request: NextRequest) {
           db,
           actor: user.id,
           actorName:
-            (me as { first_name: string | null } | null)?.first_name || "an owner",
+            (me as { first_name: string | null } | null)?.first_name ||
+            (full ? "an owner" : "a staff member"),
+          roles,
+          full,
           history,
           question,
         }))

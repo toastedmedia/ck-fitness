@@ -14,7 +14,7 @@ import { FilePick } from "@/components/admin/FilePick";
 type Result = { key: string; status: "created" | "updated" | "failed"; note?: string };
 const BATCH = 100;
 const field =
-  "mt-1 min-h-11 w-full rounded-xl border border-[#dfe3ec] bg-surface px-3 text-sm font-normal";
+  "mt-1 min-h-11 w-full rounded-[10px] border border-[#c9ccda] bg-surface px-3 text-sm font-normal";
 
 /** Import leads from a CSV (a Go High Level contacts export works as it is), with tags for everyone. */
 export function LeadImport({ tags }: { tags: string[] }) {
@@ -312,7 +312,7 @@ export function LeadImport({ tags }: { tags: string[] }) {
             type="button"
             onClick={run}
             disabled={busy || !consent}
-            className="min-h-12 self-start rounded-button bg-brand px-6 text-sm font-bold text-on-brand disabled:opacity-60"
+            className="min-h-12 self-start rounded-[10px] bg-brand px-6 text-sm font-semibold text-on-brand disabled:opacity-60"
           >
             {busy
               ? `Importing ${done} of ${total}…`
@@ -350,7 +350,7 @@ export function LeadImport({ tags }: { tags: string[] }) {
             <button
               type="button"
               onClick={report}
-              className="min-h-10 rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+              className="min-h-10 rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
             >
               Download the report (CSV)
             </button>

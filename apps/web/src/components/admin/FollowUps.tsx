@@ -127,14 +127,14 @@ export async function FollowUps({
                 <button
                   type="button"
                   popoverTarget={pop}
-                  className="inline-flex min-h-10 items-center rounded-full bg-white px-4 text-xs font-bold text-brand ring-1 ring-line"
+                  className="inline-flex min-h-10 items-center rounded-[10px] bg-white px-4 text-sm font-semibold text-brand ring-1 ring-line"
                 >
                   Preview
                 </button>
                 <form action={followUpCampaign.bind(null, campaignId, x.key)}>
                   <button
                     disabled={!x.n}
-                    className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-xs font-bold text-on-brand disabled:opacity-40"
+                    className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand disabled:opacity-40"
                   >
                     Use this email
                   </button>

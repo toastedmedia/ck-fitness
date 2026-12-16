@@ -72,9 +72,12 @@ export function TrendChart({
                     : [...v, s.key],
                 )
               }
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${active ? "bg-brand text-white" : "bg-page text-muted"}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold ${active ? "bg-brand text-white" : "bg-page text-muted"}`}
             >
-              <span className="size-2 rounded-full" style={{ background: s.color }} />
+              <span
+                className={`size-2 rounded-full ${active ? "ring-1 ring-white/70" : ""}`}
+                style={{ background: s.color }}
+              />
               {s.label}
             </button>
           );
@@ -107,7 +110,7 @@ export function TrendChart({
             );
           })}
           {labels.map((l, i) =>
-            i % every === 0 || i === n - 1 ? (
+            (i % every === 0 && n - 1 - i >= every * 0.7) || i === n - 1 ? (
               <text
                 key={i}
                 x={x(i)}
@@ -186,7 +189,10 @@ export function TrendChart({
             <div className="opacity-70">{labels[hover]}</div>
             {shown.map((s) => (
               <div key={s.key} className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full" style={{ background: s.color }} />
+                <span
+                  className="size-2 rounded-full ring-1 ring-white/70"
+                  style={{ background: s.color }}
+                />
                 {s.label}: <b className="tabular-nums">{s.values[hover] ?? 0}</b>
               </div>
             ))}

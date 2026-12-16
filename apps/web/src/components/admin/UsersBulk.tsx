@@ -12,6 +12,7 @@ export function UsersBulk({
   tags,
   programs,
   tagAction,
+  untagAction,
   accessAction,
   deleteAction,
   children,
@@ -20,6 +21,7 @@ export function UsersBulk({
   tags: { id: string; name: string }[];
   programs: { id: string; title: string }[];
   tagAction: ActionFn;
+  untagAction: ActionFn;
   accessAction: ActionFn;
   deleteAction: ActionFn;
   children: React.ReactNode;
@@ -52,9 +54,9 @@ export function UsersBulk({
   }, []);
 
   const btn =
-    "min-h-10 rounded-xl border border-[#dfe3ec] bg-surface px-3 text-xs font-bold text-brand hover:bg-page";
+    "min-h-10 rounded-[10px] border border-[#c9ccda] bg-surface px-3 text-sm font-semibold text-brand hover:bg-page";
   const field =
-    "min-h-10 rounded-xl border border-[#dfe3ec] bg-surface px-2 text-sm font-normal";
+    "min-h-10 rounded-[10px] border border-[#c9ccda] bg-surface px-2 text-sm font-normal";
   return (
     <form ref={form} className="flex flex-col gap-3">
       <input type="hidden" name="back" value={back} />
@@ -82,10 +84,10 @@ export function UsersBulk({
             className={field}
             aria-label="New tag name"
           />
-          <button formAction={tagAction} name="mode" value="add" className={btn}>
+          <button formAction={tagAction} className={btn}>
             Add tag
           </button>
-          <button formAction={tagAction} name="mode" value="remove" className={btn}>
+          <button formAction={untagAction} className={btn}>
             Remove tag
           </button>
         </div>
@@ -123,7 +125,7 @@ export function UsersBulk({
             />
             <button
               formAction={deleteAction}
-              className="min-h-10 rounded-xl border-2 border-danger bg-surface px-3 text-xs font-bold text-danger"
+              className="min-h-10 rounded-[10px] border-2 border-danger bg-surface px-3 text-sm font-semibold text-danger"
             >
               Delete {count} account{count === 1 ? "" : "s"} for good (up to 100)
             </button>

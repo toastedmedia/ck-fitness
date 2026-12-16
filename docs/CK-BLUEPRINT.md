@@ -131,6 +131,14 @@ Sign in at app.chardikalafitness.com, then open `/admin`. What you see depends o
 content manager). The menu has 7 places: **Today, People, Ask Coach, Content, Messages, Money, Settings**; the place you are
 in shows its pages underneath. To jump anywhere, press **⌘K** (or tap Search) and type a name, email, training or page.
 
+### Learn how anything works
+
+- Tap **How this works** at the top of any page: the steps for that page open at the side. Tick them off as you go.
+- **Knowledge base** (bottom of the menu) has every guide. New to the team? Start with the list for your role.
+- Or ask the **Assistant**: "how do I block a holiday?" All staff can ask how-to questions.
+- Something wrong or missing? Press **Suggest a change** on the guide, or **Not right** under an answer. An owner or admin
+  checks it, and from then on the answer is right for everyone.
+
 ### The Admin assistant (owners and admins)
 
 Tap **Assistant** (bottom right on every admin page) and type what you want, like you would text a colleague:
@@ -193,7 +201,7 @@ It never changes memberships, payments or staff roles and never deletes anything
 
 ### Daily routine (10 minutes)
 
-1. **Today:** pick Today / 7 days / 30 days / Quarter; work through **Needs you** (each line opens the right page).
+1. **Today:** pick Today / 7 days / 30 days / Quarter; work through **Do these first** (each line opens the right page).
    **People -> Members:** tap a group tile (for example **Quiet 7+ days** or **Setup not finished**), then tap a person
    for the side panel: rings for this week, a quick message box, Call / WhatsApp / Email, and **Open full profile**.
    **Messages -> Email:** to send an email press **Create campaign** and follow the 4 steps (who, design, subject,

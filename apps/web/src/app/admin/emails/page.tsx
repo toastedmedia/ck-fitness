@@ -79,7 +79,7 @@ export default async function EmailDashboard({
               key={r.key}
               href={`/admin/emails?r=${r.key}`}
               aria-current={r.key === range ? "page" : undefined}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${r.key === range ? "bg-accent text-on-accent shadow-sm" : "text-muted hover:text-brand"}`}
+              className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${r.key === range ? "bg-brand text-on-brand" : "text-muted hover:text-brand"}`}
             >
               {r.label}
             </Link>

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { runAutoDrafts, runFollowUps } from "@/lib/assistant/inbox";
 import { sendAlerts } from "@/lib/assistant/settings";
 import { runDailySummary, runDuePushes } from "@/lib/assistant/scheduled";
+import { runWeeklyReview } from "@/lib/assistant/learning";
 import { runWeeklyPlan } from "@/lib/assistant/weekly";
 import { cronGuard } from "@/lib/cron";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
@@ -61,15 +62,23 @@ export async function GET(request: NextRequest) {
     console.error("weekly plan", (e as Error).message);
     return false;
   });
-  const drafts = weekly
-    ? 0
-    : await runAutoDrafts(db).catch((e) => {
-        console.error("assistant drafts", (e as Error).message);
-        return 0;
+  // Its look back at its own week, on the next run after the plan.
+  const review = weekly
+    ? false
+    : await runWeeklyReview(db).catch((e) => {
+        console.error("weekly review", (e as Error).message);
+        return false;
       });
+  const drafts =
+    weekly || review
+      ? 0
+      : await runAutoDrafts(db).catch((e) => {
+          console.error("assistant drafts", (e as Error).message);
+          return 0;
+        });
   // Follow-ups only when no new enquiry needed a draft this run (keeps each run short).
   const followUps =
-    drafts || weekly
+    drafts || weekly || review
       ? 0
       : await runFollowUps(db).catch((e) => {
           console.error("assistant follow-ups", (e as Error).message);

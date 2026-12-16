@@ -27,6 +27,7 @@ import { pushTargets } from "@/lib/push-broadcast";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { describeChange } from "./changes";
 import { loadNotes } from "./notes";
+import { saveQuestion } from "./learning";
 import { currentWeeklyPlan, weeklyFacts } from "./weekly";
 import { signProposal } from "./proposal";
 import { readSummary, scheduledOverview, summaryFacts, whenText } from "./scheduled";
@@ -86,6 +87,7 @@ export const TOOL_STATUS: Record<string, string> = {
   daily_summary: "Reading the last 24 hours",
   weekly_plan: "Looking at this week's plan",
   list_notes: "Reading my notes",
+  save_question: "Adding it to the questions list",
 };
 
 const audienceSchema = z.object({
@@ -150,6 +152,7 @@ const schemas = {
     body: z.string().max(4000).optional(),
   }),
   list_notes: z.object({}),
+  save_question: z.object({ question: z.string().min(3).max(400) }),
   list_scheduled: z.object({}),
   daily_summary: z.object({}),
   weekly_plan: z.object({}),
@@ -412,6 +415,16 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: {} },
   },
   {
+    name: "save_question",
+    description:
+      "Adds a how-to question you could NOT answer to the owners' list, so they can write the answer once and you know it from then on. Use it only when neither the staff guides, the documents nor your other tools answer. Write the question short and general: no names, phone numbers, emails or health details.",
+    input_schema: {
+      type: "object",
+      properties: { question: { type: "string" } },
+      required: ["question"],
+    },
+  },
+  {
     name: "list_scheduled",
     description:
       "Emails and pushes waiting for their scheduled time (with ids to cancel them), and whether the morning summary email is on.",
@@ -430,6 +443,9 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: {} },
   },
 ];
+
+/** What coaches, support and content staff get: how-to answers only, so just the questions list. */
+export const STAFF_TOOLS = ASSISTANT_TOOLS.filter((t) => t.name === "save_question");
 
 const toVancouver = (day: string, time: string) =>
   zonedTime(day, time, "America/Vancouver");
@@ -537,6 +553,12 @@ export async function runAssistantTool(
   const { db } = ctx;
   try {
     switch (name as ToolName) {
+      case "save_question": {
+        await saveQuestion(db, ctx.actor, String(input.question));
+        return {
+          text: "Saved for the owners (Settings, Assistant, Learning). Say that you do not know yet and that you have added it to their list.",
+        };
+      }
       case "get_numbers": {
         const range = (input.range as "today" | "7d" | "30d" | "q") ?? "7d";
         const [d, att] = await Promise.all([loadDashboard(db, range), loadAttention(db)]);

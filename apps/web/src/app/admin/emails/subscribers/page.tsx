@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { leadEmailable, sourceLabel } from "@ck/core";
 import { EmailHeader } from "@/components/admin/EmailTabs";
-import { Panel, Status, Table, aInput, chipCls, td } from "@/components/admin/ui";
+import { Panel, Status, Table, aInput, chipCls, td, Groups } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { readAll } from "@/lib/leads";
 import { leadSends } from "@/lib/email/stats";
@@ -232,33 +232,15 @@ export default async function Subscribers({
   return (
     <>
       <EmailHeader on="subscribers" />
-      <nav
-        aria-label="Groups"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
-      >
-        {GROUPS.map(([k, label, color]) => {
-          const on = g === k;
-          return (
-            <Link
-              key={k}
-              href={href({ g: k })}
-              aria-current={on ? "page" : undefined}
-              className={`rounded-2xl p-3 ring-1 ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
-              style={on ? { background: color } : undefined}
-            >
-              <span
-                className="block font-display text-2xl leading-none tabular-nums"
-                style={on ? undefined : { color }}
-              >
-                {base.filter((p) => inGroup(p, k)).length.toLocaleString("en-CA")}
-              </span>
-              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
-                {label}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Groups
+        label="Groups"
+        items={GROUPS.map(([k, label]) => ({
+          href: href({ g: k }),
+          n: base.filter((p) => inGroup(p, k)).length.toLocaleString("en-CA"),
+          label,
+          on: g === k,
+        }))}
+      />
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_280px]">
         <Panel>
           <form className="mb-4 flex flex-wrap gap-2" action="/admin/emails/subscribers">
@@ -274,7 +256,7 @@ export default async function Subscribers({
               name="tag"
               defaultValue={tag}
               aria-label="Tag"
-              className={`${aInput} w-auto`}
+              className={`${aInput} !w-auto`}
             >
               <option value="">Any tag</option>
               {((tagRows.data ?? []) as { id: string; name: string }[]).map((t) => (
@@ -287,14 +269,14 @@ export default async function Subscribers({
               name="act"
               defaultValue={sp.act ?? ""}
               aria-label="Activity"
-              className={`${aInput} w-auto`}
+              className={`${aInput} !w-auto`}
             >
               <option value="">Any activity</option>
               <option value="opened">Opened in the last 30 days</option>
               <option value="never">Got emails, never opened</option>
               <option value="clicked">Clicked a link</option>
             </select>
-            <button className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand">
+            <button className="min-h-10 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand">
               Filter
             </button>
           </form>
@@ -325,7 +307,7 @@ export default async function Subscribers({
                 </td>
                 <td className={td}>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${p.kind === "lead" ? "bg-[#e2eef8] text-[#2E7FC0]" : p.kind === "app" ? "bg-[#ece9fb] text-[#5B4BD6]" : "bg-[#e3f2e8] text-[#2F8A4E]"}`}
+                    className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${p.kind === "lead" ? "bg-[#e2eef8] text-[#2E7FC0]" : p.kind === "app" ? "bg-[#ece9fb] text-[#5B4BD6]" : "bg-[#e3f2e8] text-[#2F8A4E]"}`}
                   >
                     {p.kind === "lead"
                       ? "Lead"
@@ -478,7 +460,7 @@ export default async function Subscribers({
                   ? `/admin/emails/new?leads=1&lead_tag=${tag}`
                   : "/admin/emails/new?leads=1"
               }
-              className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-sm font-bold text-on-brand"
+              className="mt-3 inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand"
             >
               Create campaign
             </Link>

@@ -14,6 +14,9 @@ import {
   aInput,
   td,
   chipCls,
+  Groups,
+  H1,
+  btnCls,
 } from "@/components/admin/ui";
 import { SUPPORT, requireStaff } from "@/lib/admin";
 import { readAll } from "@/lib/leads";
@@ -338,41 +341,26 @@ export default async function AdminUsers({
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
-            People
-          </p>
-          <h1 className="font-display text-[26px] leading-tight text-brand">Members</h1>
-          <p className="text-sm text-muted">
-            Everyone with an app account. Pick a group, then tap a person for the full
-            picture.
-          </p>
-        </div>
-        {isOps ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href="/admin/users/export"
-              download
-              className="inline-flex min-h-10 items-center px-2 text-sm font-bold text-brand underline"
-            >
-              Download CSV
-            </a>
-            <Link
-              href="/admin/users?view=import"
-              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand"
-            >
-              Import
-            </Link>
-            <Link
-              href="/admin/users?view=add"
-              className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-sm font-bold text-on-brand"
-            >
-              + Add member
-            </Link>
-          </div>
-        ) : null}
-      </div>
+      <H1
+        sub="Everyone with an app account. Pick a group, then tap a person for the full picture."
+        right={
+          isOps ? (
+            <>
+              <a href="/admin/users/export" download className={btnCls()}>
+                Download CSV
+              </a>
+              <Link href="/admin/users?view=import" className={btnCls()}>
+                Import
+              </Link>
+              <Link href="/admin/users?view=add" className={btnCls("primary")}>
+                Add member
+              </Link>
+            </>
+          ) : null
+        }
+      >
+        Members
+      </H1>
       {isOps && view === "add" ? (
         <Panel title="Add a member">
           {error ? <Flash bad>{errors[error] ?? "Something went wrong."}</Flash> : null}
@@ -460,33 +448,15 @@ export default async function AdminUsers({
           <MemberImport programs={programs} />
         </Panel>
       ) : null}
-      <nav
-        aria-label="Groups"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8"
-      >
-        {FILTERS.map(([k, l, color]) => {
-          const on = filter === k;
-          return (
-            <Link
-              key={k}
-              href={href({ f: k })}
-              aria-current={on ? "page" : undefined}
-              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
-              style={on ? { background: color } : undefined}
-            >
-              <span
-                className="block font-display text-2xl leading-none"
-                style={on ? undefined : { color }}
-              >
-                {counts[k] ?? 0}
-              </span>
-              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
-                {l}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Groups
+        label="Groups"
+        items={FILTERS.map(([k, l]) => ({
+          href: href({ f: k }),
+          n: counts[k] ?? 0,
+          label: l,
+          on: filter === k,
+        }))}
+      />
       {filter === "incomplete" && (counts.incomplete ?? 0) > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#fff7ec] p-4 text-sm text-[#7a4a12]">
           <span>
@@ -496,7 +466,7 @@ export default async function AdminUsers({
           </span>
           <Link
             href="/admin/emails/new?setup=not_done"
-            className="inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-xs font-bold text-white"
+            className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-white"
           >
             Email these people
           </Link>
@@ -517,7 +487,7 @@ export default async function AdminUsers({
           <AutoSubmitSelect
             name="s"
             defaultValue={sort}
-            className={`${aInput} !mt-0 w-auto`}
+            className={`${aInput} !mt-0 !w-auto`}
           >
             {SORTS.map(([k, l]) => (
               <option key={k} value={k}>
@@ -749,7 +719,8 @@ export default async function AdminUsers({
             back={href({})}
             tags={allTags}
             programs={bulkPrograms}
-            tagAction={bulkTag}
+            tagAction={bulkTag.bind(null, "add")}
+            untagAction={bulkTag.bind(null, "remove")}
             accessAction={bulkGiveAccess}
             deleteAction={bulkDeleteAccounts}
           >

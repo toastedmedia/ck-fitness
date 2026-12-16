@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MEMBERSHIP_OFFER, money, memberKind, resolveMembership } from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
-import { H1, Panel, Status, Table, td } from "@/components/admin/ui";
+import { H1, Panel, Status, Table, td, Groups } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { listInvoices, listLiveSubscriptions, membershipRevenue } from "@/lib/stripe";
 import { cancelSubscriptionAction } from "../actions";
@@ -92,7 +92,7 @@ export default async function AdminBilling({
         sub="Who is a member, who pays through Stripe, and any payment that needs a look. Refunds and invoice changes are made in Stripe."
         right={
           <a
-            className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40"
             href="https://dashboard.stripe.com/subscriptions"
             target="_blank"
             rel="noreferrer"
@@ -166,33 +166,15 @@ export default async function AdminBilling({
         </p>
       ) : null}
 
-      <nav
-        aria-label="Membership groups"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
-      >
-        {GROUPS.map(([k, l, color, list]) => {
-          const on = filter === k;
-          return (
-            <Link
-              key={k}
-              href={k === "all" ? "/admin/billing" : `/admin/billing?f=${k}`}
-              aria-current={on ? "page" : undefined}
-              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
-              style={on ? { background: color } : undefined}
-            >
-              <span
-                className="block font-display text-2xl leading-none"
-                style={on ? undefined : { color }}
-              >
-                {list.length}
-              </span>
-              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
-                {l}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Groups
+        label="Membership groups"
+        items={GROUPS.map(([k, l, , list]) => ({
+          href: k === "all" ? "/admin/billing" : `/admin/billing?f=${k}`,
+          n: list.length,
+          label: l,
+          on: filter === k,
+        }))}
+      />
 
       <Panel title={group[1]}>
         <Table head={["Member", "Plan", "Status", "Renews or ends", "Via", ""]}>

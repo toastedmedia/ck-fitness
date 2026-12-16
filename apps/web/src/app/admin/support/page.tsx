@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
+import { ABtn, Flash, H1, Panel, Status, aInput, Groups } from "@/components/admin/ui";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { SUPPORT, requireStaff } from "@/lib/admin";
 import { groupSupport } from "@ck/core";
@@ -95,7 +95,7 @@ export default async function AdminSupport({
   return (
     <>
       <H1 sub="Questions members send from the app. Reply here and they get a note in the app.">
-        Support requests
+        Support inbox
       </H1>
       {sp.saved ? <Flash>Saved.</Flash> : null}
 
@@ -137,30 +137,15 @@ export default async function AdminSupport({
         />
       </div>
 
-      <nav aria-label="Show" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {GROUPS.map(([k, l, color]) => {
-          const on = st === k;
-          return (
-            <Link
-              key={k}
-              href={k === "waiting" ? "/admin/support" : `/admin/support?st=${k}`}
-              aria-current={on ? "page" : undefined}
-              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
-              style={on ? { background: color } : undefined}
-            >
-              <span
-                className="block font-display text-2xl leading-none"
-                style={on ? undefined : { color }}
-              >
-                {groupCount[k] ?? 0}
-              </span>
-              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
-                {l}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Groups
+        label="Show"
+        items={GROUPS.map(([k, l]) => ({
+          href: k === "waiting" ? "/admin/support" : `/admin/support?st=${k}`,
+          n: groupCount[k] ?? 0,
+          label: l,
+          on: st === k,
+        }))}
+      />
 
       {rows.map((t) => {
         const name =

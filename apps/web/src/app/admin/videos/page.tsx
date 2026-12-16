@@ -3,7 +3,7 @@ import Link from "next/link";
 import { VIDEO_STATE_LABELS, videoOverview, type VideoState } from "@ck/core";
 import { AutoRefresh } from "@/components/admin/AutoRefresh";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
-import { ABtn, Flash, H1, Panel, Status, Table, td } from "@/components/admin/ui";
+import { ABtn, Flash, H1, Panel, Status, Table, td, Groups } from "@/components/admin/ui";
 import { CONTENT, requireStaff } from "@/lib/admin";
 import { jobConfigured } from "@/lib/hls";
 import { prepareVideos } from "./actions";
@@ -111,7 +111,7 @@ export default async function AdminVideos({
           </form>
         }
       >
-        Video streaming
+        Videos
       </H1>
       {sp.started ? (
         <Flash>
@@ -167,30 +167,15 @@ export default async function AdminVideos({
         />
       </div>
 
-      <nav aria-label="Filter videos" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {FILTERS.map(([k, label, color]) => {
-          const on = show === k;
-          return (
-            <Link
-              key={k}
-              href={k === "all" ? "/admin/videos" : `/admin/videos?show=${k}`}
-              aria-current={on ? "page" : undefined}
-              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
-              style={on ? { background: color } : undefined}
-            >
-              <span
-                className="block font-display text-2xl leading-none"
-                style={on ? undefined : { color }}
-              >
-                {filterCount[k] ?? 0}
-              </span>
-              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
-                {label}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Groups
+        label="Filter videos"
+        items={FILTERS.map(([k, label]) => ({
+          href: k === "all" ? "/admin/videos" : `/admin/videos?show=${k}`,
+          n: filterCount[k] ?? 0,
+          label,
+          on: show === k,
+        }))}
+      />
 
       <p className="rounded-2xl bg-page p-4 text-xs text-muted">
         After an upload the conversion starts by itself

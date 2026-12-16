@@ -117,7 +117,7 @@ export async function MemberPanel({ ctx, id }: { ctx: Ctx; id: string }) {
       <div className="flex flex-wrap gap-2">
         <Link
           href={`/admin/users/${id}`}
-          className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-sm font-bold text-on-brand"
+          className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand"
         >
           Open full profile
         </Link>
@@ -125,7 +125,7 @@ export async function MemberPanel({ ctx, id }: { ctx: Ctx; id: string }) {
           <>
             <a
               href={`tel:${phoneDigits(p.phone as string)}`}
-              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
             >
               Call
             </a>
@@ -133,7 +133,7 @@ export async function MemberPanel({ ctx, id }: { ctx: Ctx; id: string }) {
               href={`https://wa.me/${phoneDigits(p.phone as string).length === 10 ? "1" : ""}${phoneDigits(p.phone as string)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
             >
               WhatsApp
             </a>
@@ -142,7 +142,7 @@ export async function MemberPanel({ ctx, id }: { ctx: Ctx; id: string }) {
         {p.email ? (
           <a
             href={`mailto:${p.email}`}
-            className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
           >
             Email
           </a>

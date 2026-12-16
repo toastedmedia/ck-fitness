@@ -1,6 +1,7 @@
 "use server";
 
-import { OPS, audit, requireStaff } from "@/lib/admin";
+import { ALL_STAFF, OPS, audit, requireStaff } from "@/lib/admin";
+import { saveFeedback } from "@/lib/assistant/learning";
 import { cleanChange, type InboxItem, type WeeklyPlan } from "@ck/core";
 import { applyChange } from "@/lib/assistant/changes";
 import { learnFromEdit, loadInbox, saveInbox } from "@/lib/assistant/inbox";
@@ -284,4 +285,20 @@ export async function dismissReadyReply(
 ): Promise<{ ok: boolean; text: string }> {
   await finish(id, "dismissed");
   return { ok: true, text: "Dismissed." };
+}
+
+/** Helpful or Not right under an Assistant answer. A written correction waits for an owner. */
+export async function rateAssistantAnswer(input: {
+  kind: "helpful" | "wrong";
+  question: string;
+  answer: string;
+  note?: string;
+}): Promise<boolean> {
+  const { user, db } = await requireStaff(ALL_STAFF);
+  return saveFeedback(db, user.id, {
+    kind: input.kind === "wrong" ? "wrong" : "helpful",
+    question: String(input.question ?? ""),
+    answer: String(input.answer ?? ""),
+    note: input.kind === "wrong" ? String(input.note ?? "") : "",
+  });
 }

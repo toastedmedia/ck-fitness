@@ -114,7 +114,7 @@ export default async function Campaigns({
               defaultValue={sp.q ?? ""}
               placeholder="Search campaigns"
               aria-label="Search campaigns"
-              className="min-h-10 rounded-xl border border-[#dfe3ec] px-3 text-sm"
+              className="min-h-10 rounded-[10px] border border-[#c9ccda] px-3 text-sm"
             />
           </form>
         </div>

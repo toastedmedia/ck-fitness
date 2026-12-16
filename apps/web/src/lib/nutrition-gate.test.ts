@@ -22,15 +22,18 @@ vi.mock("@/lib/app", () => ({
     today: "2026-10-16",
     tz: "America/Vancouver",
     user: { email: state.email },
-    supabase: {
-      from: () => ({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({ data: { value: ["tester@example.com"] } }),
-          }),
+  }),
+}));
+// The tester list is a staff-only setting, so the server reads it with its own key.
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminSupabase: () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: { value: ["tester@example.com"] } }),
         }),
       }),
-    },
+    }),
   }),
 }));
 vi.mock("@/lib/viewer", () => ({

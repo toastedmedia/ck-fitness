@@ -325,7 +325,7 @@ export default async function AdminSms({
             )}
           </Panel>
         </div>
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-[0_2px_14px_rgba(20,27,54,0.12)] ring-1 ring-[#eef0f5] backdrop-blur">
+        <div className="admin-save sticky bottom-[72px] z-10 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#e3e5ee] bg-white/95 p-3 pr-20 md:bottom-3 md:pr-44 backdrop-blur">
           <ABtn variant="primary">Save text message settings</ABtn>
           <span className="text-xs text-muted">Saves all four boxes above.</span>
         </div>

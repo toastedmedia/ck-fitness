@@ -215,7 +215,7 @@ export default async function AdminAccountability({
           }
           href="#at-risk"
         />
-        <div className="col-span-2 flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] lg:col-span-1">
+        <div className="col-span-2 flex items-center gap-4 rounded-[14px] border border-[#e3e5ee] bg-white p-4  lg:col-span-1">
           <Ring value={pct} color="#2F8A4E" size={72} />
           <span className="text-sm font-semibold text-muted">
             Weekly check-ins done this week
@@ -310,7 +310,7 @@ export default async function AdminAccountability({
                       </div>
                       {e164 ? (
                         <a
-                          className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand shadow-sm"
+                          className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand"
                           href={`tel:${e164}`}
                         >
                           Call {formatPhone(e164)}
@@ -500,7 +500,7 @@ export default async function AdminAccountability({
                   </td>
                   <td className={td}>
                     <Link
-                      className="inline-flex min-h-9 items-center rounded-xl border border-[#dfe3ec] bg-white px-3 text-xs font-bold text-brand hover:border-brand/40"
+                      className="inline-flex min-h-9 items-center rounded-[10px] border border-[#c9ccda] bg-white px-3 text-xs font-semibold text-brand hover:border-brand/40"
                       href={`/admin/users/${r.user_id}`}
                     >
                       Open

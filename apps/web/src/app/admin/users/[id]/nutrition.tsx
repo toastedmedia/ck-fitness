@@ -339,7 +339,7 @@ export async function NutritionTab({
                       }}
                       aria-hidden="true"
                     />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                    <span className="text-[13px] font-semibold text-muted">
                       {MEAL_LABELS[m.meal_type as MealType]}
                     </span>
                     <span className="ml-auto text-[11px] text-muted">
@@ -388,7 +388,7 @@ export async function NutritionTab({
                 name="calories"
                 defaultValue={np.daily_calorie_target}
                 inputMode="numeric"
-                className={`${aInput} mt-1 w-32 font-normal`}
+                className={`${aInput} mt-1 !w-32 font-normal`}
               />
             </label>
             <label className="text-xs font-bold text-brand">
@@ -397,7 +397,7 @@ export async function NutritionTab({
                 name="protein"
                 defaultValue={np.daily_protein_target}
                 inputMode="numeric"
-                className={`${aInput} mt-1 w-32 font-normal`}
+                className={`${aInput} mt-1 !w-32 font-normal`}
               />
             </label>
             <ABtn variant="primary">Save target</ABtn>
@@ -467,7 +467,7 @@ async function ScanAllowancePanel({ id, tz }: { id: string; tz: string }) {
       >
         <label className="text-xs font-bold text-brand">
           Allowance
-          <select name="mode" defaultValue={mode} className={`${aInput} mt-1 w-44`}>
+          <select name="mode" defaultValue={mode} className={`${aInput} mt-1 !w-44`}>
             <option value="standard">Standard ({standard || SCAN_LIMIT_PER_DAY})</option>
             <option value="custom">A number I choose</option>
             <option value="unlimited">Unlimited</option>
@@ -479,7 +479,7 @@ async function ScanAllowancePanel({ id, tz }: { id: string; tz: string }) {
             name="limit"
             inputMode="numeric"
             defaultValue={a.custom && !a.unlimited ? a.limit : ""}
-            className={`${aInput} mt-1 w-28 font-normal`}
+            className={`${aInput} mt-1 !w-28 font-normal`}
           />
         </label>
         <label className="min-w-48 flex-1 text-xs font-bold text-brand">

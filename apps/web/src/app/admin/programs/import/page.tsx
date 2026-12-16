@@ -22,7 +22,7 @@ export default async function ImportPrograms({
         right={
           <Link
             href="/admin/programs"
-            className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40"
           >
             Back to trainings
           </Link>
@@ -71,7 +71,7 @@ export default async function ImportPrograms({
           <a
             href="/program-import-template.csv"
             download
-            className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+            className="mt-4 inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40"
           >
             Download the template (CSV)
           </a>

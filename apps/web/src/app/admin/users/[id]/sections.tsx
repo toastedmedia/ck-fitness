@@ -169,9 +169,7 @@ export function ScaledLine({
             stroke="#fff"
             strokeWidth="1.5"
           >
-            <title>
-              {labels[i]}: {values[i]} {unit}
-            </title>
+            <title>{`${labels[i]}: ${values[i]} ${unit}`}</title>
           </circle>
         ))}
       </svg>
@@ -1097,7 +1095,7 @@ export async function ActivityTab({
           <ol className="grid gap-5">
             {[...byDay.entries()].map(([day, list]) => (
               <li key={day}>
-                <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+                <h3 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-muted">
                   {new Date(`${day}T12:00:00Z`).toLocaleDateString("en-CA", {
                     weekday: "long",
                     day: "numeric",

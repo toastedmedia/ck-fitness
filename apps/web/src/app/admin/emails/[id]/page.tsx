@@ -1,3 +1,4 @@
+import { HowButton } from "@/components/admin/Guides";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ import {
 import { CampaignResults } from "@/components/admin/CampaignResults";
 import { EmailHeader } from "@/components/admin/EmailTabs";
 import { LineIcon, STAT_ICONS, StatCard } from "@/components/admin/StatCard";
-import { ABtn, aInput, Flash, Panel } from "@/components/admin/ui";
+import { ABtn, aInput, Flash, Panel, Back, btnCls } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import {
   allowanceNow,
@@ -184,18 +185,12 @@ export default async function CampaignPage({
       hour: "numeric",
       minute: "2-digit",
     });
-  const heroBtn =
-    "inline-flex min-h-10 items-center rounded-xl bg-white/12 px-4 text-xs font-bold text-white ring-1 ring-white/20 hover:bg-white/20";
+  const heroBtn = btnCls();
 
   return (
     <>
       <EmailHeader on="campaigns" />
-      <Link
-        href="/admin/emails/campaigns"
-        className="text-sm font-bold text-brand underline"
-      >
-        ← Campaigns
-      </Link>
+      <Back href="/admin/emails/campaigns">Campaigns</Back>
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.unscheduled ? (
         <Flash>Taken off the schedule. It is a draft again.</Flash>
@@ -223,27 +218,26 @@ export default async function CampaignPage({
       ) : null}
 
       {/* Status hero */}
-      <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+      <section className="overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white">
         <div className="flex flex-wrap items-start gap-5 p-5 sm:p-6">
           <span
-            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-accent text-on-accent"
             aria-hidden="true"
           >
             <LineIcon d={STAT_ICONS.send} className="size-7" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-              Campaign
-            </p>
-            <h2 className="font-display text-[26px] leading-tight">{c.name}</h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/75">
+            <h2 className="font-display text-[26px] leading-tight text-brand md:text-[30px]">
+              {c.name}
+            </h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span
                 className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
                 style={{ background: state.color }}
               >
                 {state.label}
               </span>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">
+              <span className="rounded-full bg-[#eceef5] px-2.5 py-0.5 text-xs font-bold text-brand">
                 {leads ? "To leads" : "To app members"}
               </span>
               <span className="min-w-0 truncate">Subject: {c.subject}</span>
@@ -254,7 +248,7 @@ export default async function CampaignPage({
               <>
                 <Link
                   href={`/admin/emails/${id}/edit?step=4`}
-                  className="inline-flex min-h-10 items-center rounded-xl bg-accent px-4 text-xs font-bold text-on-accent hover:brightness-105"
+                  className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-soft"
                 >
                   Continue: review and send
                 </Link>
@@ -273,7 +267,7 @@ export default async function CampaignPage({
                 <button
                   className={
                     c.paused_at
-                      ? "inline-flex min-h-10 items-center rounded-xl bg-accent px-4 text-xs font-bold text-on-accent"
+                      ? "inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-soft"
                       : heroBtn
                   }
                 >
@@ -293,14 +287,15 @@ export default async function CampaignPage({
             </form>
             {draft || c.status === "cancelled" ? (
               <form action={deleteCampaign.bind(null, id)}>
-                <button className="inline-flex min-h-10 items-center rounded-xl bg-white/12 px-4 text-xs font-bold text-[#ffb3c8] ring-1 ring-[#ffb3c8]/50 hover:bg-white/20">
+                <button className="inline-flex min-h-10 items-center rounded-[10px] border border-danger bg-white px-4 text-sm font-semibold text-danger hover:bg-[#fdf3f1]">
                   Delete
                 </button>
               </form>
             ) : null}
+            <HowButton />
           </div>
         </div>
-        <div className="border-t border-white/10 bg-white/5 px-5 py-4 sm:px-6">
+        <div className="border-t border-[#e3e5ee] px-5 py-4 sm:px-6">
           {draft ? (
             <p className="text-sm">
               {scheduledFor ? (
@@ -325,10 +320,10 @@ export default async function CampaignPage({
                   <b className="font-display text-xl">{c.sent}</b> of {c.total} sent
                   {c.failed ? ` · ${c.failed} failed` : ""}
                 </span>
-                <span className="text-white/70">{pctSent}%</span>
+                <span className="text-muted">{pctSent}%</span>
               </div>
               <div
-                className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/15"
+                className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#eceef5]"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -365,7 +360,7 @@ export default async function CampaignPage({
             <ABtn variant="primary">Yes, send now</ABtn>
             <Link
               href={`/admin/emails/${id}`}
-              className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-xs font-bold text-brand"
+              className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
             >
               Cancel
             </Link>

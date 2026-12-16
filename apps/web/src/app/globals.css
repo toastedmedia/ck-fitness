@@ -391,6 +391,47 @@ html[data-native] [data-design="v2"] nav.pill-nav {
   padding: 6px;
 }
 
+/* Admin (design 1, Dec 2026): the same heading face as the app, and room for the phone's bottom edge. */
+.admin-c {
+  --font-display: var(--font-cal), "Cal Sans", var(--font-jakarta), system-ui, sans-serif;
+  --heading-weight: 400;
+  --heading-tracking: 0;
+  --text-base: 1rem;
+  font-size: 15px;
+}
+.admin-c :is(h2, h3):not(.font-display) {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+@layer base {
+  /* A wide table scrolls inside its card instead of pushing the page sideways on a phone. */
+  .admin-c .grid > * {
+    min-width: 0;
+  }
+}
+.admin-c .font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+/* Wide rows of tabs scroll sideways without a scroll bar. */
+.admin-c nav {
+  scrollbar-width: none;
+}
+html[data-native] .admin-fab {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+html[data-native] .admin-bar {
+  bottom: env(safe-area-inset-bottom);
+}
+@media (max-width: 767px) {
+  html[data-native] .admin-save {
+    margin-bottom: env(safe-area-inset-bottom);
+  }
+}
+.admin-sheet {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
 /* Admin side panel (People -> Members): slides in from the right. */
 @keyframes panel-in {
   from {

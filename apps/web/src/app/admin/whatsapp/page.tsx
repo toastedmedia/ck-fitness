@@ -381,7 +381,7 @@ export default async function WhatsAppInbox({
               </details>
             </div>
           ) : (
-            <p className="text-sm text-muted">Choose a chat on the left.</p>
+            <p className="text-sm text-muted">Choose a chat from the list.</p>
           )}
         </Panel>
       </div>

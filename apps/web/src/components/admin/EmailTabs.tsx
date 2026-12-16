@@ -20,7 +20,7 @@ export function EmailHeader({ on }: { on: EmailTab }) {
         right={
           <Link
             href="/admin/emails/new"
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent shadow-sm hover:brightness-105"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-soft"
           >
             <span aria-hidden="true">+</span> Create campaign
           </Link>

@@ -137,9 +137,7 @@ export function BlockEditor({
             onClick={() => setSel(i)}
           >
             <div className="mb-1 flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                {NAME[b.kind]}
-              </span>
+              <span className="text-[13px] font-semibold text-muted">{NAME[b.kind]}</span>
               <span className="ml-auto flex gap-1">
                 <button
                   type="button"

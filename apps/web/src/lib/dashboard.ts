@@ -147,13 +147,16 @@ export async function loadDashboard(db: Db, range: DashRange, now = new Date()) 
     ),
   ];
 
-  // Member health rings, over the chosen range.
-  const trained = new Set([
-    ...done.filter((x) => inRange(x.completed_at)).map((x) => x.user_id),
-    ...notStaff(lessons)
-      .filter((l) => inRange(l.completed_at))
-      .map((l) => l.user_id),
-  ]);
+  // Member health rings, over the chosen range. Only people who finished setup count, on both sides.
+  const setUp = new Set(onboarded.map((p) => p.user_id));
+  const trained = new Set(
+    [
+      ...done.filter((x) => inRange(x.completed_at)).map((x) => x.user_id),
+      ...notStaff(lessons)
+        .filter((l) => inRange(l.completed_at))
+        .map((l) => l.user_id),
+    ].filter((id) => setUp.has(id)),
+  );
   const due = notStaff(workouts).filter(
     (x) =>
       x.scheduled_for >= startDay &&
@@ -161,7 +164,11 @@ export async function loadDashboard(db: Db, range: DashRange, now = new Date()) 
       x.status !== "rescheduled",
   );
   const dueDone = due.filter((x) => x.status === "completed").length;
-  const checked = new Set(notStaff(checkins).map((c) => c.user_id));
+  const checked = new Set(
+    notStaff(checkins)
+      .map((c) => c.user_id)
+      .filter((id) => setUp.has(id)),
+  );
   const app = notStaff(appStatus).filter((s) => s.push_state);
   const pushOn = app.filter((s) => s.push_state === "on").length;
   const base = onboarded.length;
@@ -237,7 +244,7 @@ export async function loadAttention(db: Db, now = new Date()) {
       .gte("created_at", week),
     db
       .from("bookings")
-      .select("starts_at,first_name,last_name")
+      .select("starts_at,first_name,last_name,goal")
       .eq("status", "booked")
       .gte("starts_at", new Date(`${today}T00:00:00-07:00`).toISOString())
       .lt("starts_at", new Date(`${today}T23:59:59-07:00`).toISOString())
@@ -253,6 +260,7 @@ export async function loadAttention(db: Db, now = new Date()) {
       starts_at: string;
       first_name: string;
       last_name: string;
+      goal: string | null;
     }[],
     pastDue: pastDue.count ?? 0,
     bounced: bounced.count ?? 0,

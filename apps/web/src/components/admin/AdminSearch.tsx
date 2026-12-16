@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { searchGuides } from "@ck/core";
+import { useGuides } from "./Guides";
 
 type Page = { href: string; label: string; place: string };
 type Hit = { kind: string; label: string; sub: string; href: string };
 
-/** ⌘K search: admin pages, members, leads and trainings in one box. */
+/** ⌘K search: admin pages, members, leads, trainings and guides in one box. */
 export function AdminSearch({
   open,
   onOpen,
@@ -17,6 +19,7 @@ export function AdminSearch({
   pages: Page[];
 }) {
   const router = useRouter();
+  const { guides } = useGuides();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [sel, setSel] = useState(0);
@@ -67,8 +70,16 @@ export function AdminSearch({
       .filter((x) => !s || `${x.label} ${x.place}`.toLowerCase().includes(s))
       .slice(0, s ? 6 : 12)
       .map((x) => ({ kind: x.place, label: x.label, sub: "", href: x.href }));
-    return [...hits, ...p];
-  }, [q, hits, pages]);
+    const g = searchGuides(q, guides)
+      .slice(0, 4)
+      .map((x) => ({
+        kind: "Guide",
+        label: x.title,
+        sub: "",
+        href: `/admin/guides/${x.slug}`,
+      }));
+    return [...hits, ...p, ...g];
+  }, [q, hits, pages, guides]);
 
   if (!open) return null;
   const go = (href: string) => {
@@ -85,7 +96,7 @@ export function AdminSearch({
       <div
         role="dialog"
         aria-label="Search"
-        className="w-[min(560px,92vw)] overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="w-[min(560px,92vw)] overflow-hidden rounded-[14px] bg-white shadow-2xl"
       >
         <input
           ref={input}
@@ -105,13 +116,15 @@ export function AdminSearch({
             }
             if (e.key === "Enter" && results[sel]) go(results[sel].href);
           }}
-          placeholder="Search members, leads, trainings, pages…"
+          placeholder="A person, a page or a how-to"
           aria-label="Search"
           className="w-full border-b border-line px-5 py-4 text-base outline-none"
         />
         <ul className="max-h-[50vh] overflow-auto p-2">
           {results.length === 0 ? (
-            <li className="px-3 py-3 text-sm text-muted">Nothing found.</li>
+            <li className="px-3 py-3 text-sm text-muted">
+              Nothing found. Ask the Assistant, it may know.
+            </li>
           ) : (
             results.map((r, i) => (
               <li key={`${r.href}-${i}`}>

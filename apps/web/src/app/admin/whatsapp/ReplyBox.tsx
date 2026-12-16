@@ -56,7 +56,7 @@ export function ReplyBox({ thread, open }: { thread: string; open: boolean }) {
           type="button"
           onClick={suggest}
           disabled={busy || !open}
-          className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand disabled:opacity-50"
+          className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand disabled:opacity-50"
         >
           {busy ? "Writing…" : "✨ Write a reply for me"}
         </button>

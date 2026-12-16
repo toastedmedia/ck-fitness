@@ -1,13 +1,16 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { coachCostUsd, notesBlock } from "@ck/core";
+import { coachCostUsd, correctionsBlock, guidesBlock, notesBlock } from "@ck/core";
+import { guidesFor } from "@/lib/knowledge";
 import { PRICES } from "@/lib/nutrition-ai";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { ASSISTANT_GUIDE } from "./guide.generated";
 import { loadNotes } from "./notes";
-import { ASSISTANT_RULES } from "./prompt";
+import { loadCorrections } from "./learning";
+import { ASSISTANT_RULES, STAFF_RULES } from "./prompt";
 import {
   ASSISTANT_TOOLS,
+  STAFF_TOOLS,
   TOOL_STATUS,
   runAssistantTool,
   type AssistantCard,
@@ -37,6 +40,9 @@ export async function* runAssistant(input: {
   db: ReturnType<typeof createAdminSupabase>;
   actor: string;
   actorName: string;
+  roles: string[];
+  /** Owners and admins: every tool. Other staff: how-to answers from their guides only. */
+  full: boolean;
   history: { role: "user" | "assistant"; content: string }[];
   question: string;
 }): AsyncGenerator<AssistantEvent> {
@@ -52,13 +58,25 @@ export async function* runAssistant(input: {
     dateStyle: "full",
     timeStyle: "short",
   });
+  const guides = guidesBlock(await guidesFor(input.roles));
+  const [notes, corrections] = await Promise.all([
+    // Owner notes can hold things meant for owners only, so other staff do not get them.
+    input.full ? loadNotes(input.db).catch(() => []) : [],
+    loadCorrections(input.db).catch(() => []),
+  ]);
+  const extra = [
+    input.full ? notesBlock(notes) : "",
+    input.full ? correctionsBlock(corrections) : "",
+    `Now: ${now} (Vancouver). You are talking to ${input.actorName}.`,
+  ].filter(Boolean);
   const system: Anthropic.TextBlockParam[] = [
-    { type: "text", text: ASSISTANT_RULES },
-    { type: "text", text: ASSISTANT_GUIDE, cache_control: { type: "ephemeral" } },
+    { type: "text", text: input.full ? ASSISTANT_RULES : STAFF_RULES },
     {
       type: "text",
-      text: `${notesBlock(await loadNotes(input.db).catch(() => []))}\n\nNow: ${now} (Vancouver). You are talking to ${input.actorName}.`,
+      text: input.full ? `${ASSISTANT_GUIDE}\n\n${guides}` : guides,
+      cache_control: { type: "ephemeral" },
     },
+    { type: "text", text: extra.join("\n\n") },
   ];
   const messages: Anthropic.MessageParam[] = [
     ...input.history.map((m) => ({ role: m.role, content: m.content })),
@@ -86,7 +104,7 @@ export async function* runAssistant(input: {
         model,
         max_tokens: 8000,
         system,
-        tools: ASSISTANT_TOOLS,
+        tools: input.full ? ASSISTANT_TOOLS : STAFF_TOOLS,
         messages,
         output_config: { effort: assistantEffort() },
       });
@@ -128,7 +146,11 @@ export async function* runAssistant(input: {
       const results: Anthropic.ToolResultBlockParam[] = [];
       for (const call of calls) {
         yield { t: "status", text: TOOL_STATUS[call.name] ?? "Working" };
-        const r = await runAssistantTool(call.name, call.input, ctx);
+        // Checked here too: staff can never reach an owner tool, whatever the model asks for.
+        const r =
+          input.full || STAFF_TOOLS.some((t) => t.name === call.name)
+            ? await runAssistantTool(call.name, call.input, ctx)
+            : { text: "Not available to this person.", isError: true };
         if (r.card) yield { t: "card", card: r.card };
         results.push({
           type: "tool_result",

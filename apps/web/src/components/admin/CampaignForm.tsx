@@ -88,8 +88,7 @@ const Field = ({
   </label>
 );
 
-const card =
-  "rounded-2xl bg-white p-5 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]";
+const card = "rounded-[14px] border border-[#e3e5ee] bg-white p-5 ";
 
 /** Small picture of a template: the real email, shrunk. */
 export function Thumb({ html }: { html: string }) {
@@ -726,7 +725,7 @@ export function CampaignForm({
                       }),
                     );
                 }}
-                className="mt-3 inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-xs font-bold text-white disabled:opacity-60"
+                className="mt-3 inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60"
               >
                 {resend.busy ? "Sending…" : "Resend the confirmation email (up to 40)"}
               </button>
@@ -934,7 +933,7 @@ export function CampaignForm({
                           : "Could not save the template.",
                       );
                     }}
-                    className="min-h-10 rounded-xl bg-brand px-4 text-xs font-bold text-on-brand"
+                    className="min-h-10 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand"
                   >
                     Save template
                   </button>
@@ -1242,7 +1241,7 @@ export function CampaignForm({
                 type="submit"
                 name="then"
                 value="schedule"
-                className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-on-brand shadow-sm"
+                className="min-h-11 rounded-[10px] bg-brand px-5 text-sm font-semibold text-on-brand"
               >
                 Schedule it
               </button>
@@ -1251,7 +1250,7 @@ export function CampaignForm({
                 type="submit"
                 name="then"
                 value="send"
-                className="min-h-11 rounded-xl bg-brand px-5 text-sm font-bold text-on-brand shadow-sm"
+                className="min-h-11 rounded-[10px] bg-brand px-5 text-sm font-semibold text-on-brand"
               >
                 {mode === "slow" ? "Start sending" : "Send now"}
               </button>
@@ -1262,12 +1261,12 @@ export function CampaignForm({
       </div>
 
       <input type="hidden" name="step" value={step} />
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-[#eef0f5] bg-white/95 py-3 backdrop-blur">
+      <div className="admin-save sticky bottom-[60px] z-10 flex flex-wrap items-center gap-2 border-t border-[#e3e5ee] bg-white/95 py-3 pr-16 md:bottom-0 md:pr-40 backdrop-blur">
         {step > 1 ? (
           <button
             type="button"
             onClick={() => setStep(step - 1)}
-            className="min-h-10 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand"
+            className="min-h-10 rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand"
           >
             ← Back
           </button>
@@ -1276,7 +1275,7 @@ export function CampaignForm({
           type="submit"
           name="then"
           value="draft"
-          className="min-h-10 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand"
+          className="min-h-10 rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand"
         >
           Save draft
         </button>
@@ -1288,7 +1287,7 @@ export function CampaignForm({
               setStep(step + 1);
               window.scrollTo({ top: 0 });
             }}
-            className="ml-auto min-h-10 rounded-xl bg-brand px-5 text-sm font-bold text-on-brand"
+            className="ml-auto min-h-10 rounded-[10px] bg-brand px-5 text-sm font-semibold text-on-brand"
           >
             Next: {STEPS[step]} →
           </button>

@@ -105,7 +105,7 @@ export function BlockGrid({ cells: initial }: { cells: DayCell[] }) {
         if (!row.length) return null;
         return (
           <section key={p.label} className="grid gap-2">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted">
+            <h3 className="text-[13px] font-semibold text-muted">
               {p.label[0]!.toUpperCase() + p.label.slice(1)}
             </h3>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">

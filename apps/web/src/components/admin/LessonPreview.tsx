@@ -103,7 +103,7 @@ export function LessonPreview({
         <button
           type="button"
           onClick={grab}
-          className="min-h-10 self-start rounded-xl border border-[#dfe3ec] px-3 text-xs font-bold text-brand"
+          className="min-h-10 self-start rounded-[10px] border border-[#c9ccda] px-3 text-sm font-semibold text-brand"
         >
           Use this frame as the thumbnail
         </button>

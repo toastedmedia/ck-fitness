@@ -78,7 +78,7 @@ export default async function Templates({
             return (
               <div
                 key={t.id}
-                className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+                className="overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white "
               >
                 <Thumb html={html} />
                 <div className="p-3">
@@ -89,7 +89,7 @@ export default async function Templates({
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link
                       href={`/admin/emails/new?template=${encodeURIComponent(t.id)}`}
-                      className="inline-flex min-h-9 items-center rounded-xl bg-brand px-3 text-xs font-bold text-on-brand"
+                      className="inline-flex min-h-9 items-center rounded-[10px] bg-brand px-3 text-xs font-semibold text-on-brand"
                     >
                       Use this
                     </Link>

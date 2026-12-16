@@ -25,6 +25,16 @@ Further staff are managed in **Admin -> Users -> (member) -> Staff roles**, owne
 | coach           | View programs, at-risk members, support requests                                            |
 | support         | View support requests and basic member info. Never sees body measurements or safety answers |
 
+## Knowledge base and Assistant learning
+
+- **Knowledge base** (bottom of the menu, all staff): step-by-step guides. **How this works** at the top of a page opens the
+  guide for that page. Owners and admins: **Write a guide**, or open one and press **Edit**; your version replaces the one
+  that came with Admin. Needs SQL 0055 (without it the shipped guides still work, but nothing can be saved).
+- **Settings -> Assistant -> Learning** (owners and admins): approve or dismiss corrections from **Not right**, turn questions
+  without an answer into guides, see the helpful score and the Monday look-back, or press **Look back now**.
+- Coaches, support and content managers can ask the Assistant how to do things. It gives them guides only: no member
+  information, no messages.
+
 ## Publishing a program
 
 Create draft -> add weeks and lessons (upload the video, instructions, PDF) -> **Preview as Free** and **Preview as Member** -> **Check and publish**

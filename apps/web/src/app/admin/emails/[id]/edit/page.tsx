@@ -1,10 +1,9 @@
 import { RESULT_FILTERS } from "@ck/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DEFAULT_DAILY_PLAN } from "@ck/core";
 import { CampaignForm } from "@/components/admin/CampaignForm";
-import { Flash, H1 } from "@/components/admin/ui";
+import { Flash, H1, Back } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { imageUrlOf, siteBase, type CampaignRow } from "@/lib/email/campaign";
 import { mailingAddress } from "@/lib/email/mailing";
@@ -40,12 +39,7 @@ export default async function EditCampaign({
   };
   return (
     <>
-      <Link
-        href="/admin/emails/campaigns"
-        className="text-sm font-bold text-brand underline"
-      >
-        ← Campaigns
-      </Link>
+      <Back href="/admin/emails/campaigns">Campaigns</Back>
       <H1 sub="Four steps: who gets it, the email, the subject, then send.">{c.name}</H1>
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.test ? (

@@ -54,7 +54,8 @@ with need(mig, kind, tbl, col) as (values
   ('0051','table','email_templates',null),
   ('0052','column','memberships','manual_kind'),
   ('0053','column','memberships','manual_monthly'),
-  ('0054','table','whatsapp_settings',null),('0054','table','whatsapp_threads',null),('0054','table','whatsapp_messages',null)
+  ('0054','table','whatsapp_settings',null),('0054','table','whatsapp_threads',null),('0054','table','whatsapp_messages',null),
+  ('0055','table','kb_guides',null),('0055','table','assistant_feedback',null),('0055','table','assistant_reviews',null)
 ), found as (
   select n.*, case n.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=n.tbl)

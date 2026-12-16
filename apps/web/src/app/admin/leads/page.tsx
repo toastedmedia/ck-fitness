@@ -20,6 +20,7 @@ import {
   td,
   tabBar,
   tabCls,
+  Groups,
 } from "@/components/admin/ui";
 import { LeadBoard, type BoardCard } from "@/components/admin/LeadBoard";
 import { LeadModal } from "@/components/admin/LeadModal";
@@ -192,19 +193,19 @@ export default async function LeadsPage({
           <div className="flex flex-wrap gap-2">
             <Link
               href="/admin/leads/import"
-              className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+              className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand"
             >
               Import
             </Link>
             <a
               href={`/admin/leads/export${sp.tag ? `?tag=${sp.tag}` : ""}`}
-              className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+              className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand"
             >
               Export
             </a>
             <Link
               href={`${here}&add=1#add`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent shadow-sm"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-soft"
             >
               <span aria-hidden="true">+</span> Add contact
             </Link>
@@ -286,40 +287,15 @@ export default async function LeadsPage({
         />
       </div>
 
-      <nav aria-label="Stages" className="grid grid-cols-3 gap-2 md:grid-cols-6">
-        {CRM_STAGES.map((st) => {
-          const n = all.filter((c) => c.stage === st.key).length;
-          const on = view === "list" && sp.stage === st.key;
-          return (
-            <Link
-              key={st.key}
-              href={`/admin/leads?view=list&stage=${st.key}`}
-              aria-current={on ? "page" : undefined}
-              className={`rounded-2xl p-3 ring-1 ${on ? "text-white ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
-              style={on ? { background: STAGE_COLOR[st.key] } : undefined}
-            >
-              <span
-                className="block font-display text-2xl leading-none tabular-nums"
-                style={on ? undefined : { color: STAGE_COLOR[st.key] }}
-              >
-                {n.toLocaleString("en-CA")}
-              </span>
-              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
-                {st.label}
-              </span>
-              <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#eceef4]">
-                <span
-                  className="block h-full rounded-full"
-                  style={{
-                    width: `${all.length ? Math.max(3, (n / all.length) * 100) : 0}%`,
-                    background: on ? "#fff" : STAGE_COLOR[st.key],
-                  }}
-                />
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Groups
+        label="Stages"
+        items={CRM_STAGES.map((st) => ({
+          href: `/admin/leads?view=list&stage=${st.key}`,
+          n: all.filter((c) => c.stage === st.key).length.toLocaleString("en-CA"),
+          label: st.label,
+          on: view === "list" && sp.stage === st.key,
+        }))}
+      />
 
       <form
         className="flex flex-wrap items-end gap-2 rounded-2xl bg-page p-3"
@@ -582,7 +558,7 @@ export default async function LeadsPage({
       <details
         id="add"
         open={Boolean(sp.add || (sp.error && !openLead))}
-        className="scroll-mt-20 rounded-2xl bg-white p-5 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+        className="scroll-mt-20 rounded-[14px] border border-[#e3e5ee] bg-white p-5 "
       >
         <summary className="cursor-pointer font-display text-base text-brand">
           + Add a contact by hand

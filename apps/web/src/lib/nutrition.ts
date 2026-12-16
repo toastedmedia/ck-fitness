@@ -3,14 +3,13 @@ import { notFound } from "next/navigation";
 import { isTester, parseTesters } from "@ck/core";
 import { getContext, type AppContext } from "@/lib/app";
 import { isNativeApp } from "@/lib/native";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { getViewer } from "@/lib/viewer";
 import { getSwitches } from "@/lib/switches";
 
 /** Emails that see Nutrition before it is on for everyone: Admin -> Settings list plus the built-in default. */
-export async function nutritionTesters(
-  supabase: AppContext["supabase"],
-): Promise<string[]> {
-  const { data } = await supabase
+export async function nutritionTesters(): Promise<string[]> {
+  const { data } = await createAdminSupabase()
     .from("app_settings")
     .select("value")
     .eq("key", "nutrition_testers")
@@ -21,7 +20,7 @@ export async function nutritionTesters(
 /** Is Nutrition switched on for this member, and may she use it? (No page redirects: for Home, Profile, cron-like checks.) */
 export async function nutritionAccess(ctx: AppContext) {
   const { viewer } = await getViewer();
-  const tester = isTester(ctx.user.email, await nutritionTesters(ctx.supabase));
+  const tester = isTester(ctx.user.email, await nutritionTesters());
   const staffPreview = viewer.staffRoles.some((r) => r === "owner" || r === "admin");
   // Owners and admins see it on their own phones too, so they can test before members get it.
   const on = (await getSwitches()).nutrition || tester || staffPreview;

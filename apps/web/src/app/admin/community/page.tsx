@@ -200,7 +200,7 @@ export default async function AdminCommunity({
         <select
           name="days"
           aria-label="Mute length"
-          className="min-h-10 rounded-xl border border-[#dfe3ec] bg-surface px-2 text-xs"
+          className="min-h-10 rounded-[10px] border border-[#c9ccda] bg-surface px-2 text-sm"
         >
           {MUTE_OPTIONS.map(([d, l]) => (
             <option key={d} value={d}>
@@ -235,13 +235,13 @@ export default async function AdminCommunity({
         right={
           <Link
             href="/community"
-            className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40"
           >
             Open community
           </Link>
         }
       >
-        Community moderation
+        Community
       </H1>
       {sp.saved ? <Flash>Done.</Flash> : null}
       {sp.error ? <Flash bad>Please write something first.</Flash> : null}

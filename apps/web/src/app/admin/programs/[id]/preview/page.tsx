@@ -116,21 +116,20 @@ export default async function Preview({
         but members only see published trainings.
       </Flash>
 
-      <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+      <section className="overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white">
         <div className="flex flex-wrap items-start gap-5 p-5 sm:p-6">
           <span
-            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent font-display text-2xl text-on-accent"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-accent font-display text-2xl text-on-accent"
             aria-hidden="true"
           >
             {String(p.title ?? "?").charAt(0)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-              Training
-            </p>
-            <h2 className="font-display text-[26px] leading-tight">{p.title}</h2>
+            <h2 className="font-display text-[26px] leading-tight text-brand md:text-[30px]">
+              {p.title}
+            </h2>
             {p.short_description ? (
-              <p className="mt-1 text-sm text-white/75">{p.short_description}</p>
+              <p className="mt-1 text-sm text-muted">{p.short_description}</p>
             ) : null}
             <div className="mt-2 flex flex-wrap gap-2">
               <span
@@ -139,24 +138,24 @@ export default async function Preview({
                 {allowed ? "Open to this member" : "Locked for this member"}
               </span>
               {!p.published ? (
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">
+                <span className="rounded-full bg-[#eceef5] px-2.5 py-0.5 text-xs font-bold text-brand">
                   Draft
                 </span>
               ) : null}
               {!forMembers ? (
-                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">
+                <span className="rounded-full bg-[#eceef5] px-2.5 py-0.5 text-xs font-bold text-brand">
                   Selected members only
                 </span>
               ) : null}
             </div>
           </div>
           <span
-            className={`inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-bold ${allowed ? "bg-accent text-on-accent" : "bg-white/12 ring-1 ring-white/20"}`}
+            className={`inline-flex min-h-10 items-center rounded-xl px-4 text-sm font-bold ${allowed ? "bg-accent text-on-accent" : "bg-[#eceef5] text-brand"}`}
           >
             {allowed ? "Button: Start training" : "🔒 Sees the membership offer"}
           </span>
         </div>
-        <dl className="grid grid-cols-2 gap-4 border-t border-white/10 bg-white/5 px-5 py-4 sm:grid-cols-4 sm:px-6">
+        <dl className="grid grid-cols-2 gap-4 border-t border-[#e3e5ee] px-5 py-4 sm:grid-cols-4 sm:px-6">
           {[
             ["Weeks or modules", String(weeks.length)],
             ["Lessons", String(all.length)],
@@ -164,10 +163,8 @@ export default async function Preview({
             ["Total time", minutes ? `${minutes} min` : "-"],
           ].map(([k, v]) => (
             <div key={k}>
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-white/60">
-                {k}
-              </dt>
-              <dd className="text-sm font-semibold">{v}</dd>
+              <dt className="text-[13px] font-semibold text-muted">{k}</dt>
+              <dd className="text-[15px] font-semibold text-brand">{v}</dd>
             </div>
           ))}
         </dl>
@@ -208,7 +205,7 @@ export default async function Preview({
                 return (
                   <article
                     key={s.id}
-                    className="rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+                    className="rounded-[14px] border border-[#e3e5ee] bg-white p-4 "
                   >
                     <header className="flex items-center gap-3">
                       <span

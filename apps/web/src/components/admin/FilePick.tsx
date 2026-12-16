@@ -25,7 +25,7 @@ export function FilePick({
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <label
-        className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border-2 border-brand bg-brand px-4 text-sm font-bold text-on-brand focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-brand-soft ${disabled ? "pointer-events-none opacity-60" : ""}`}
+        className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-brand bg-brand px-4 text-sm font-semibold text-on-brand focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-brand-soft ${disabled ? "pointer-events-none opacity-60" : ""}`}
       >
         <svg
           viewBox="0 0 24 24"

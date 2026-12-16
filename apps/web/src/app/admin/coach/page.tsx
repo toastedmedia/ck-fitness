@@ -82,7 +82,7 @@ export default async function AdminCoachPage({
   const topic = COACH_TOPICS.some((t) => t.key === sp.topic) ? sp.topic! : null;
   const qFilter = QFILTERS.some((f) => f.key === sp.f) ? sp.f! : "all";
   const ops = roles.some((r) => OPS.includes(r));
-  const settings = await loadCoachSettings(supabase);
+  const settings = await loadCoachSettings();
   const day = new Date(Date.now() - 86400_000).toISOString();
   const week = new Date(Date.now() - 7 * 86400_000).toISOString();
   const month = new Date(Date.now() - 30 * 86400_000).toISOString();
@@ -386,9 +386,7 @@ export default async function AdminCoachPage({
                       ["Cost, last 30 days", `about US$${cost.toFixed(2)}`],
                     ].map(([k, v]) => (
                       <div key={k} className="rounded-xl bg-[#f7f8fb] px-3 py-2">
-                        <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                          {k}
-                        </dt>
+                        <dt className="text-[13px] font-semibold text-muted">{k}</dt>
                         <dd className="text-sm font-semibold text-brand">{v}</dd>
                       </div>
                     ))}
@@ -472,7 +470,7 @@ export default async function AdminCoachPage({
                 return (
                   <li
                     key={s.id}
-                    className="rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+                    className="rounded-[14px] border border-[#e3e5ee] bg-white p-4 "
                     style={{ borderTop: `4px solid ${kind.color}` }}
                   >
                     <form action={decideSuggestion} className="flex flex-col gap-2">
@@ -587,7 +585,7 @@ export default async function AdminCoachPage({
                   ).map((n) => (
                     <li
                       key={n.id}
-                      className={`rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] ${n.active ? "" : "opacity-70"}`}
+                      className={`rounded-[14px] border border-[#e3e5ee] bg-white p-4  ${n.active ? "" : "opacity-70"}`}
                     >
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   AUTOMATION_TRIGGERS,
@@ -14,7 +13,7 @@ import { StepPicture } from "@/components/admin/StepPicture";
 import { BodyField } from "@/components/admin/BodyField";
 import { EmailHeader } from "@/components/admin/EmailTabs";
 import { LineIcon, STAT_ICONS } from "@/components/admin/StatCard";
-import { ABtn, Flash, Panel, Status, aInput } from "@/components/admin/ui";
+import { ABtn, Flash, Panel, Status, aInput, Back } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin";
 import { LEAD_EMAIL_REASON, type AutomationRow } from "@/lib/automations";
 import { imageUrlOf, siteBase } from "@/lib/email/campaign";
@@ -125,12 +124,7 @@ export default async function AutomationPage({
     <>
       <EmailHeader on="automations" />
       <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href="/admin/emails/series"
-          className="text-sm font-bold text-brand underline"
-        >
-          ← All automations
-        </Link>
+        <Back href="/admin/emails/series">All automations</Back>
         <h2 className="font-display text-2xl text-brand">
           {a ? a.name : "New automation"}
         </h2>

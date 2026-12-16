@@ -81,7 +81,7 @@ function Avatar({ name }: { name: string }) {
 }
 const CAL_ICON = "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4";
 const ghostLink =
-  "inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40";
+  "inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40";
 const SAVED: Record<string, string> = {
   booked: "Booked. It is in the calendar and the lead is in Leads.",
   status: "Updated.",
@@ -295,7 +295,7 @@ export default async function CalendarPage({
             </Link>
             <a
               href={settingsView || blockView ? "/admin/calendar#book" : "#book"}
-              className="inline-flex min-h-10 items-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand shadow-sm"
+              className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand"
             >
               + Add a booking
             </a>
@@ -460,7 +460,7 @@ export default async function CalendarPage({
                           <>
                             <a
                               href={`tel:${b.phone}`}
-                              className="inline-flex min-h-10 items-center rounded-xl bg-brand px-3 text-xs font-bold text-on-brand shadow-sm"
+                              className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-3 text-sm font-semibold text-on-brand"
                             >
                               Call {b.phone}
                             </a>
@@ -468,7 +468,7 @@ export default async function CalendarPage({
                               href={`https://wa.me/${digits(b.phone)}`}
                               target="_blank"
                               rel="noopener"
-                              className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-3 text-xs font-bold text-brand shadow-sm"
+                              className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-3 text-sm font-semibold text-brand"
                             >
                               WhatsApp
                             </a>
@@ -975,7 +975,7 @@ export default async function CalendarPage({
                   </p>
                   <a
                     href="/api/google/connect"
-                    className="mt-3 inline-flex min-h-11 items-center rounded-button bg-brand px-5 text-sm font-bold text-on-brand"
+                    className="mt-3 inline-flex min-h-11 items-center rounded-[10px] bg-brand px-5 text-sm font-semibold text-on-brand"
                   >
                     Connect Google Calendar
                   </a>

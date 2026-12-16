@@ -2685,3 +2685,63 @@ describe("WhatsApp inbox (0054)", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("knowledge base, Assistant learning and staff-only settings (0055)", () => {
+  const OWNER = "00000000-0000-0000-0000-000000005501";
+  const COACH = "00000000-0000-0000-0000-000000005502";
+  const MEMBER = "00000000-0000-0000-0000-000000005503";
+
+  beforeAll(async () => {
+    for (const u of [OWNER, COACH, MEMBER]) await addUser(db, u);
+    await db.query(
+      "insert into public.staff_roles (user_id, role) values ($1,'owner'), ($2,'coach')",
+      [OWNER, COACH],
+    );
+    await db.query(
+      `insert into public.app_settings (key, value) values ('assistant_inbox', '[]'), ('daily_goals', '{}')
+       on conflict (key) do nothing`,
+    );
+    await db.query(
+      "insert into public.kb_guides (slug, place, title, steps) values ('waiver', 'start', 'Print a waiver', array['Press Print'])",
+    );
+    await db.query(
+      "insert into public.assistant_feedback (kind, question, question_key) values ('question', 'How do I print a waiver?', 'print waiver')",
+    );
+    await db.query("insert into public.assistant_reviews (week) values ('2026-12-14')");
+  });
+
+  it("lets members read the settings the app needs, and not what the team's tools keep", async () => {
+    for (const who of [MEMBER, COACH])
+      await asUser(db, who, async () => {
+        const r = await db.query<{ key: string }>("select key from public.app_settings");
+        const keys = r.rows.map((x) => x.key);
+        expect(keys).toContain("daily_goals");
+        expect(keys).not.toContain("assistant_inbox");
+      });
+    await asUser(db, OWNER, async () => {
+      const r = await db.query<{ key: string }>("select key from public.app_settings");
+      expect(r.rows.map((x) => x.key)).toContain("assistant_inbox");
+    });
+  });
+
+  it("keeps guides and what the Assistant learned on the server", async () => {
+    for (const who of [MEMBER, COACH, OWNER])
+      await asUser(db, who, async () => {
+        for (const t of ["kb_guides", "assistant_feedback", "assistant_reviews"])
+          expect((await db.query(`select * from public.${t}`)).rows).toHaveLength(0);
+        await expect(
+          db.query(
+            "insert into public.kb_guides (slug, place, title) values ('x', 'start', 'X y z')",
+          ),
+        ).rejects.toThrow();
+      });
+  });
+
+  it("keeps one open row for the same question", async () => {
+    await expect(
+      db.query(
+        "insert into public.assistant_feedback (kind, question, question_key) values ('question', 'Print waivers?', 'print waiver')",
+      ),
+    ).rejects.toThrow();
+  });
+});

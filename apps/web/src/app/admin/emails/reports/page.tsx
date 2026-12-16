@@ -95,7 +95,7 @@ export default async function Reports({
               id="c"
               name="c"
               defaultValue={pick.id}
-              className={`${aInput} w-auto max-w-full`}
+              className={`${aInput} !w-auto max-w-full`}
             >
               {tracked.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -104,7 +104,7 @@ export default async function Reports({
               ))}
             </AutoSubmitSelect>
             <noscript>
-              <button className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand">
+              <button className="min-h-10 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand">
                 Show
               </button>
             </noscript>

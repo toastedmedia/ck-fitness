@@ -118,7 +118,7 @@ export function BookPanel({
                     setCustom(false);
                     setTime(f.time);
                   }}
-                  className={`min-h-10 rounded-full border-2 px-3 text-xs font-bold ${!custom && time === f.time ? "border-brand bg-brand text-on-brand" : "border-line text-brand"}`}
+                  className={`min-h-10 rounded-[10px] border-2 px-3 text-sm font-semibold ${!custom && time === f.time ? "border-brand bg-brand text-on-brand" : "border-line text-brand"}`}
                 >
                   {f.label}
                 </button>
@@ -187,7 +187,7 @@ export function BookPanel({
       </label>
       <button
         disabled={!custom && !time}
-        className="min-h-11 rounded-button bg-brand px-4 text-sm font-bold text-on-brand disabled:opacity-50"
+        className="min-h-11 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand disabled:opacity-50"
       >
         {custom
           ? `Book ${short(day)}`

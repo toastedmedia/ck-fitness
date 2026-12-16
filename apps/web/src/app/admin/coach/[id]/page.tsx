@@ -1,8 +1,8 @@
+import { HowButton } from "@/components/admin/Guides";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PlaceEyebrow } from "@/components/admin/PlaceEyebrow";
-import { Panel, Status } from "@/components/admin/ui";
+import { Panel, Status, Back } from "@/components/admin/ui";
 import { CoachText } from "@/components/coach/CoachText";
 import { audit, requireStaff } from "@/lib/admin";
 
@@ -75,31 +75,24 @@ export default async function AdminCoachChat({
   const days = list.map((m) => dateOf(m.created_at));
   return (
     <>
-      <PlaceEyebrow />
-      <Link
-        href="/admin/coach?tab=chats"
-        className="text-sm font-bold text-brand underline"
-      >
-        ← All chats
-      </Link>
-      <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+      <Back href="/admin/coach?tab=chats">All chats</Back>
+      <section className="overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white">
         <div className="flex flex-wrap items-center gap-4 p-5 sm:p-6">
           <span
-            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl text-on-accent"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-accent font-display text-xl text-on-accent"
             aria-hidden="true"
           >
             {init}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-              Ask Coach chat
-            </p>
-            <h1 className="font-display text-[24px] leading-tight">{convo.title}</h1>
-            <p className="mt-1 text-sm text-white/75">
+            <h1 className="font-display text-[26px] leading-tight text-brand md:text-[30px]">
+              {convo.title}
+            </h1>
+            <p className="mt-1 text-sm text-muted">
               with{" "}
               <Link
                 href={`/admin/users/${convo.user_id}`}
-                className="font-bold text-white underline"
+                className="font-semibold text-brand underline"
               >
                 {name}
               </Link>{" "}
@@ -108,12 +101,13 @@ export default async function AdminCoachChat({
           </div>
           <Link
             href={`/admin/users/${convo.user_id}`}
-            className="inline-flex min-h-10 items-center rounded-xl bg-white/12 px-4 text-sm font-bold ring-1 ring-white/20 hover:bg-white/20"
+            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:bg-[#f5f6fa]"
           >
-            Open her profile
+            Open the profile
           </Link>
+          <HowButton />
         </div>
-        <dl className="grid grid-cols-2 gap-4 border-t border-white/10 bg-white/5 px-5 py-4 sm:grid-cols-4 sm:px-6">
+        <dl className="grid grid-cols-2 gap-4 border-t border-[#e3e5ee] px-5 py-4 sm:grid-cols-4 sm:px-6">
           {[
             ["Questions", String(asked)],
             ["Helpful", String(helpful)],
@@ -121,10 +115,8 @@ export default async function AdminCoachChat({
             ["Cost", `US$${cost.toFixed(3)}`],
           ].map(([k, v]) => (
             <div key={k}>
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-white/60">
-                {k}
-              </dt>
-              <dd className="text-sm font-semibold">{v}</dd>
+              <dt className="text-[13px] font-semibold text-muted">{k}</dt>
+              <dd className="text-[15px] font-semibold text-brand">{v}</dd>
             </div>
           ))}
         </dl>
@@ -137,7 +129,7 @@ export default async function AdminCoachChat({
               {list.map((m, i) => {
                 const sep =
                   i === 0 || days[i] !== days[i - 1] ? (
-                    <p className="my-1 text-center text-[11px] font-bold uppercase tracking-wider text-muted">
+                    <p className="my-1 text-center text-[13px] font-semibold text-muted">
                       {days[i]}
                     </p>
                   ) : null;

@@ -144,7 +144,7 @@ export function MemberImport({
             <select
               value={programId}
               onChange={(e) => setProgramId(e.target.value)}
-              className="mt-1 min-h-10 w-full rounded-xl border border-[#dfe3ec] bg-surface px-3 text-sm font-normal"
+              className="mt-1 min-h-10 w-full rounded-[10px] border border-[#c9ccda] bg-surface px-3 text-sm font-normal"
             >
               <option value="">No training, just create their accounts</option>
               {programs.map((p) => (
@@ -160,7 +160,7 @@ export function MemberImport({
               value={tag}
               onChange={(e) => setTag(e.target.value)}
               maxLength={30}
-              className="mt-1 min-h-10 w-full rounded-xl border border-[#dfe3ec] bg-surface px-3 text-sm font-normal"
+              className="mt-1 min-h-10 w-full rounded-[10px] border border-[#c9ccda] bg-surface px-3 text-sm font-normal"
               placeholder="imported"
             />
           </label>
@@ -185,7 +185,7 @@ export function MemberImport({
             type="button"
             onClick={run}
             disabled={busy}
-            className="min-h-11 self-start rounded-button bg-brand px-6 text-sm font-bold text-on-brand disabled:opacity-60"
+            className="min-h-11 self-start rounded-[10px] bg-brand px-6 text-sm font-semibold text-on-brand disabled:opacity-60"
           >
             {busy ? `Importing ${done} of ${total}...` : `Import ${total} people`}
           </button>
@@ -216,7 +216,7 @@ export function MemberImport({
             <button
               type="button"
               onClick={report}
-              className="min-h-10 rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+              className="min-h-10 rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
             >
               Download the report (CSV)
             </button>

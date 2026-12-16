@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { AdminAssistant } from "@/components/admin/AdminAssistant";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { GuidesProvider } from "@/components/admin/Guides";
 import { ALL_STAFF, requireStaff } from "@/lib/admin";
+import { navCounts } from "@/lib/admin-counts";
+import { guidesFor } from "@/lib/knowledge";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -10,7 +13,8 @@ export const metadata: Metadata = {
 };
 
 const ALL = ["owner", "admin", "coach", "content_manager", "support"];
-/** Seven places. Every page lives inside one, so the menu stays short as features grow. */
+/** Seven places. Every page lives inside one, so the menu stays short as features grow. The knowledge
+ *  base is a fixed button at the foot of the menu, not an eighth place. */
 type Place = "today" | "people" | "coach" | "content" | "messages" | "money" | "settings";
 const PLACES: { key: Place; label: string }[] = [
   { key: "today", label: "Today" },
@@ -114,25 +118,29 @@ const NAV: { place: Place; href: string; label: string; roles: string[] }[] = [
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { roles } = await requireStaff(ALL_STAFF);
+  const { roles, db } = await requireStaff(ALL_STAFF);
+  const ops = roles.some((r) => OPS_ROLES.includes(r));
+  const [guides, counts] = await Promise.all([guidesFor(roles), navCounts(db, ops)]);
   const visible = NAV.filter((n) => n.roles.some((r) => roles.includes(r as never)));
   const places = PLACES.map((p) => ({
     key: p.key,
     label: p.label,
     items: visible
       .filter((n) => n.place === p.key)
-      .map(({ href, label }) => ({ href, label })),
+      .map(({ href, label }) => ({ href, label, n: counts[href] })),
   })).filter((p) => p.items.length);
   return (
-    <div className="admin-c min-h-dvh bg-white md:pl-64">
-      <AdminNav places={places} />
-      <main
-        id="main"
-        className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 md:px-8 md:py-8"
-      >
-        {children}
-      </main>
-      {roles.some((r) => OPS_ROLES.includes(r)) ? <AdminAssistant /> : null}
-    </div>
+    <GuidesProvider guides={guides} canEdit={ops}>
+      <div className="admin-c min-h-dvh bg-white md:pl-[250px]">
+        <AdminNav places={places} />
+        <main
+          id="main"
+          className="mx-auto flex max-w-[1320px] flex-col gap-4 px-4 pb-40 pt-5 md:px-9 md:pb-28 md:pt-8"
+        >
+          {children}
+        </main>
+        <AdminAssistant full={ops} />
+      </div>
+    </GuidesProvider>
   );
 }

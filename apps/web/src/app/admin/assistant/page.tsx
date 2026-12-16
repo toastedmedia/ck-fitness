@@ -3,6 +3,7 @@ import { dayKey, readFollowups } from "@ck/core";
 import { ABtn, Flash, H1, Panel, Tile, aInput } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { autoDraftOn, loadInbox, loadStyle } from "@/lib/assistant/inbox";
+import { waitingCount } from "@/lib/assistant/learning";
 import { loadNotes } from "@/lib/assistant/notes";
 import { listScheduledPushes, readSummary } from "@/lib/assistant/scheduled";
 import { loadAssistantSettings, ownersAndAdmins } from "@/lib/assistant/settings";
@@ -14,6 +15,7 @@ import {
   saveAssistantDrafting,
   saveAssistantSummary,
 } from "./actions";
+import { AssistantTabs } from "./Tabs";
 
 export const metadata: Metadata = { title: "Assistant settings" };
 
@@ -49,7 +51,7 @@ export default async function AssistantSettingsPage({
 }) {
   const sp = await searchParams;
   const { db } = await requireStaff(OPS);
-  const [s, people, auto, summary, notes, style, inbox, pushes, follow] =
+  const [s, people, auto, summary, notes, style, inbox, pushes, follow, waiting] =
     await Promise.all([
       loadAssistantSettings(db),
       ownersAndAdmins(db),
@@ -64,6 +66,7 @@ export default async function AssistantSettingsPage({
         .select("value")
         .eq("key", "assistant_followups")
         .maybeSingle(),
+      waitingCount(db),
     ]);
   const today = dayKey(new Date(), "America/Vancouver");
   const followToday = readFollowups(
@@ -75,9 +78,10 @@ export default async function AssistantSettingsPage({
 
   return (
     <>
-      <H1 sub="How the Admin assistant drafts, alerts and remembers. Only owners and admins can use it or get its alerts.">
+      <H1 sub="How it drafts, alerts and remembers. Owners and admins can have it look people up and prepare messages; the rest of the team can ask it how things work.">
         Assistant
       </H1>
+      <AssistantTabs on="settings" waiting={waiting} />
       {sp.saved && SAVED[sp.saved] ? <Flash>{SAVED[sp.saved]}</Flash> : null}
       {sp.error === "note" ? <Flash bad>Type the note first.</Flash> : null}
       {sp.error === "notes_full" ? (

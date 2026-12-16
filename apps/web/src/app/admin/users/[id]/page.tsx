@@ -13,6 +13,7 @@ import { StatCard, LineIcon } from "@/components/admin/StatCard";
 import { Ring, TrendChart } from "@/components/admin/TrendChart";
 import {
   ABtn,
+  Back,
   Flash,
   Panel,
   Status,
@@ -146,12 +147,7 @@ export default async function AdminClient({
 
   const head = (
     <>
-      <Link
-        href="/admin/users"
-        className="inline-flex min-h-9 items-center gap-1 text-sm font-bold text-brand underline"
-      >
-        <span aria-hidden="true">&larr;</span> All members
-      </Link>
+      <Back href="/admin/users">All members</Back>
       <MemberHero db={db} id={id} p={p} />
       {sp.saved ? <Flash>Saved.</Flash> : null}
       {sp.sent ? (
@@ -621,7 +617,7 @@ export default async function AdminClient({
     const limits = (flags.limitations ?? "").trim();
     const editLink = `/admin/users/${id}?tab=questionnaire&edit=1`;
     const ghostLink =
-      "inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40";
+      "inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40";
     return (
       <>
         {head}
@@ -650,7 +646,7 @@ export default async function AdminClient({
             <div
               className={`rounded-xl p-3 ${limits ? "bg-[#fbeceb] ring-1 ring-[#f1c7c1]" : "bg-[#f7f8fb]"}`}
             >
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-[13px] font-semibold text-muted">
                 Injuries or limitations
               </dt>
               <dd
@@ -662,7 +658,7 @@ export default async function AdminClient({
             <div
               className={`rounded-xl p-3 ${pregnant ? "bg-[#fbeceb] ring-1 ring-[#f1c7c1]" : "bg-[#f7f8fb]"}`}
             >
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-[13px] font-semibold text-muted">
                 Pregnant or postpartum
               </dt>
               <dd
@@ -672,7 +668,7 @@ export default async function AdminClient({
               </dd>
             </div>
             <div className="rounded-xl bg-[#f7f8fb] p-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              <dt className="text-[13px] font-semibold text-muted">
                 Safety acknowledgement
               </dt>
               <dd className="mt-1 text-sm font-semibold text-brand">
@@ -760,9 +756,7 @@ export default async function AdminClient({
                     key={k}
                     className={`rounded-xl bg-[#f7f8fb] px-3 py-2 ${String(v ?? "").length > 40 ? "sm:col-span-2" : ""}`}
                   >
-                    <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                      {k}
-                    </dt>
+                    <dt className="text-[13px] font-semibold text-muted">{k}</dt>
                     <dd className="mt-0.5 text-sm font-semibold text-brand capitalize-first">
                       {label(v)}
                     </dd>
@@ -1276,7 +1270,7 @@ export default async function AdminClient({
                       : null;
                   return (
                     <div key={x.k} className="rounded-xl bg-[#f7f8fb] px-3 py-2">
-                      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
+                      <span className="flex items-center gap-1.5 text-[13px] font-semibold text-muted">
                         <span
                           className="size-2 rounded-full"
                           style={{ background: x.c }}
@@ -1477,7 +1471,7 @@ export default async function AdminClient({
               <div className="grid gap-5">
                 {weeks.map((wk) => (
                   <section key={wk}>
-                    <h3 className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+                    <h3 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-muted">
                       Week of {shortDay(wk)}
                       <span className="h-px flex-1 bg-[#eef0f5]" aria-hidden="true" />
                       <span className="normal-case tracking-normal">

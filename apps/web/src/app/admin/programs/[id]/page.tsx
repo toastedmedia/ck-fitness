@@ -1,3 +1,4 @@
+import { HowButton } from "@/components/admin/Guides";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TRAINING_ANNOUNCE_DEFAULT } from "@ck/core";
@@ -11,6 +12,7 @@ import {
   aInput,
   tabBar,
   tabCls,
+  Back,
 } from "@/components/admin/ui";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { Ring } from "@/components/admin/TrendChart";
@@ -253,36 +255,30 @@ export default async function EditProgram({
 
   return (
     <>
-      <Link
-        href="/admin/programs"
-        className="-mb-2 self-start text-sm font-bold text-brand underline"
-      >
-        ← All trainings
-      </Link>
-      <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+      <Back href="/admin/programs">All trainings</Back>
+      <section className="overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white">
         <div className="flex flex-wrap items-center gap-5 p-5">
-          <div className="aspect-video w-40 shrink-0 overflow-hidden rounded-xl bg-white/10">
+          <div className="aspect-video w-40 shrink-0 overflow-hidden rounded-xl bg-[#eceef5]">
             {cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={cover} alt="" className="size-full object-cover" />
             ) : (
-              <span className="grid size-full place-items-center text-[11px] text-white/60">
+              <span className="grid size-full place-items-center text-[11px] text-muted">
                 No cover yet
               </span>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-              Content · Training
-            </p>
-            <h1 className="font-display text-[26px] leading-tight">{p.title}</h1>
+            <h1 className="font-display text-[26px] leading-tight text-brand md:text-[30px]">
+              {p.title}
+            </h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
               <span
                 className={`rounded-full px-2.5 py-0.5 font-bold ${p.published ? "bg-[#2F8A4E] text-white" : "bg-accent text-on-accent"}`}
               >
                 {p.published ? "Published" : "Draft"}
               </span>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-bold">
+              <span className="rounded-full bg-[#eceef5] px-2.5 py-0.5 font-bold text-brand">
                 {{
                   free: "Free",
                   member: "Member",
@@ -301,19 +297,20 @@ export default async function EditProgram({
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/admin/programs/${id}/preview?as=free`}
-              className="inline-flex min-h-10 items-center rounded-xl bg-white/12 px-4 text-sm font-bold ring-1 ring-white/20 hover:bg-white/20"
+              className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:bg-[#f5f6fa]"
             >
               Preview as Free
             </Link>
             <Link
               href={`/admin/programs/${id}/preview?as=member`}
-              className="inline-flex min-h-10 items-center rounded-xl bg-accent px-4 text-sm font-bold text-on-accent"
+              className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-soft"
             >
               Preview as Member
             </Link>
+            <HowButton />
           </div>
         </div>
-        <dl className="grid grid-cols-2 gap-4 border-t border-white/10 bg-white/5 px-5 py-4 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-4 border-t border-[#e3e5ee] px-5 py-4 sm:grid-cols-4">
           {(
             [
               ["Phases", String(secs.filter((x) => isHeading(x)).length)],
@@ -326,10 +323,8 @@ export default async function EditProgram({
             ] as const
           ).map(([label, value]) => (
             <div key={label}>
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-white/60">
-                {label}
-              </dt>
-              <dd className="text-sm font-semibold">{value}</dd>
+              <dt className="text-[13px] font-semibold text-muted">{label}</dt>
+              <dd className="text-[15px] font-semibold text-brand">{value}</dd>
             </div>
           ))}
         </dl>
@@ -422,7 +417,7 @@ export default async function EditProgram({
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <aside
-          className={`rounded-2xl bg-white p-3 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] ${view === "details" || view === "settings" || view === "progress" || view === "access" ? "" : "order-2 lg:order-none"}`}
+          className={`rounded-[14px] border border-[#e3e5ee] bg-white p-3  ${view === "details" || view === "settings" || view === "progress" || view === "access" ? "" : "order-2 lg:order-none"}`}
           aria-label="Training outline"
         >
           <OutlineDnd programId={id} enabled={canEdit}>
@@ -448,7 +443,7 @@ export default async function EditProgram({
                     data-type="phase"
                   >
                     <div
-                      className={`flex min-h-11 items-center gap-2 rounded-xl bg-brand px-2 pr-12 text-sm font-bold text-on-brand ${view === "week" && selWeek?.id === s.id ? "ring-2 ring-accent" : ""}`}
+                      className={`flex min-h-11 items-center gap-2 rounded-[10px] bg-brand px-2 pr-12 text-sm font-semibold text-on-brand ${view === "week" && selWeek?.id === s.id ? "ring-2 ring-accent" : ""}`}
                     >
                       <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] uppercase tracking-wider text-on-accent">
                         Phase
@@ -680,7 +675,7 @@ export default async function EditProgram({
                     ))}
                     {canEdit ? (
                       <form action={createLesson.bind(null, id, s.id)}>
-                        <button className="my-1 min-h-10 w-full rounded-xl border border-dashed border-line px-3 text-left text-sm font-bold text-accent-strong hover:bg-page">
+                        <button className="my-1 min-h-10 w-full rounded-[10px] border border-dashed border-line px-3 text-left text-sm font-semibold text-accent-strong hover:bg-page">
                           + Add lesson
                         </button>
                       </form>
@@ -962,14 +957,14 @@ export default async function EditProgram({
                       </p>
                       {[...tagGroups.entries()].map(([group, list]) => (
                         <div key={group} className="flex flex-col gap-1.5">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-muted">
+                          <span className="text-[13px] font-semibold text-muted">
                             {group}
                           </span>
                           <div className="flex flex-wrap gap-1.5">
                             {list.map((t) => (
                               <label
                                 key={t.id}
-                                className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-[#dfe3ec] bg-surface px-3 text-xs font-bold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+                                className="inline-flex min-h-9 cursor-pointer items-center rounded-[10px] border border-[#c9ccda] bg-surface px-3 text-xs font-semibold text-brand has-[:checked]:border-brand has-[:checked]:bg-brand has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
                               >
                                 <input
                                   type="checkbox"
@@ -1078,7 +1073,7 @@ export default async function EditProgram({
                   ).map(([name, label, hint]) => (
                     <label
                       key={name}
-                      className="flex min-h-11 items-start gap-3 rounded-xl border border-line p-3 text-sm"
+                      className="flex min-h-11 items-start gap-3 rounded-[10px] border border-line p-3 text-sm"
                     >
                       <input
                         type="checkbox"
@@ -1098,7 +1093,7 @@ export default async function EditProgram({
                     <ABtn variant="primary">Save settings</ABtn>
                     <button
                       formAction={applyLearningToAll.bind(null, id)}
-                      className="min-h-10 rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+                      className="min-h-10 rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
                     >
                       Apply these switches to all trainings
                     </button>
@@ -1360,13 +1355,13 @@ export default async function EditProgram({
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     href={`/admin/emails/new?mode=has&training=${id}`}
-                    className="inline-flex min-h-10 items-center rounded-button bg-brand px-4 text-sm font-bold text-white"
+                    className="inline-flex min-h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-white"
                   >
                     Email people who have this training
                   </Link>
                   <Link
                     href={`/admin/emails/new?mode=lacks&training=${id}`}
-                    className="inline-flex min-h-10 items-center rounded-button border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+                    className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
                   >
                     Email people who do NOT have it
                   </Link>
@@ -1454,14 +1449,14 @@ export default async function EditProgram({
                       <button
                         name="mode"
                         value="test"
-                        className="min-h-10 rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+                        className="min-h-10 rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
                       >
                         Send a test to me
                       </button>
                       <button
                         name="mode"
                         value="send"
-                        className="min-h-10 rounded-xl bg-brand px-4 text-sm font-bold text-white"
+                        className="min-h-10 rounded-[10px] bg-brand px-4 text-sm font-semibold text-white"
                       >
                         Send announcement
                       </button>
@@ -1474,9 +1469,7 @@ export default async function EditProgram({
                 </form>
                 {pastAnnounce.length ? (
                   <div className="mt-4 border-t border-line pt-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
-                      Sent before
-                    </h3>
+                    <h3 className="text-[13px] font-semibold text-muted">Sent before</h3>
                     <ul className="mt-1 text-sm">
                       {pastAnnounce.map((c) => (
                         <li key={c.id} className="py-1">
@@ -1520,7 +1513,7 @@ export default async function EditProgram({
                   label="Completed it"
                   value={progress.completed}
                 />
-                <div className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]">
+                <div className="flex items-center gap-4 rounded-[14px] border border-[#e3e5ee] bg-white p-4 ">
                   <Ring value={progress.averagePercent} color="#C79A3B" size={72} />
                   <span className="text-sm font-semibold text-muted">
                     Average progress
@@ -1542,7 +1535,7 @@ export default async function EditProgram({
                   </form>
                   <a
                     href={`/admin/programs/${id}/progress`}
-                    className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] px-4 text-sm font-bold text-brand"
+                    className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] px-4 text-sm font-semibold text-brand"
                   >
                     Download CSV
                   </a>
@@ -1695,7 +1688,7 @@ export default async function EditProgram({
                       <input
                         name="title"
                         required
-                        className={`${aInput} w-48`}
+                        className={`${aInput} !w-48`}
                         placeholder="Week title"
                         aria-label="Week title"
                       />
@@ -1723,7 +1716,7 @@ export default async function EditProgram({
                   )}
                   <Link
                     href={`/admin/programs/${id}?week=${selWeek.id}&confirm=delete`}
-                    className="inline-flex min-h-10 items-center rounded-xl border-2 border-danger px-4 text-sm font-bold text-danger"
+                    className="inline-flex min-h-10 items-center rounded-[10px] border-2 border-danger px-4 text-sm font-semibold text-danger"
                   >
                     Delete {kindOf(selWeek.section_type).toLowerCase()}
                   </Link>
@@ -1780,7 +1773,7 @@ export default async function EditProgram({
                   </form>
                   <Link
                     href={`/admin/programs/${id}?lesson=${selLesson.id}&confirm=delete`}
-                    className="inline-flex min-h-10 items-center rounded-xl border-2 border-danger px-4 text-sm font-bold text-danger"
+                    className="inline-flex min-h-10 items-center rounded-[10px] border-2 border-danger px-4 text-sm font-semibold text-danger"
                   >
                     Delete lesson
                   </Link>
@@ -1929,7 +1922,7 @@ function LessonForm({
           <button
             name="intent"
             value="save"
-            className="min-h-11 rounded-button border border-[#dfe3ec] px-5 text-sm font-bold text-brand"
+            className="min-h-11 rounded-[10px] border border-[#c9ccda] px-5 text-sm font-semibold text-brand"
           >
             Save
           </button>
@@ -1937,7 +1930,7 @@ function LessonForm({
             <button
               name="intent"
               value="unpublish"
-              className="min-h-11 rounded-button border border-[#dfe3ec] px-5 text-sm font-bold text-brand"
+              className="min-h-11 rounded-[10px] border border-[#c9ccda] px-5 text-sm font-semibold text-brand"
             >
               Save and unpublish
             </button>
@@ -1945,7 +1938,7 @@ function LessonForm({
             <button
               name="intent"
               value="publish"
-              className="min-h-11 rounded-button bg-accent px-5 text-sm font-bold text-on-accent"
+              className="min-h-11 rounded-[10px] bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-soft"
             >
               Save and publish
             </button>

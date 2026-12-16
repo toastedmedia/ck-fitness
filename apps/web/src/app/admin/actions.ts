@@ -1583,12 +1583,12 @@ export async function sendTestEmail(formData: FormData): Promise<void> {
 }
 
 /** Users page: add or remove a tag for every ticked member. */
-export async function bulkTag(formData: FormData): Promise<void> {
+export async function bulkTag(want: "add" | "remove", formData: FormData): Promise<void> {
   const { supabase, user, db } = await requireStaff(OPS);
   const back = str(formData, "back") || "/admin/users";
   const safeBack = back.startsWith("/admin/users") ? back : "/admin/users";
   const ids = cleanIds(formData.getAll("ids"));
-  const mode = str(formData, "mode") === "remove" ? "remove" : "add";
+  const mode = want === "remove" ? "remove" : "add";
   if (!ids.length) redirect(`${safeBack}${safeBack.includes("?") ? "&" : "?"}bulk=none`);
   const existing = str(formData, "tag_id");
   const typed = str(formData, "new_tag", 30);

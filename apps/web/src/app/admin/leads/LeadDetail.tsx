@@ -1,3 +1,4 @@
+import { HowButton } from "@/components/admin/Guides";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -12,7 +13,7 @@ import {
   timeLabel,
   zonedTime,
 } from "@ck/core";
-import { ABtn, Flash, Status, aInput } from "@/components/admin/ui";
+import { ABtn, Flash, Status, aInput, Back } from "@/components/admin/ui";
 import { LineIcon } from "@/components/admin/StatCard";
 import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
 import { BookPanel, type BookDay } from "@/components/admin/BookPanel";
@@ -92,16 +93,15 @@ const ICON = {
 /** A white card with a coloured icon beside its title (design C). */
 function Card({
   title,
-  icon,
-  color,
   right,
   id,
   className = "",
   children,
 }: {
   title: string;
-  icon: string;
-  color: string;
+  /** Kept for the callers; the calm design shows the title alone. */
+  icon?: string;
+  color?: string;
   right?: React.ReactNode;
   id?: string;
   className?: string;
@@ -110,17 +110,10 @@ function Card({
   return (
     <section
       id={id}
-      className={`rounded-2xl bg-white p-5 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5] ${className}`}
+      className={`rounded-[14px] border border-[#e3e5ee] bg-white p-5  ${className}`}
     >
       <header className="mb-3 flex items-center gap-3">
-        <span
-          className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
-          style={{ background: color }}
-          aria-hidden="true"
-        >
-          <LineIcon d={icon} className="size-[18px]" />
-        </span>
-        <h2 className="min-w-0 flex-1 font-display text-base text-brand">{title}</h2>
+        <h2 className="min-w-0 flex-1 text-base font-bold text-brand">{title}</h2>
         {right}
       </header>
       {children}
@@ -313,15 +306,11 @@ export async function LeadDetail({
 
   return (
     <>
-      {inModal ? null : (
-        <Link href="/admin/leads" className="text-sm font-bold text-brand underline">
-          ← All leads
-        </Link>
-      )}
-      <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+      {inModal ? null : <Back href="/admin/leads">All leads</Back>}
+      <section className="overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white">
         <div className="flex flex-wrap items-center gap-4 p-5">
           <div
-            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent font-display text-xl text-on-accent"
+            className="grid size-14 shrink-0 place-items-center rounded-full bg-accent font-display text-xl text-on-accent"
             aria-hidden="true"
           >
             {name
@@ -332,13 +321,13 @@ export async function LeadDetail({
               .toUpperCase() || "?"}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-              Lead
-            </p>
-            <h1 id="lead-title" className="font-display text-[26px] leading-tight">
+            <h1
+              id="lead-title"
+              className="font-display text-[26px] leading-tight text-brand md:text-[30px]"
+            >
               {name}
             </h1>
-            <p className="mt-0.5 text-sm text-white/75">
+            <p className="mt-0.5 text-sm text-muted">
               {sourceLabel(c.source)} · added {stamp(c.created_at)}
               {Object.keys(c.utm ?? {}).length
                 ? ` · ${Object.entries(c.utm)
@@ -348,13 +337,13 @@ export async function LeadDetail({
                 : ""}
               {c.email_consent_at ? " · said yes to emails" : ""}
             </p>
-            <p className="truncate text-sm text-white/75">
+            <p className="truncate text-sm text-muted">
               {[c.email, c.phone].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
         <ol
-          className="grid grid-cols-3 gap-px bg-white/10 sm:grid-cols-6"
+          className="grid grid-cols-3 gap-px border-t border-[#e3e5ee] bg-[#e3e5ee] sm:grid-cols-6"
           aria-label="Stage"
         >
           {CRM_STAGES.map((st, i) => {
@@ -365,7 +354,7 @@ export async function LeadDetail({
               <li
                 key={st.key}
                 aria-current={on ? "step" : undefined}
-                className={`px-3 py-2.5 text-center text-[11px] font-bold ${on ? "bg-accent text-on-accent" : past ? "bg-white/15 text-white" : "bg-brand text-white/50"}`}
+                className={`px-3 py-2.5 text-center text-[13px] font-semibold ${on ? "bg-accent text-on-accent" : past ? "bg-[#eceef5] text-brand" : "bg-white text-muted"}`}
               >
                 {past ? "✓ " : ""}
                 {st.label}
@@ -404,7 +393,7 @@ export async function LeadDetail({
           <>
             <a
               href={`tel:${c.phone}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand shadow-sm"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand"
             >
               <LineIcon d={ICON.phone} className="size-4" /> Call {c.phone}
             </a>
@@ -412,7 +401,7 @@ export async function LeadDetail({
               href={`https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(`Hi ${c.first_name || "there"}, this is Chanveer from Chardikala Fitness.`)}`}
               target="_blank"
               rel="noopener"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand"
             >
               <LineIcon d={ICON.chat} className="size-4 text-[#25A35A]" /> WhatsApp
             </a>
@@ -421,31 +410,32 @@ export async function LeadDetail({
         {c.email ? (
           <a
             href={`mailto:${c.email}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand"
           >
             <LineIcon d={ICON.mail} className="size-4 text-[#2E7FC0]" /> Email
           </a>
         ) : null}
         <a
           href="#book-consult"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent shadow-sm hover:brightness-105"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-soft"
         >
           <LineIcon d={ICON.calendar} className="size-4" /> Book a consult
         </a>
         {c.user_id ? (
           <Link
             href={`/admin/users/${c.user_id}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe3ec] bg-white px-4 text-sm font-bold text-brand shadow-sm"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand"
           >
             <LineIcon d={ICON.user} className="size-4 text-[#5B4BD6]" /> App account →
           </Link>
         ) : null}
+        <HowButton />
       </div>
 
       {canConvert && c.stage !== "client" ? (
         <details
           id="became-client"
-          className="group rounded-2xl bg-white shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-2 ring-[#2F8A4E]/40"
+          className="group rounded-[14px] border border-[#2F8A4E]/50 bg-white"
           open={c.stage === "consult_done" || undefined}
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-4">
@@ -588,7 +578,7 @@ export async function LeadDetail({
                 type="submit"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2F8A4E] px-5 text-sm font-bold text-white shadow-sm hover:brightness-110"
               >
-                Make her a client
+                Make a client
               </button>
             </div>
           </form>
@@ -634,19 +624,10 @@ export async function LeadDetail({
         ].map((s) => (
           <div
             key={s.label}
-            className="flex min-w-0 items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+            className="flex min-w-0 items-center gap-3 rounded-[14px] border border-[#e3e5ee] bg-white p-3 "
           >
-            <span
-              className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
-              style={{ background: s.color }}
-              aria-hidden="true"
-            >
-              <LineIcon d={s.icon} className="size-[18px]" />
-            </span>
             <span className="min-w-0">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">
-                {s.label}
-              </dt>
+              <dt className="text-[13px] font-semibold text-muted">{s.label}</dt>
               <dd className="truncate text-sm font-bold text-brand">{s.value}</dd>
             </span>
           </div>
@@ -754,7 +735,7 @@ export async function LeadDetail({
                     aria-hidden="true"
                   />
                   <div className="min-w-0 flex-1 text-sm">
-                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                    <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
                       <b className="text-brand">{KIND_LABEL[a.kind] ?? a.kind}</b>
                       <span>{stamp(a.created_at)}</span>
                       {a.created_by ? (
@@ -773,7 +754,7 @@ export async function LeadDetail({
                           </button>
                         </form>
                       ) : null}
-                    </p>
+                    </div>
                     <p className="mt-0.5 whitespace-pre-wrap break-words">{a.body}</p>
                   </div>
                 </li>
@@ -1072,7 +1053,7 @@ export async function LeadDetail({
             ) : null}
             {runList.length ? (
               <>
-                <h3 className="mt-4 text-xs font-bold uppercase tracking-wider text-muted">
+                <h3 className="mt-4 text-[13px] font-semibold text-muted">
                   Automatic emails
                 </h3>
                 <ul className="mt-2 grid gap-1.5 text-sm">

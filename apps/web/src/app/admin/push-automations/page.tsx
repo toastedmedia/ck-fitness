@@ -53,7 +53,7 @@ export default async function PushAutomations({
         right={
           <Link
             href="/admin/notifications"
-            className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40"
           >
             Send one push now
           </Link>
@@ -239,7 +239,7 @@ export default async function PushAutomations({
                         <select
                           name={`${key}.hour`}
                           defaultValue={r.hour}
-                          className={`${aInput} w-36`}
+                          className={`${aInput} !w-36`}
                         >
                           {Array.from({ length: 24 }, (_, h) => (
                             <option key={h} value={h}>
@@ -327,7 +327,7 @@ export default async function PushAutomations({
             })}
           </div>
         </Panel>
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-[0_2px_14px_rgba(20,27,54,0.12)] ring-1 ring-[#eef0f5] backdrop-blur">
+        <div className="admin-save sticky bottom-[72px] z-10 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#e3e5ee] bg-white/95 p-3 pr-20 md:bottom-3 md:pr-44 backdrop-blur">
           <ABtn variant="primary">Save automatic pushes</ABtn>
           <span className="text-xs text-muted">
             Saves every card on this page. Changes apply from the next hourly run.

@@ -80,7 +80,7 @@ export default async function AndroidTestPage() {
             </p>
             <a
               href="/api/admin/android"
-              className="mt-3 inline-flex min-h-11 items-center rounded-button bg-brand px-4 text-sm font-bold text-on-brand"
+              className="mt-3 inline-flex min-h-11 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand"
             >
               Download the Android app
             </a>
@@ -111,8 +111,7 @@ export default async function AndroidTestPage() {
             </li>
           </ol>
           <p className="mt-2 text-xs text-muted">
-            Push notifications are not in the Android app yet (they need a Firebase
-            project). Apple Health is iPhone only. Everything else is the same live app.
+            Apple Health is iPhone only. Everything else is the same live app.
           </p>
         </Panel>
       </div>

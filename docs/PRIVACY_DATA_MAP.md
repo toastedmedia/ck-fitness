@@ -62,3 +62,13 @@ Database rules `staff_can_view_client()` / `staff_can_view_photos()` / `staff_ca
 | Consultation booking: email (hashed) and the booking event                                                                            | Meta Conversions API (Schedule)                                                    | Only when a booking is confirmed on /consult                                     |
 | Consultation time, name, phone, email, goal                                                                                           | Google Calendar of the connected coach (Admin -> Calendar)                         | Only after the coach connects Google; removed from it when cancelled             |
 | Browser cookies `_ga`, `_fbp`, `_fbc`, our `ck_ev` (10-minute event hand-off)                                                         | Set in the browser                                                                 | Explained in the Privacy Policy (Cookies)                                        |
+
+## Admin knowledge base and Assistant learning (2026-12-16)
+
+| Data                                                                              | Table              | Who can read                                              |
+| --------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------- |
+| Guides the owners wrote or changed                                                | kb_guides          | Server only; staff through Admin                          |
+| Staff questions, ratings and corrections of the Assistant (staff member, wording) | assistant_feedback | Server only; owners and admins through Assistant learning |
+| Monday look-back (counts and suggestions)                                         | assistant_reviews  | Server only; owners and admins                            |
+
+Staff are asked not to write member details in guides or corrections.

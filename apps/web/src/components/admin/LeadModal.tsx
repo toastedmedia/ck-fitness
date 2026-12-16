@@ -49,7 +49,7 @@ export function LeadModal({
             ref={closeRef}
             type="button"
             onClick={close}
-            className="inline-flex min-h-10 items-center gap-1 rounded-button border border-[#dfe3ec] bg-surface px-4 text-sm font-bold text-brand"
+            className="inline-flex min-h-10 items-center gap-1 rounded-[10px] border border-[#c9ccda] bg-surface px-4 text-sm font-semibold text-brand"
           >
             Close <span aria-hidden="true">×</span>
           </button>

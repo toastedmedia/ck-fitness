@@ -1,3 +1,4 @@
+import { HowButton } from "@/components/admin/Guides";
 import Link from "next/link";
 import {
   addDays,
@@ -112,17 +113,15 @@ export async function MemberHero({
     : null;
   const fact = (label: string, value: string) => (
     <div>
-      <dt className="text-[11px] font-bold uppercase tracking-wider text-white/60">
-        {label}
-      </dt>
-      <dd className="text-sm font-semibold">{value}</dd>
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="text-[15px] font-semibold text-brand">{value}</dd>
     </div>
   );
   return (
-    <section className="overflow-hidden rounded-2xl bg-brand text-white shadow-[0_8px_30px_rgba(20,27,54,0.18)]">
+    <section className="overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white">
       <div className="flex flex-wrap items-center gap-5 p-5 sm:p-6">
         <div
-          className="grid size-16 shrink-0 place-items-center rounded-2xl bg-accent font-display text-2xl text-on-accent"
+          className="grid size-16 shrink-0 place-items-center rounded-full bg-accent font-display text-2xl text-on-accent"
           aria-hidden="true"
         >
           {(
@@ -130,28 +129,27 @@ export async function MemberHero({
           ).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-            People
-          </p>
-          <h1 className="font-display text-[28px] leading-tight">{name}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/75">
+          <h1 className="font-display text-[26px] leading-tight text-brand md:text-[30px]">
+            {name}
+          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
             <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${plan === "Free" ? "bg-white/15 text-white" : plan === "Billing problem" ? "bg-[#f6efd6] text-[#6f5712]" : "bg-accent text-on-accent"}`}
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${plan === "Free" ? "bg-[#eceef5] text-brand" : plan === "Billing problem" ? "bg-[#f6efd6] text-[#6f5712]" : "bg-accent text-on-accent"}`}
             >
               {plan}
             </span>
             {roles.length ? (
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">
+              <span className="rounded-full bg-[#eceef5] px-2.5 py-0.5 text-xs font-bold text-brand">
                 Staff: {roles.join(", ")}
               </span>
             ) : null}
             {quiet ? (
-              <span className="rounded-full bg-[#D9578A] px-2.5 py-0.5 text-xs font-bold">
+              <span className="rounded-full bg-[#b83f6f] px-2.5 py-0.5 text-xs font-bold text-white">
                 Quiet {quiet}
               </span>
             ) : null}
             {!p.onboarding_complete ? (
-              <span className="rounded-full bg-[#D9772A] px-2.5 py-0.5 text-xs font-bold">
+              <span className="rounded-full bg-[#a8530f] px-2.5 py-0.5 text-xs font-bold text-white">
                 Setup not finished
               </span>
             ) : null}
@@ -166,7 +164,7 @@ export async function MemberHero({
             <>
               <a
                 href={`tel:${ph}`}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/12 px-4 text-sm font-bold ring-1 ring-white/20 hover:bg-white/20"
+                className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:bg-[#f5f6fa]"
               >
                 <Icon d={ICONS.phone} className="size-4" /> Call
               </a>
@@ -174,7 +172,7 @@ export async function MemberHero({
                 href={`https://wa.me/${ph.length === 10 ? "1" : ""}${ph}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/12 px-4 text-sm font-bold ring-1 ring-white/20 hover:bg-white/20"
+                className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:bg-[#f5f6fa]"
               >
                 <Icon d={ICONS.chat} className="size-4" /> WhatsApp
               </a>
@@ -183,14 +181,15 @@ export async function MemberHero({
           {p.email ? (
             <a
               href={`mailto:${p.email}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent hover:brightness-105"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-soft"
             >
               <Icon d={ICONS.mail} className="size-4" /> Email
             </a>
           ) : null}
+          <HowButton />
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-4 border-t border-white/10 bg-white/5 px-5 py-4 sm:grid-cols-4 sm:px-6">
+      <dl className="grid grid-cols-2 gap-4 border-t border-[#e3e5ee] px-5 py-4 sm:grid-cols-4 sm:px-6">
         {fact(
           "Joined",
           new Date(p.created_at).toLocaleDateString("en-CA", {
@@ -466,25 +465,13 @@ export async function MemberOverview({
       </span>
     );
   };
-  const stat = (
-    icon: string,
-    bg: string,
-    label: string,
-    value: React.ReactNode,
-    note: React.ReactNode,
-  ) => (
-    <div className="rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]">
-      <div className="flex items-center gap-3">
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-xl text-white"
-          style={{ background: bg }}
-        >
-          <Icon d={icon} />
-        </span>
-        <span className="text-sm font-semibold text-muted">{label}</span>
-      </div>
-      <b className="mt-3 block font-display text-3xl tabular-nums text-brand">{value}</b>
-      <span className="mt-1 block text-xs font-semibold">{note}</span>
+  const stat = (label: string, value: React.ReactNode, note: React.ReactNode) => (
+    <div className="rounded-[14px] border border-[#e3e5ee] bg-white p-4 ">
+      <span className="text-sm font-semibold text-brand">{label}</span>
+      <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
+        {value}
+      </b>
+      <span className="mt-0.5 block text-[13px] font-medium">{note}</span>
     </div>
   );
 
@@ -521,31 +508,11 @@ export async function MemberOverview({
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stat(
-          ICONS.dumbbell,
-          "#2F8A4E",
-          "Workouts done",
-          wkPair.now,
-          trend(wkPair.now, wkPair.before),
-        )}
-        {stat(
-          ICONS.play,
-          "#5B4BD6",
-          "Lessons finished",
-          lsPair.now,
-          trend(lsPair.now, lsPair.before),
-        )}
-        {stat(
-          ICONS.check,
-          "#D9578A",
-          "Daily check-ins",
-          dcPair.now,
-          trend(dcPair.now, dcPair.before),
-        )}
+        {stat("Workouts done", wkPair.now, trend(wkPair.now, wkPair.before))}
+        {stat("Lessons finished", lsPair.now, trend(lsPair.now, lsPair.before))}
+        {stat("Daily check-ins", dcPair.now, trend(dcPair.now, dcPair.before))}
         {canSeeRecords
           ? stat(
-              ICONS.scale,
-              "#C79A3B",
               "Weight now",
               lastW ? (
                 <>
@@ -573,8 +540,6 @@ export async function MemberOverview({
               ),
             )
           : stat(
-              ICONS.scale,
-              "#C79A3B",
               "Weekly check-ins",
               weekly4,
               <span className="text-muted">in the last 4 weeks</span>,
@@ -716,9 +681,7 @@ export async function MemberOverview({
                   />
                   {xy.map((q, i) => (
                     <circle key={i} cx={q[0]} cy={q[1]} r="3" fill="#C79A3B">
-                      <title>
-                        {short(wPts[i].log_date)}: {wVals[i]} {unit}
-                      </title>
+                      <title>{`${short(wPts[i].log_date)}: ${wVals[i]} ${unit}`}</title>
                     </circle>
                   ))}
                 </svg>

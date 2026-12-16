@@ -15,6 +15,7 @@ import {
   loadWeeklyPlan,
   makeWeeklyPlan,
   sendReadyReply,
+  rateAssistantAnswer,
   scheduleAssistantEmail,
   sendAssistantEmail,
   sendAssistantPush,
@@ -49,6 +50,7 @@ type Msg = {
   content: string;
   cards?: Card[];
   error?: boolean;
+  rated?: "helpful" | "wrong";
 };
 
 const KEY = "ck-admin-assistant";
@@ -66,7 +68,116 @@ const STARTERS = [
   "What's scheduled to go out?",
   "Reply to the help requests that are waiting",
   "Draft replies to this week's new enquiries",
+  "How do I turn a lead into a client?",
 ];
+
+/** What coaches, support and content staff can start with (how-to answers only). */
+const STAFF_STARTERS = [
+  "How do I answer a help request?",
+  "How do I log a call from the call list?",
+  "How do I block time in the calendar?",
+  "How do I publish a training?",
+  "Someone cannot sign in. What do I do?",
+];
+
+/** Helpful / Not right under an answer. A correction waits for an owner before it is used. */
+function Rate({
+  question,
+  answer,
+  rated,
+  full,
+  onRated,
+}: {
+  question: string;
+  answer: string;
+  rated?: "helpful" | "wrong";
+  full: boolean;
+  onRated: (r: "helpful" | "wrong") => void;
+}) {
+  const [fixing, setFixing] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const small =
+    "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold text-brand";
+  const send = async (kind: "helpful" | "wrong", fix = "") => {
+    setBusy(true);
+    try {
+      const ok = await rateAssistantAnswer({ kind, question, answer, note: fix });
+      if (!ok) throw new Error("not saved");
+      onRated(kind);
+      setFixing(false);
+      setNote(
+        kind === "helpful"
+          ? "Thank you."
+          : fix.trim()
+            ? full
+              ? "Saved. Approve it in Assistant learning and I will use it from then on."
+              : "Thank you. An owner checks it, then I use it."
+            : "Thank you. I will look at this one on Monday.",
+      );
+    } catch {
+      setNote("That did not save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (note || rated)
+    return (
+      <p role="status" className="mt-1 px-1 text-xs text-muted">
+        {note ?? (rated === "helpful" ? "Marked helpful." : "Marked not right.")}
+      </p>
+    );
+  return fixing ? (
+    <div className="mt-2 grid gap-2 rounded-2xl bg-white p-3 ring-1 ring-[#dfe3ec]">
+      <label className="grid gap-1 text-xs font-bold text-brand">
+        What should it have said?
+        <span className="font-medium text-muted">
+          Please leave out member names and details.
+        </span>
+        <textarea
+          rows={3}
+          autoFocus
+          maxLength={1500}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="w-full rounded-xl border border-[#dfe3ec] px-3 py-2 text-sm font-medium"
+        />
+      </label>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => send("wrong", text)}
+          className={`${small} bg-brand !text-on-brand`}
+        >
+          {text.trim() ? "Save the correction" : "Just mark it not right"}
+        </button>
+        <button type="button" onClick={() => setFixing(false)} className={small}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  ) : (
+    <div className="mt-1.5 flex gap-1.5">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => send("helpful")}
+        className={`${small} bg-[#e9ebf3] hover:bg-[#dfe2ec]`}
+      >
+        Helpful
+      </button>
+      <button
+        type="button"
+        onClick={() => setFixing(true)}
+        className={`${small} bg-[#e9ebf3] hover:bg-[#dfe2ec]`}
+      >
+        Not right
+      </button>
+    </div>
+  );
+}
 
 function Inl({ parts }: { parts: CoachInline[] }) {
   return (
@@ -412,8 +523,11 @@ function ReadyCard({ item, onDone }: { item: InboxItem; onDone: () => void }) {
   );
 }
 
-/** The Admin assistant: a chat button on every admin page (owners and admins). */
-export function AdminAssistant() {
+/**
+ * The Admin assistant: a chat button on every admin page. Owners and admins get everything; other
+ * staff (`full` is false) get how-to answers from the staff guides.
+ */
+export function AdminAssistant({ full }: { full: boolean }) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -438,7 +552,7 @@ export function AdminAssistant() {
   }, []);
   // Replies drafted on their own, fetched each time the chat opens.
   useEffect(() => {
-    if (!open) return;
+    if (!open || !full) return;
     loadReadyReplies()
       .then((r) => {
         setReady(r);
@@ -457,7 +571,7 @@ export function AdminAssistant() {
           }
       })
       .catch(() => {});
-  }, [open]);
+  }, [open, full]);
   const doPlanItem = (title: string, request: string) => {
     if (plan) {
       const next = [...new Set([...planDone, title])];
@@ -531,6 +645,7 @@ export function AdminAssistant() {
   // "Since your last visit": counts of what arrived since the assistant was last opened on this
   // browser. Checked at most every 5 minutes, so moving between admin pages stays quick.
   useEffect(() => {
+    if (!full) return;
     try {
       let seen = localStorage.getItem(SEEN);
       if (!seen) {
@@ -554,7 +669,7 @@ export function AdminAssistant() {
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [full]);
   const markSeen = () => {
     try {
       localStorage.setItem(SEEN, new Date().toISOString());
@@ -594,16 +709,23 @@ export function AdminAssistant() {
       localStorage.setItem(
         KEY,
         JSON.stringify(
-          msgs
-            .slice(-30)
-            .map((m) => ({ role: m.role, content: m.content, error: m.error })),
+          msgs.slice(-30).map((m) => ({
+            role: m.role,
+            content: m.content,
+            error: m.error,
+            rated: m.rated,
+          })),
         ),
       );
     } catch {
       /* ignore */
     }
+  }, [msgs]);
+  // Follow the answer as it arrives (not when an older one is only rated).
+  const lastText = msgs[msgs.length - 1]?.content.length ?? 0;
+  useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [msgs, status]);
+  }, [msgs.length, lastText, status]);
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
@@ -682,12 +804,15 @@ export function AdminAssistant() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 right-5 z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-on-brand shadow-lg ring-2 ring-accent/60"
+          className="admin-fab fixed bottom-[76px] right-4 z-30 inline-flex min-h-[52px] min-w-[52px] items-center justify-center gap-2 rounded-full bg-brand px-4 text-[15px] font-bold text-on-brand shadow-lg hover:bg-brand-soft md:bottom-6 md:right-6 md:px-6"
           aria-label={
             brief?.line ? `Open the CK assistant: ${brief.line}` : "Open the CK assistant"
           }
         >
-          <span aria-hidden>✦</span> Assistant
+          <span aria-hidden className="text-accent">
+            ✦
+          </span>
+          <span className="hidden md:inline">Assistant</span>
           {brief?.line || brief?.ready ? (
             <span
               aria-hidden
@@ -712,14 +837,16 @@ export function AdminAssistant() {
             <div className="flex-1">
               <p className="font-display text-base leading-tight">CK assistant</p>
               <p className="text-xs text-white/70">
-                Tell me what to do. Nothing is sent until you tap.
+                {full
+                  ? "Tell me what to do. Nothing is sent until you tap."
+                  : "Ask me how anything in Admin works."}
               </p>
             </div>
             <Link
-              href="/admin/assistant"
+              href={full ? "/admin/assistant" : "/admin/guides"}
               onClick={() => setOpen(false)}
-              aria-label="Assistant settings"
-              title="Assistant settings"
+              aria-label={full ? "Assistant settings" : "Knowledge base"}
+              title={full ? "Assistant settings" : "Knowledge base"}
               className="grid size-9 place-items-center rounded-full text-white/80 hover:bg-white/10"
             >
               <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="currentColor">
@@ -841,7 +968,7 @@ export function AdminAssistant() {
                 </div>
               </div>
             ) : null}
-            {!plan ? (
+            {full && !plan ? (
               <button
                 type="button"
                 disabled={planBusy}
@@ -856,10 +983,11 @@ export function AdminAssistant() {
             {msgs.length === 0 ? (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted">
-                  Ask about numbers, members, leads and emails, or tell me to prepare a
-                  push or an email. You check and tap Send.
+                  {full
+                    ? "Ask about numbers, members, leads and emails, how something works, or tell me to prepare a push or an email. You check and tap Send."
+                    : "Ask how to do something. I answer from the staff guides and link the page. Looking people up and sending messages stays with owners and admins."}
                 </p>
-                {STARTERS.map((s) => (
+                {(full ? STARTERS : STAFF_STARTERS).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -892,6 +1020,19 @@ export function AdminAssistant() {
                       {m.cards?.map((c, j) => (
                         <ActionCard key={j} card={c} />
                       ))}
+                      {m.content && !m.error && !(busy && i === msgs.length - 1) ? (
+                        <Rate
+                          question={msgs[i - 1]?.content ?? ""}
+                          answer={m.content}
+                          rated={m.rated}
+                          full={full}
+                          onRated={(rated) =>
+                            setMsgs((all) =>
+                              all.map((x, j) => (j === i ? { ...x, rated } : x)),
+                            )
+                          }
+                        />
+                      ) : null}
                     </div>
                   ),
                 )}
@@ -921,7 +1062,11 @@ export function AdminAssistant() {
                   void ask(text);
                 }
               }}
-              placeholder="e.g. Push all members: winter program starts soon"
+              placeholder={
+                full
+                  ? "e.g. Push all members: winter program starts soon"
+                  : "e.g. How do I block a holiday?"
+              }
               className="min-h-11 flex-1 resize-none rounded-2xl border border-[#dfe3ec] px-3 py-2 text-sm"
               aria-label="Your request"
             />

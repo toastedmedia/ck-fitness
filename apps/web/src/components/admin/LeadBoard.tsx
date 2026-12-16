@@ -123,7 +123,7 @@ export function LeadBoard({
                         setDragId(null);
                         setOver(null);
                       }}
-                      className={`cursor-grab rounded-2xl bg-white p-3 shadow-[0_2px_10px_rgba(20,27,54,0.07)] ring-1 ring-[#eef0f5] hover:ring-accent active:cursor-grabbing ${dragId === c.id ? "opacity-50" : ""}`}
+                      className={`cursor-grab rounded-[14px] border border-[#e3e5ee] bg-white p-3  hover:ring-accent active:cursor-grabbing ${dragId === c.id ? "opacity-50" : ""}`}
                     >
                       <Link
                         href={`${leadHref}${c.id}`}

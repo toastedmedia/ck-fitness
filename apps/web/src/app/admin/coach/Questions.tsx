@@ -7,7 +7,7 @@ import {
   topicInfo,
   type DashRange,
 } from "@ck/core";
-import { Panel, TONES } from "@/components/admin/ui";
+import { Panel, cardCls } from "@/components/admin/ui";
 import { readAll } from "@/lib/leads";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { sortOlderQuestions } from "./actions";
@@ -160,7 +160,7 @@ export async function Questions({
               key={x.key}
               href={qs2({ r: x.key })}
               aria-current={x.key === range ? "page" : undefined}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${x.key === range ? "bg-accent text-on-accent shadow-sm" : "text-muted hover:text-brand"}`}
+              className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${x.key === range ? "bg-brand text-on-brand" : "text-muted hover:text-brand"}`}
             >
               {x.label}
             </Link>
@@ -169,37 +169,39 @@ export async function Questions({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className={`rounded-2xl p-4 ${TONES.pink}`}>
-          <span className="block text-xs font-semibold opacity-90">Questions asked</span>
-          <b className="mt-1 block font-display text-3xl tabular-nums">{total}</b>
-          <span className="block text-xs opacity-85">
+        <div className={`p-4 ${cardCls}`}>
+          <span className="block text-sm font-semibold text-brand">Questions asked</span>
+          <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
+            {total}
+          </b>
+          <span className="block text-[13px] text-muted">
             by {people} member{people === 1 ? "" : "s"}
           </span>
         </div>
-        <div className={`rounded-2xl p-4 ${TONES.green}`}>
-          <span className="block text-xs font-semibold opacity-90">Marked helpful</span>
-          <b className="mt-1 block font-display text-3xl tabular-nums">
+        <div className={`p-4 ${cardCls}`}>
+          <span className="block text-sm font-semibold text-brand">Marked helpful</span>
+          <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {helpful == null ? "–" : `${helpful}%`}
           </b>
-          <span className="block text-xs opacity-85">
+          <span className="block text-[13px] text-muted">
             of {rated} answer{rated === 1 ? "" : "s"} that got a thumb
           </span>
         </div>
-        <Link href={qs2({ f: "unsure" })} className={`rounded-2xl p-4 ${TONES.gold}`}>
-          <span className="block text-xs font-semibold opacity-90">
+        <Link href={qs2({ f: "unsure" })} className={`p-4 ${cardCls}`}>
+          <span className="block text-sm font-semibold text-brand">
             Coach wasn&apos;t sure
           </span>
-          <b className="mt-1 block font-display text-3xl tabular-nums">
+          <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {rows.filter((r) => r.unsure).length}
           </b>
-          <span className="block text-xs opacity-85">add a coaching note to fix</span>
+          <span className="block text-[13px] text-muted">add a coaching note to fix</span>
         </Link>
-        <Link href={qs2({ f: "safety" })} className={`rounded-2xl p-4 ${TONES.orange}`}>
-          <span className="block text-xs font-semibold opacity-90">Safety questions</span>
-          <b className="mt-1 block font-display text-3xl tabular-nums">
+        <Link href={qs2({ f: "safety" })} className={`p-4 ${cardCls}`}>
+          <span className="block text-sm font-semibold text-brand">Safety questions</span>
+          <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {rows.filter((r) => r.safety).length}
           </b>
-          <span className="block text-xs opacity-85">pain, pregnancy, medical</span>
+          <span className="block text-[13px] text-muted">pain, pregnancy, medical</span>
         </Link>
       </div>
 

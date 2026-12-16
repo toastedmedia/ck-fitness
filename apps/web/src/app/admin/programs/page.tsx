@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
-import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
+import { ABtn, Flash, H1, Panel, Status, aInput, Groups } from "@/components/admin/ui";
 import { CONTENT, requireStaff } from "@/lib/admin";
 import { createProgram, updateProgramAccess } from "../actions";
 
@@ -100,13 +100,13 @@ export default async function AdminPrograms({
         right={
           <Link
             href="/admin/programs/import"
-            className="inline-flex min-h-10 items-center rounded-xl border border-[#dfe3ec] bg-white px-4 text-xs font-bold text-brand shadow-sm hover:border-brand/40"
+            className="inline-flex min-h-10 items-center rounded-[10px] border border-[#c9ccda] bg-white px-4 text-sm font-semibold text-brand hover:border-brand/40"
           >
             Import from spreadsheet
           </Link>
         }
       >
-        Trainings and content
+        Trainings
       </H1>
       {sp.error ? <Flash bad>Please enter a training title.</Flash> : null}
 
@@ -157,33 +157,15 @@ export default async function AdminPrograms({
         </form>
       </Panel>
 
-      <nav
-        aria-label="Filter trainings"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
-      >
-        {FILTERS.map(([k, l, color]) => {
-          const on = show === k;
-          return (
-            <Link
-              key={k}
-              href={k === "all" ? "/admin/programs" : `/admin/programs?show=${k}`}
-              aria-current={on ? "page" : undefined}
-              className={`rounded-2xl p-3 ring-1 transition ${on ? "text-white shadow-[0_6px_18px_rgba(20,27,54,0.18)] ring-transparent" : "bg-white ring-[#eef0f5] hover:ring-line"}`}
-              style={on ? { background: color } : undefined}
-            >
-              <span
-                className="block font-display text-2xl leading-none"
-                style={on ? undefined : { color }}
-              >
-                {rows.filter((p) => match(k, p)).length}
-              </span>
-              <span className={`mt-1 block text-xs font-bold ${on ? "" : "text-muted"}`}>
-                {l}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <Groups
+        label="Filter trainings"
+        items={FILTERS.map(([k, l]) => ({
+          href: k === "all" ? "/admin/programs" : `/admin/programs?show=${k}`,
+          n: rows.filter((p) => match(k, p)).length,
+          label: l,
+          on: show === k,
+        }))}
+      />
 
       {shown.length === 0 ? (
         <Panel>
@@ -200,7 +182,7 @@ export default async function AdminPrograms({
             return (
               <li
                 key={p.id}
-                className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]"
+                className="flex flex-col overflow-hidden rounded-[14px] border border-[#e3e5ee] bg-white "
               >
                 <Link
                   href={`/admin/programs/${p.id}`}
@@ -283,7 +265,7 @@ export default async function AdminPrograms({
                     </form>
                     <Link
                       href={`/admin/programs/${p.id}`}
-                      className="inline-flex min-h-9 items-center rounded-xl bg-brand px-4 text-xs font-bold text-on-brand shadow-sm"
+                      className="inline-flex min-h-9 items-center rounded-[10px] bg-brand px-4 text-xs font-semibold text-on-brand"
                     >
                       Edit
                     </Link>

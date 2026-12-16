@@ -33,17 +33,18 @@ export function LineIcon({ d, className = "size-5" }: { d: string; className?: s
   );
 }
 
-/** White card with a coloured icon, a label, a big number and a small note (trend or guide). */
+/**
+ * One number: the label, the number, and a short note (trend or what it means). Plain on purpose, so
+ * the work on the page stands out. `icon` and `color` are kept for the pages that still pass them.
+ */
 export function StatCard({
-  icon,
-  color,
   label,
   value,
   note,
   href,
 }: {
-  icon: string;
-  color: string;
+  icon?: string;
+  color?: string;
   label: string;
   value: ReactNode;
   note?: ReactNode;
@@ -51,23 +52,17 @@ export function StatCard({
 }) {
   const inner = (
     <>
-      <span className="flex items-center gap-3">
-        <span
-          className="grid size-10 shrink-0 place-items-center rounded-xl text-white"
-          style={{ background: color }}
-        >
-          <LineIcon d={icon} />
-        </span>
-        <span className="text-sm font-semibold text-muted">{label}</span>
-      </span>
-      <b className="mt-3 block font-display text-3xl tabular-nums text-brand">{value}</b>
-      {note ? <span className="mt-1 block text-xs font-semibold">{note}</span> : null}
+      <span className="text-sm font-semibold text-brand">{label}</span>
+      <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
+        {value}
+      </b>
+      {note ? <span className="mt-0.5 block text-[13px] font-medium">{note}</span> : null}
     </>
   );
   const cls =
-    "block rounded-2xl bg-white p-4 shadow-[0_2px_14px_rgba(20,27,54,0.08)] ring-1 ring-[#eef0f5]";
+    "block min-w-0 rounded-[14px] border border-[#e3e5ee] bg-white p-4 [overflow-wrap:anywhere]";
   return href ? (
-    <a href={href} className={`${cls} hover:ring-brand/30`}>
+    <a href={href} className={`${cls} hover:border-[#c9ccda] hover:bg-[#fafbfd]`}>
       {inner}
     </a>
   ) : (

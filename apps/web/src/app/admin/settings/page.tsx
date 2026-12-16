@@ -275,7 +275,7 @@ export default async function AdminSettings({
                 name="nutrition_daily_scans"
                 inputMode="numeric"
                 defaultValue={scanLimit}
-                className={`${aInput} w-32`}
+                className={`${aInput} !w-32`}
               />
             </label>
             <p className="mt-2 text-xs text-muted">
@@ -318,7 +318,7 @@ export default async function AdminSettings({
             </p>
           </Panel>
         </div>
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl bg-white/95 p-3 shadow-[0_2px_14px_rgba(20,27,54,0.12)] ring-1 ring-[#eef0f5] backdrop-blur">
+        <div className="admin-save sticky bottom-[72px] z-10 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#e3e5ee] bg-white/95 p-3 pr-20 md:bottom-3 md:pr-44 backdrop-blur">
           <ABtn variant="primary">Save settings</ABtn>
           <span className="text-xs text-muted">Saves all four boxes above.</span>
         </div>
@@ -414,7 +414,11 @@ export default async function AdminSettings({
             <div className="flex flex-wrap items-end gap-3">
               <label className={lab}>
                 Allowance
-                <select name="mode" defaultValue="unlimited" className={`${aInput} w-44`}>
+                <select
+                  name="mode"
+                  defaultValue="unlimited"
+                  className={`${aInput} !w-44`}
+                >
                   <option value="unlimited">Unlimited</option>
                   <option value="custom">A number a day</option>
                 </select>
@@ -425,7 +429,7 @@ export default async function AdminSettings({
                   name="limit"
                   inputMode="numeric"
                   placeholder="for example 20"
-                  className={`${aInput} w-32`}
+                  className={`${aInput} !w-32`}
                 />
               </label>
               <label className={`${lab} min-w-48 flex-1`}>
