@@ -6,7 +6,10 @@ import {
   DEFAULT_DAILY_PLAN,
   parseDailyPlan,
   PROPOSAL_TTL_MS,
+  cleanChange,
   cleanPush,
+  parseSendAt,
+  zonedTime,
   pushAudienceText,
   resolveMembership,
   stageLabel,
@@ -22,7 +25,9 @@ import {
 import { campaignList, campaignState, leadSends, perCampaign } from "@/lib/email/stats";
 import { pushTargets } from "@/lib/push-broadcast";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
+import { describeChange } from "./changes";
 import { signProposal } from "./proposal";
+import { readSummary, scheduledOverview, summaryFacts, whenText } from "./scheduled";
 
 type Db = ReturnType<typeof createAdminSupabase>;
 
@@ -42,6 +47,14 @@ export type AssistantCard =
       link: string | null;
       who: string;
       count: number;
+      /** Scheduled: the tap plans it for this time instead of sending now. */
+      when?: string;
+    }
+  | {
+      kind: "change";
+      token: string;
+      summary: string;
+      count: number;
     }
   | {
       kind: "email";
@@ -51,6 +64,9 @@ export type AssistantCard =
       who: string;
       count: number;
       unconfirmed?: number;
+      /** The time the owner asked for (ISO) and the same in words. */
+      at?: string;
+      when?: string;
     };
 
 export const TOOL_STATUS: Record<string, string> = {
@@ -63,6 +79,9 @@ export const TOOL_STATUS: Record<string, string> = {
   count_audience: "Counting who it reaches",
   draft_email: "Writing the email draft",
   prepare_push: "Preparing the push",
+  prepare_change: "Preparing the change",
+  list_scheduled: "Reading what is scheduled",
+  daily_summary: "Reading the last 24 hours",
 };
 
 const audienceSchema = z.object({
@@ -100,7 +119,25 @@ const schemas = {
     cta_label: z.string().max(40).optional(),
     cta_url: z.string().max(500).optional(),
     audience: audienceSchema,
+    send_at: z.string().max(20).optional(),
   }),
+  prepare_change: z.object({
+    type: z.string().max(40),
+    tag: z.string().max(60).optional(),
+    user_ids: z.array(z.string().max(40)).max(200).optional(),
+    contact_ids: z.array(z.string().max(40)).max(200).optional(),
+    stage: z.string().max(40).optional(),
+    note: z.string().max(300).optional(),
+    program_id: z.string().max(40).optional(),
+    contact_id: z.string().max(40).optional(),
+    text: z.string().max(2000).optional(),
+    title: z.string().max(200).optional(),
+    due: z.string().max(20).optional(),
+    id: z.string().max(40).optional(),
+    on: z.boolean().optional(),
+  }),
+  list_scheduled: z.object({}),
+  daily_summary: z.object({}),
   prepare_push: z.object({
     title: z.string().min(1).max(100),
     body: z.string().max(400).optional(),
@@ -108,8 +145,15 @@ const schemas = {
     audience: z.enum(["all", "free", "member", "premium"]).optional(),
     tag_id: z.string().max(40).optional(),
     app_only: z.boolean().optional(),
+    send_at: z.string().max(20).optional(),
   }),
 };
+
+const SEND_AT_JSON = {
+  type: "string",
+  description:
+    "Optional. Schedule instead of sending on tap: Vancouver local time 'YYYY-MM-DDTHH:MM' (at least 5 minutes ahead, at most 60 days). Work it out from today's date and time given above.",
+} as const;
 type ToolName = keyof typeof schemas;
 
 const AUDIENCE_JSON = {
@@ -257,6 +301,7 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
         cta_label: { type: "string", description: "Button text." },
         cta_url: { type: "string" },
         audience: AUDIENCE_JSON,
+        send_at: SEND_AT_JSON,
       },
       required: ["name", "subject", "body", "audience"],
     },
@@ -284,11 +329,66 @@ export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
           type: "boolean",
           description: "Only people with the iPhone/Android app.",
         },
+        send_at: SEND_AT_JSON,
       },
       required: ["title"],
     },
   },
+  {
+    name: "prepare_change",
+    description:
+      "Prepares a change in the admin. NOTHING changes until the owner taps Apply on the card. Types: member_tag_add / member_tag_remove (tag = tag NAME, new names are created; user_ids), lead_tag_add / lead_tag_remove (tag NAME; contact_ids; adding a tag starts matching lead automations), lead_stage (stage key; contact_ids; optional note), give_training (program_id; user_ids; opens THIS training only, never CK Membership), lead_note (contact_id; text), lead_follow_up (contact_id; title; due YYYY-MM-DD), cancel_scheduled_push / cancel_scheduled_email (id from list_scheduled), daily_summary (on true/false: the morning email to owners and admins). At most 100 people per change. Find ids with find_people, whats_new or list_options first; never guess ids.",
+    input_schema: {
+      type: "object",
+      properties: {
+        type: {
+          type: "string",
+          enum: [
+            "member_tag_add",
+            "member_tag_remove",
+            "lead_tag_add",
+            "lead_tag_remove",
+            "lead_stage",
+            "give_training",
+            "lead_note",
+            "lead_follow_up",
+            "cancel_scheduled_push",
+            "cancel_scheduled_email",
+            "daily_summary",
+          ],
+        },
+        tag: { type: "string" },
+        user_ids: { type: "array", items: { type: "string" } },
+        contact_ids: { type: "array", items: { type: "string" } },
+        stage: { type: "string", enum: CRM_STAGES.map((s) => s.key) },
+        note: { type: "string" },
+        program_id: { type: "string" },
+        contact_id: { type: "string" },
+        text: { type: "string" },
+        title: { type: "string" },
+        due: { type: "string", description: "YYYY-MM-DD" },
+        id: { type: "string" },
+        on: { type: "boolean" },
+      },
+      required: ["type"],
+    },
+  },
+  {
+    name: "list_scheduled",
+    description:
+      "Emails and pushes waiting for their scheduled time (with ids to cancel them), and whether the morning summary email is on.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "daily_summary",
+    description:
+      "The last 24 hours in one go: sign-ups (finished setup or not), new enquiries, new members, help requests waiting, today's consultations, failed payments, quiet members, unhelpful Coach answers, bounced emails, and what is scheduled. The same facts the morning summary email uses. Use for 'summary', 'catch me up', 'what did I miss'.",
+    input_schema: { type: "object", properties: {} },
+  },
 ];
+
+const toVancouver = (day: string, time: string) =>
+  zonedTime(day, time, "America/Vancouver");
 
 const ago = (iso: string | null) => {
   if (!iso) return "never";
@@ -800,6 +900,12 @@ export async function runAssistantTool(
 
       case "draft_email": {
         const a = cleanAudience(input.audience as z.infer<typeof audienceSchema>);
+        let at: Date | null = null;
+        if (input.send_at) {
+          const t = parseSendAt(input.send_at, toVancouver);
+          if (!t.ok) return { text: t.why, isError: true };
+          at = t.at;
+        }
         const cta = String(input.cta_url ?? "").trim();
         if (
           cta &&
@@ -844,7 +950,10 @@ export async function runAssistantTool(
             reaches_now: r.total,
             who,
             link: `/admin/emails/${id}/edit`,
-            note: "Nothing is sent. The owner sees a card with Send now and Open the draft.",
+            ...(at ? { planned_for: whenText(at.toISOString()) } : {}),
+            note: at
+              ? "Nothing is scheduled yet: the owner's card has 'Schedule for' (and Send now). The time is only set after the tap."
+              : "Nothing is sent. The owner sees a card with Send now and Open the draft.",
           }),
           card: {
             kind: "email",
@@ -854,6 +963,7 @@ export async function runAssistantTool(
             who,
             count: r.total,
             ...(unconfirmed !== undefined ? { unconfirmed } : {}),
+            ...(at ? { at: at.toISOString(), when: whenText(at.toISOString()) } : {}),
           },
         };
       }
@@ -861,6 +971,12 @@ export async function runAssistantTool(
       case "prepare_push": {
         const c = cleanPush(input);
         if (!c.ok) return { text: c.why, isError: true };
+        let at: string | null = null;
+        if (input.send_at) {
+          const t = parseSendAt(input.send_at, toVancouver);
+          if (!t.ok) return { text: t.why, isError: true };
+          at = t.at.toISOString();
+        }
         const targets = await pushTargets(db, {
           audience: c.push.audience,
           tagId: c.push.tag_id,
@@ -879,6 +995,7 @@ export async function runAssistantTool(
         const token = signProposal({
           kind: "push",
           ...c.push,
+          at,
           actor: ctx.actor,
           exp: Date.now() + PROPOSAL_TTL_MS,
         });
@@ -887,7 +1004,10 @@ export async function runAssistantTool(
             prepared: true,
             reaches: targets.length,
             who,
-            note: "Nothing is sent yet. The owner sees a card with the exact text and a Send button (valid for 1 hour).",
+            ...(at ? { planned_for: whenText(at) } : {}),
+            note: at
+              ? "Nothing is scheduled yet. The owner sees a card with the exact text and a Schedule button (valid for 1 hour)."
+              : "Nothing is sent yet. The owner sees a card with the exact text and a Send button (valid for 1 hour).",
           }),
           card: {
             kind: "push",
@@ -897,9 +1017,48 @@ export async function runAssistantTool(
             link: c.push.link,
             who,
             count: targets.length,
+            ...(at ? { when: whenText(at) } : {}),
           },
         };
       }
+
+      case "prepare_change": {
+        const c = cleanChange(
+          input,
+          CRM_STAGES.map((s) => s.key),
+        );
+        if (!c.ok) return { text: c.why, isError: true };
+        const d = await describeChange(db, c.action);
+        if (!d.ok) return { text: d.why, isError: true };
+        const token = signProposal({
+          kind: "change",
+          action: c.action,
+          summary: d.summary,
+          actor: ctx.actor,
+          exp: Date.now() + PROPOSAL_TTL_MS,
+        });
+        return {
+          text: json({
+            prepared: d.summary,
+            people: d.count,
+            note: "Nothing has changed yet. The owner sees a card with Apply (valid for 1 hour).",
+          }),
+          card: { kind: "change", token, summary: d.summary, count: d.count },
+        };
+      }
+
+      case "list_scheduled": {
+        const [o, s] = await Promise.all([scheduledOverview(db), readSummary(db)]);
+        return {
+          text: json({
+            ...o,
+            morning_summary: s.on ? `on, about ${s.hour}:00 Vancouver time` : "off",
+          }),
+        };
+      }
+
+      case "daily_summary":
+        return { text: json(await summaryFacts(db)) };
     }
   } catch (e) {
     console.error("assistant tool", name, (e as Error).message);

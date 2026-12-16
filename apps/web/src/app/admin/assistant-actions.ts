@@ -1,7 +1,9 @@
 "use server";
 
 import { OPS, audit, requireStaff } from "@/lib/admin";
-import { verifyProposal } from "@/lib/assistant/proposal";
+import { applyChange } from "@/lib/assistant/changes";
+import { verifyChange, verifyProposal } from "@/lib/assistant/proposal";
+import { schedulePush, whenText } from "@/lib/assistant/scheduled";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
 import { emailConfigured } from "@/lib/email/send";
 import { broadcastPush, pushTargets } from "@/lib/push-broadcast";
@@ -17,6 +19,27 @@ export async function sendAssistantPush(
       ok: false,
       text: "This push has expired (prepared more than an hour ago). Ask the assistant again.",
     };
+  if (p.at) {
+    if (new Date(p.at).getTime() < Date.now() + 60_000)
+      return {
+        ok: false,
+        text: "That time has passed. Ask the assistant for a new time.",
+      };
+    try {
+      const item = await schedulePush(db, p, p.at);
+      await audit(supabase, user.id, "assistant.push_schedule", item.id, {
+        title: p.title,
+        at: p.at,
+        audience: p.audience,
+      });
+    } catch (e) {
+      return { ok: false, text: (e as Error).message };
+    }
+    return {
+      ok: true,
+      text: `Scheduled for ${whenText(p.at)}. Ask the assistant "what's scheduled?" to see or cancel it.`,
+    };
+  }
   const targets = await pushTargets(db, {
     audience: p.audience,
     tagId: p.tag_id,
@@ -96,4 +119,53 @@ export async function sendAssistantEmail(
         ? `Sending to ${n} people. Big lists finish over the next minutes; results are on the campaign page.`
         : "Nobody matched when it started, so nothing was sent.",
   };
+}
+
+/** Plans an email draft the assistant saved for the time the owner asked, after the tap. */
+export async function scheduleAssistantEmail(
+  id: string,
+  at: string,
+): Promise<{ ok: boolean; text: string }> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, text: "Unknown draft." };
+  const t = new Date(at).getTime();
+  if (Number.isNaN(t) || t < Date.now() + 60_000 || t > Date.now() + 61 * 86_400_000)
+    return { ok: false, text: "That time has passed. Ask the assistant for a new time." };
+  if (!emailConfigured()) return { ok: false, text: "Email sending is not set up." };
+  const { data } = await db
+    .from("email_campaigns")
+    .update({ scheduled_for: new Date(t).toISOString() })
+    .eq("id", id)
+    .eq("status", "draft")
+    .select("id");
+  if (!data?.length)
+    return { ok: false, text: "This email was deleted or already sent." };
+  await audit(supabase, user.id, "campaign.schedule", id, { at, via: "assistant" });
+  return {
+    ok: true,
+    text: `Scheduled for ${whenText(new Date(t).toISOString())}. It shows under Campaigns -> Scheduled, where you can take it off the schedule.`,
+  };
+}
+
+/** Makes a change the assistant prepared (tags, stages, a training, notes...), after the tap. */
+export async function applyAssistantChange(
+  token: string,
+): Promise<{ ok: boolean; text: string }> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const c = verifyChange(token, user.id);
+  if (!c)
+    return {
+      ok: false,
+      text: "This change has expired (prepared more than an hour ago). Ask the assistant again.",
+    };
+  try {
+    const text = await applyChange(db, c.action, user.id);
+    await audit(supabase, user.id, `assistant.${c.action.type}`, "assistant", {
+      summary: c.summary,
+      action: c.action,
+    });
+    return { ok: true, text };
+  } catch (e) {
+    return { ok: false, text: `That did not work: ${(e as Error).message}` };
+  }
 }

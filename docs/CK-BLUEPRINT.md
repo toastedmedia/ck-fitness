@@ -146,6 +146,20 @@ Nothing goes out until you tap **Send** and then **Yes, send it**. Try "Test on 
 offers or discounts: Apple rule); it writes those as emails. Membership offers by email only reach members who turned
 on "Offers and news", and it tells you how many that is. "New chat" clears the conversation.
 
+It can also:
+
+- **Schedule:** "Email the not-finished-setup people on Friday at 9 am" or "push this on the 20th at 10". The card
+  then says **Schedule for ...**. Ask "what's scheduled?" to see everything waiting, and "cancel the Friday push" to
+  stop one (you tap Apply to confirm). Scheduled emails also show in Messages -> Email -> Campaigns -> Scheduled.
+- **Change things for you:** "tag Simran and Jas as Winter group", "move Ravi to Consult done", "give the Winter
+  Challenge to these three", "add a note to Priya's lead: called, call back Monday", "follow up with Aman on the 22nd".
+  You get a card with exactly what will change and an **Apply** button. Up to 100 people at a time; bigger lists use
+  the bulk tools in Members or Leads. Giving a training opens that training only, never full membership.
+- **Catch you up:** "what did I miss?" gives the last 24 hours. A **morning summary email** also arrives at about 7 AM
+  for owners and admins. Say "turn off the morning summary" (or on) to change it.
+
+It never changes memberships, payments or staff roles and never deletes anything: it tells you which Admin page to use.
+
 ### Daily routine (10 minutes)
 
 1. **Today:** pick Today / 7 days / 30 days / Quarter; work through **Needs you** (each line opens the right page).

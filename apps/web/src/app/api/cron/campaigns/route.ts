@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { runDailySummary, runDuePushes } from "@/lib/assistant/scheduled";
 import { cronGuard } from "@/lib/cron";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
 import { emailConfigured } from "@/lib/email/send";
@@ -7,7 +8,10 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Every 5 minutes: starts scheduled emails whose time has come, then keeps sending the rest. */
+/**
+ * Every 5 minutes: starts scheduled emails whose time has come, then keeps sending the rest. Also
+ * sends pushes the Admin assistant scheduled and, once a day, the morning summary to owners/admins.
+ */
 export async function GET(request: NextRequest) {
   const denied = cronGuard(request);
   if (denied) return denied;
@@ -36,6 +40,17 @@ export async function GET(request: NextRequest) {
       started++;
     }
   }
+  // Assistant extras never block the email queue.
+  const pushes = await runDuePushes(db).catch((e) => {
+    console.error("scheduled pushes", (e as Error).message);
+    return 0;
+  });
+  const summary = emailConfigured()
+    ? await runDailySummary(db).catch((e) => {
+        console.error("daily summary", (e as Error).message);
+        return 0;
+      })
+    : 0;
   const { data } = await db
     .from("email_campaigns")
     .select("id")
@@ -46,5 +61,11 @@ export async function GET(request: NextRequest) {
   const results = [];
   for (const c of (data ?? []) as { id: string }[])
     results.push(await processCampaign(db, c.id, 270));
-  return NextResponse.json({ started, campaigns: results.length, results });
+  return NextResponse.json({
+    started,
+    campaigns: results.length,
+    results,
+    pushes,
+    summary,
+  });
 }

@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHANGE_LIMIT,
   cleanAssistantHistory,
+  cleanChange,
   cleanPush,
+  duePushes,
+  parseSendAt,
+  readSummarySetting,
+  summaryBody,
+  summaryDue,
   pushAudienceText,
   pushSalesProblem,
 } from "./assistant";
+import { zonedTime } from "./booking";
 import { coachBlocks } from "./coach";
 
 describe("pushSalesProblem", () => {
@@ -99,5 +107,118 @@ describe("admin links in the assistant's answers", () => {
     ).toBe(true);
     const api = coachBlocks("[x](/api/secret)", true)[0];
     expect(api.type === "p" && api.inline.some((x) => x.t === "link")).toBe(false);
+  });
+});
+
+describe("assistant stage 2", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  const stages = ["new", "contacted", "client", "lost"];
+
+  it("cleans changes and refuses bad ones", () => {
+    const r = cleanChange(
+      { type: "member_tag_add", tag: " VIP ", user_ids: [A, A, "x", B] },
+      stages,
+    );
+    expect(r).toEqual({
+      ok: true,
+      action: { type: "member_tag_add", tag: "VIP", user_ids: [A, B] },
+    });
+    expect(
+      cleanChange({ type: "lead_stage", stage: "won", contact_ids: [A] }, stages).ok,
+    ).toBe(false);
+    expect(
+      cleanChange({ type: "lead_stage", stage: "client", contact_ids: [] }, stages).ok,
+    ).toBe(false);
+    expect(cleanChange({ type: "delete_everyone" }, stages).ok).toBe(false);
+    const many = Array.from(
+      { length: CHANGE_LIMIT + 1 },
+      (_, i) => `11111111-1111-4111-8111-${String(i).padStart(12, "0")}`,
+    );
+    expect(
+      cleanChange({ type: "give_training", program_id: A, user_ids: many }, stages).ok,
+    ).toBe(false);
+    expect(
+      cleanChange(
+        { type: "lead_follow_up", contact_id: A, title: "Call", due: "tomorrow" },
+        stages,
+      ).ok,
+    ).toBe(false);
+    expect(cleanChange({ type: "daily_summary", on: false }, stages)).toEqual({
+      ok: true,
+      action: { type: "daily_summary", on: false },
+    });
+  });
+
+  it("parses a send time in Vancouver and refuses past or far times", () => {
+    const now = new Date("2026-12-16T12:00:00Z");
+    const to = (d: string, t: string) => zonedTime(d, t, "America/Vancouver");
+    const r = parseSendAt("2026-12-20T09:00", to, now);
+    expect(r.ok && r.at.toISOString()).toBe("2026-12-20T16:00:00.000Z");
+    expect(parseSendAt("2026-12-01T09:00", to, now).ok).toBe(false);
+    expect(parseSendAt("2027-06-01T09:00", to, now).ok).toBe(false);
+    expect(parseSendAt("next friday", to, now).ok).toBe(false);
+  });
+
+  it("splits scheduled pushes into due and waiting", () => {
+    const p = (id: string, at: string) => ({ id, at }) as never;
+    const r = duePushes(
+      [p("b", "2026-12-17T00:00:00Z"), p("a", "2026-12-16T00:00:00Z"), null],
+      new Date("2026-12-16T12:00:00Z"),
+    );
+    expect(r.due.map((x) => x.id)).toEqual(["a"]);
+    expect(r.rest.map((x) => x.id)).toEqual(["b"]);
+    expect(duePushes("junk").due).toEqual([]);
+  });
+
+  it("sends the daily summary once a day after the chosen hour", () => {
+    const s = readSummarySetting({ hour: 7, last_sent: "2026-12-15" });
+    expect(s.on).toBe(true);
+    expect(summaryDue(s, "2026-12-16", 6)).toBe(false);
+    expect(summaryDue(s, "2026-12-16", 7)).toBe(true);
+    expect(summaryDue({ ...s, last_sent: "2026-12-16" }, "2026-12-16", 9)).toBe(false);
+    expect(summaryDue(readSummarySetting({ on: false }), "2026-12-16", 9)).toBe(false);
+    expect(readSummarySetting(null).hour).toBe(7);
+  });
+
+  it("writes the summary body", () => {
+    const body = summaryBody({
+      day: "2026-12-16",
+      signups: 3,
+      finishedSetup: 2,
+      notFinished: 1,
+      leads: [{ name: "Ravi K", source: "website" }],
+      help: 1,
+      consults: ["7:00 PM Simran"],
+      membersStarted: 0,
+      pastDue: 0,
+      atRisk: 4,
+      unhelpful: 0,
+      bounced: 0,
+      scheduled: [],
+    });
+    expect(body).toContain("3 new app sign-ups (2 finished setup, 1 not yet)");
+    expect(body).toContain("- Ravi K (website)");
+    expect(body).toContain("1 help request is waiting");
+    expect(body).toContain("4 members have gone quiet");
+    expect(body).not.toContain("payments");
+    expect(
+      summaryBody({
+        ...({} as never),
+        signups: 0,
+        finishedSetup: 0,
+        notFinished: 0,
+        leads: [],
+        help: 0,
+        consults: [],
+        membersStarted: 0,
+        pastDue: 0,
+        atRisk: 0,
+        unhelpful: 0,
+        bounced: 0,
+        scheduled: [],
+        day: "x",
+      }),
+    ).toContain("Nothing urgent");
   });
 });

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { coachBlocks, type CoachInline } from "@ck/core";
 import {
+  applyAssistantChange,
+  scheduleAssistantEmail,
   sendAssistantEmail,
   sendAssistantPush,
   testAssistantPush,
@@ -17,7 +19,9 @@ type Card =
       link: string | null;
       who: string;
       count: number;
+      when?: string;
     }
+  | { kind: "change"; token: string; summary: string; count: number }
   | {
       kind: "email";
       id: string;
@@ -26,6 +30,8 @@ type Card =
       who: string;
       count: number;
       unconfirmed?: number;
+      at?: string;
+      when?: string;
     };
 type Msg = {
   role: "user" | "assistant";
@@ -42,6 +48,8 @@ const STARTERS = [
   "Email free members about joining CK Membership before 31 December",
   "Email the people who signed up but did not finish setup",
   "How did our last email campaign do?",
+  "Catch me up on the last 24 hours",
+  "What's scheduled to go out?",
 ];
 
 function Inl({ parts }: { parts: CoachInline[] }) {
@@ -98,13 +106,21 @@ function Text({ text }: { text: string }) {
   );
 }
 
+type Ask = {
+  question: string;
+  yes: string;
+  fn: () => Promise<{ ok: boolean; text: string }>;
+};
+
 function ActionCard({ card }: { card: Card }) {
-  const [state, setState] = useState<"idle" | "confirm" | "busy" | "done">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [ask, setAsk] = useState<Ask | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const run = async (
     fn: () => Promise<{ ok: boolean; text: string }>,
     final: boolean,
   ) => {
+    setAsk(null);
     setState("busy");
     try {
       const r = await fn();
@@ -117,14 +133,58 @@ function ActionCard({ card }: { card: Card }) {
   };
   const btn =
     "inline-flex min-h-9 items-center rounded-full px-4 text-xs font-bold disabled:opacity-50";
+  const ghost = `${btn} border border-[#dfe3ec] bg-white text-brand`;
+  const people = `${card.count} ${card.count === 1 ? "person" : "people"}`;
+  const when = card.kind === "change" ? undefined : card.when;
+
+  // The main button, and what it asks before doing anything.
+  const main: (Ask & { label: string }) | null =
+    card.kind === "change"
+      ? {
+          label: "Apply",
+          question: "Make this change now?",
+          yes: "Yes, apply it",
+          fn: () => applyAssistantChange(card.token),
+        }
+      : card.kind === "push"
+        ? {
+            label: when ? `Schedule for ${when}` : "Send push",
+            question: when ? `Schedule it for ${when}?` : `Send to ${people} now?`,
+            yes: when ? "Yes, schedule it" : "Yes, send it",
+            fn: () => sendAssistantPush(card.token),
+          }
+        : card.at && when
+          ? {
+              label: `Schedule for ${when}`,
+              question: `Schedule it for ${when}?`,
+              yes: "Yes, schedule it",
+              fn: () => scheduleAssistantEmail(card.id, card.at!),
+            }
+          : {
+              label: "Send now",
+              question: `Send to ${people} now?`,
+              yes: "Yes, send it",
+              fn: () => sendAssistantEmail(card.id),
+            };
+
   return (
     <div className="mt-2 rounded-2xl border border-[#dfe3ec] bg-white p-3 shadow-sm">
       <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
-        {card.kind === "push"
-          ? "Push notification, ready to send"
-          : "Email draft, ready to send"}
+        {card.kind === "change"
+          ? "Change, waiting for your OK"
+          : card.kind === "push"
+            ? when
+              ? "Push notification, ready to schedule"
+              : "Push notification, ready to send"
+            : when
+              ? "Email draft, ready to schedule"
+              : "Email draft, ready to send"}
       </p>
-      {card.kind === "push" ? (
+      {card.kind === "change" ? (
+        <div className="mt-2 rounded-xl bg-[#f3f5f9] p-3">
+          <p className="text-sm font-semibold text-brand">{card.summary}</p>
+        </div>
+      ) : card.kind === "push" ? (
         <div className="mt-2 rounded-xl bg-[#f3f5f9] p-3">
           <p className="text-sm font-bold text-brand">{card.title}</p>
           {card.body ? <p className="text-sm">{card.body}</p> : null}
@@ -138,38 +198,27 @@ function ActionCard({ card }: { card: Card }) {
           <p className="text-sm font-bold text-brand">{card.subject}</p>
         </div>
       )}
-      <p className="mt-2 text-sm">
-        Goes to <b className="text-brand">{card.count}</b>{" "}
-        {card.count === 1 ? "person" : "people"}: {card.who}.
-        {card.kind === "email" && card.unconfirmed
-          ? ` ${card.unconfirmed} more never confirmed their email and are not included.`
-          : ""}
-      </p>
-      {state === "done" ? null : state === "confirm" ? (
+      {card.kind === "change" ? null : (
+        <p className="mt-2 text-sm">
+          Goes to <b className="text-brand">{card.count}</b>{" "}
+          {card.count === 1 ? "person" : "people"}
+          {when ? " (counted now; checked again when it goes out)" : ""}: {card.who}.
+          {card.kind === "email" && card.unconfirmed
+            ? ` ${card.unconfirmed} more never confirmed their email and are not included.`
+            : ""}
+        </p>
+      )}
+      {state === "done" ? null : ask ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold">
-            Send to {card.count} {card.count === 1 ? "person" : "people"} now?
-          </span>
+          <span className="text-sm font-semibold">{ask.question}</span>
           <button
             type="button"
             className={`${btn} bg-accent text-brand`}
-            onClick={() =>
-              run(
-                () =>
-                  card.kind === "push"
-                    ? sendAssistantPush(card.token)
-                    : sendAssistantEmail(card.id),
-                true,
-              )
-            }
+            onClick={() => run(ask.fn, true)}
           >
-            Yes, send it
+            {ask.yes}
           </button>
-          <button
-            type="button"
-            className={`${btn} border border-[#dfe3ec] bg-white text-brand`}
-            onClick={() => setState("idle")}
-          >
+          <button type="button" className={ghost} onClick={() => setAsk(null)}>
             Cancel
           </button>
         </div>
@@ -177,33 +226,45 @@ function ActionCard({ card }: { card: Card }) {
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={state === "busy" || card.count === 0}
+            disabled={
+              state === "busy" || (card.kind !== "change" && card.count === 0 && !when)
+            }
             className={`${btn} bg-brand text-on-brand`}
-            onClick={() => setState("confirm")}
+            onClick={() => setAsk(main)}
           >
-            {state === "busy"
-              ? "Working..."
-              : card.kind === "push"
-                ? "Send push"
-                : "Send now"}
+            {state === "busy" ? "Working..." : main.label}
           </button>
           {card.kind === "push" ? (
             <button
               type="button"
               disabled={state === "busy"}
-              className={`${btn} border border-[#dfe3ec] bg-white text-brand`}
+              className={ghost}
               onClick={() => run(() => testAssistantPush(card.token), false)}
             >
               Test on my phone
             </button>
-          ) : (
-            <Link
-              href={`/admin/emails/${card.id}/edit`}
-              className={`${btn} border border-[#dfe3ec] bg-white text-brand`}
+          ) : null}
+          {card.kind === "email" && when ? (
+            <button
+              type="button"
+              disabled={state === "busy" || card.count === 0}
+              className={ghost}
+              onClick={() =>
+                setAsk({
+                  question: `Send to ${people} now instead?`,
+                  yes: "Yes, send it now",
+                  fn: () => sendAssistantEmail(card.id),
+                })
+              }
             >
-              Open the draft (preview, test, schedule)
+              Send now instead
+            </button>
+          ) : null}
+          {card.kind === "email" ? (
+            <Link href={`/admin/emails/${card.id}/edit`} className={ghost}>
+              Open the draft
             </Link>
-          )}
+          ) : null}
         </div>
       )}
       {note ? (

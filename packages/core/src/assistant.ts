@@ -38,6 +38,8 @@ export interface PushProposal {
   audience: PushAudience;
   tag_id: string | null;
   app_only: boolean;
+  /** When set, the tap schedules it for this time instead of sending now (ISO). */
+  at?: string | null;
   /** Who asked for it (the signed-in owner/admin). */
   actor: string;
   /** Expires (ms since 1970). */
@@ -130,4 +132,259 @@ export function cleanAssistantHistory(
   // The model needs the history to start with the owner's own message.
   while (out.length && out[0].role !== "user") out.shift();
   return out;
+}
+
+// ---------------------------------------------------------------- Stage 2: changes by command
+
+/** Most people one change can touch (larger lists belong in Admin's bulk tools). */
+export const CHANGE_LIMIT = 100;
+
+/** A change the assistant prepared. Nothing happens until the owner taps Apply. */
+export type ChangeAction =
+  | { type: "member_tag_add" | "member_tag_remove"; tag: string; user_ids: string[] }
+  | { type: "lead_tag_add" | "lead_tag_remove"; tag: string; contact_ids: string[] }
+  | { type: "lead_stage"; stage: string; contact_ids: string[]; note: string | null }
+  | { type: "give_training"; program_id: string; user_ids: string[] }
+  | { type: "lead_note"; contact_id: string; text: string }
+  | { type: "lead_follow_up"; contact_id: string; title: string; due: string }
+  | { type: "cancel_scheduled_push"; id: string }
+  | { type: "cancel_scheduled_email"; id: string }
+  | { type: "daily_summary"; on: boolean };
+
+export interface ChangeProposal {
+  kind: "change";
+  action: ChangeAction;
+  /** Plain English shown on the card and kept in the audit log. */
+  summary: string;
+  actor: string;
+  exp: number;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ids = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? [...new Set(v.map((x) => String(x)).filter((x) => UUID.test(x)))]
+    : [];
+
+/** Checks what the model asked to change. Returns the reason when it cannot be done as written. */
+export function cleanChange(
+  input: Record<string, unknown>,
+  stages: readonly string[],
+): { ok: true; action: ChangeAction } | { ok: false; why: string } {
+  const type = String(input.type ?? "");
+  const many = (list: string[], what: string) =>
+    !list.length
+      ? `Give at least one ${what} id (find them with find_people).`
+      : list.length > CHANGE_LIMIT
+        ? `At most ${CHANGE_LIMIT} people per change. Use Admin's bulk tools for bigger lists.`
+        : null;
+  switch (type) {
+    case "member_tag_add":
+    case "member_tag_remove":
+    case "lead_tag_add":
+    case "lead_tag_remove": {
+      const tag = clip(input.tag, 40);
+      if (!tag) return { ok: false, why: "Which tag? Give its name." };
+      const lead = type.startsWith("lead");
+      const list = ids(lead ? input.contact_ids : input.user_ids);
+      const bad = many(list, lead ? "lead (contact)" : "member (user)");
+      if (bad) return { ok: false, why: bad };
+      return lead
+        ? { ok: true, action: { type, tag, contact_ids: list } as ChangeAction }
+        : { ok: true, action: { type, tag, user_ids: list } as ChangeAction };
+    }
+    case "lead_stage": {
+      const stage = String(input.stage ?? "");
+      if (!stages.includes(stage))
+        return { ok: false, why: `Stage must be one of: ${stages.join(", ")}.` };
+      const list = ids(input.contact_ids);
+      const bad = many(list, "lead (contact)");
+      if (bad) return { ok: false, why: bad };
+      return {
+        ok: true,
+        action: { type, stage, contact_ids: list, note: clip(input.note, 300) || null },
+      };
+    }
+    case "give_training": {
+      const program_id = String(input.program_id ?? "");
+      if (!UUID.test(program_id))
+        return { ok: false, why: "Which training? Give its id (list_options)." };
+      const list = ids(input.user_ids);
+      const bad = many(list, "member (user)");
+      if (bad) return { ok: false, why: bad };
+      return { ok: true, action: { type, program_id, user_ids: list } };
+    }
+    case "lead_note": {
+      const contact_id = String(input.contact_id ?? "");
+      const text = String(input.text ?? "")
+        .trim()
+        .slice(0, 2000);
+      if (!UUID.test(contact_id) || !text)
+        return { ok: false, why: "A note needs the lead's contact id and the words." };
+      return { ok: true, action: { type, contact_id, text } };
+    }
+    case "lead_follow_up": {
+      const contact_id = String(input.contact_id ?? "");
+      const title = clip(input.title, 200);
+      const due = String(input.due ?? "");
+      if (!UUID.test(contact_id) || !title || !/^\d{4}-\d{2}-\d{2}$/.test(due))
+        return {
+          ok: false,
+          why: "A follow-up needs the lead's contact id, what to do and a due day (YYYY-MM-DD).",
+        };
+      return { ok: true, action: { type, contact_id, title, due } };
+    }
+    case "cancel_scheduled_push":
+    case "cancel_scheduled_email": {
+      const id = clip(input.id, 40);
+      if (!id) return { ok: false, why: "Which one? Give its id (list_scheduled)." };
+      return { ok: true, action: { type, id } };
+    }
+    case "daily_summary":
+      return { ok: true, action: { type, on: input.on !== false } };
+  }
+  return { ok: false, why: `Unknown change "${type}".` };
+}
+
+// ---------------------------------------------------------------- Stage 2: scheduling
+
+/**
+ * "2026-12-20T09:00" (Vancouver time, as the owner typed it) to an instant. Must be at least
+ * 5 minutes ahead and at most 60 days ahead. `toInstant` is the time-zone conversion (zonedTime).
+ */
+export function parseSendAt(
+  local: unknown,
+  toInstant: (day: string, time: string) => Date,
+  now = new Date(),
+): { ok: true; at: Date } | { ok: false; why: string } {
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})$/.exec(String(local ?? "").trim());
+  if (!m)
+    return { ok: false, why: "Give the time as YYYY-MM-DDTHH:MM (Vancouver time)." };
+  const at = toInstant(m[1], `${m[2]}:${m[3]}`);
+  if (Number.isNaN(at.getTime())) return { ok: false, why: "That time does not exist." };
+  if (at.getTime() < now.getTime() + 5 * 60_000)
+    return { ok: false, why: "That time has passed (or is less than 5 minutes away)." };
+  if (at.getTime() > now.getTime() + 60 * 86_400_000)
+    return { ok: false, why: "Schedule at most 60 days ahead." };
+  return { ok: true, at };
+}
+
+/** A push waiting for its time (kept in app_settings "scheduled_pushes"). */
+export interface ScheduledPush {
+  id: string;
+  at: string;
+  title: string;
+  body: string;
+  link: string | null;
+  audience: PushAudience;
+  tag_id: string | null;
+  app_only: boolean;
+  actor: string;
+  created_at: string;
+}
+
+/** Splits the waiting pushes into the ones due now and the rest (soonest first). */
+export function duePushes(
+  list: unknown,
+  now = new Date(),
+): { due: ScheduledPush[]; rest: ScheduledPush[] } {
+  const all = (Array.isArray(list) ? (list as ScheduledPush[]) : [])
+    .filter((p) => p && typeof p.id === "string" && typeof p.at === "string")
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const t = now.getTime();
+  return {
+    due: all.filter((p) => new Date(p.at).getTime() <= t),
+    rest: all.filter((p) => new Date(p.at).getTime() > t),
+  };
+}
+
+// ---------------------------------------------------------------- Stage 2: daily summary
+
+export interface DailySummarySetting {
+  on: boolean;
+  /** Vancouver hour it goes out (0-23). */
+  hour: number;
+  /** Vancouver day it last went out (YYYY-MM-DD). */
+  last_sent: string | null;
+}
+
+export function readSummarySetting(v: unknown): DailySummarySetting {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const hour = Number(o.hour);
+  return {
+    on: o.on !== false,
+    hour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 7,
+    last_sent: typeof o.last_sent === "string" ? o.last_sent : null,
+  };
+}
+
+/** Due once a day, at or after the chosen Vancouver hour (`today`/`hourNow` are Vancouver time). */
+export function summaryDue(
+  s: DailySummarySetting,
+  today: string,
+  hourNow: number,
+): boolean {
+  return s.on && hourNow >= s.hour && s.last_sent !== today;
+}
+
+export interface SummaryFacts {
+  day: string;
+  signups: number;
+  finishedSetup: number;
+  notFinished: number;
+  leads: { name: string; source: string }[];
+  help: number;
+  consults: string[];
+  membersStarted: number;
+  pastDue: number;
+  atRisk: number;
+  unhelpful: number;
+  bounced: number;
+  scheduled: string[];
+}
+
+/** The morning email's paragraphs, in the campaign body format (blank line = paragraph, "- " = list). */
+export function summaryBody(f: SummaryFacts): string {
+  const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
+  const out: string[] = [
+    "Good morning {{name}}. Here is the last 24 hours at CK Fitness.",
+  ];
+  out.push(
+    "## New people",
+    [
+      `- ${n(f.signups, "new app sign-up", "new app sign-ups")} (${f.finishedSetup} finished setup, ${f.notFinished} not yet)`,
+      `- ${n(f.leads.length, "new lead or enquiry", "new leads and enquiries")}`,
+      ...f.leads.slice(0, 8).map((l) => `- ${l.name} (${l.source})`),
+      `- ${n(f.membersStarted, "new CK Member", "new CK Members")}`,
+    ].join("\n"),
+  );
+  const todo: string[] = [];
+  if (f.help) todo.push(`- ${n(f.help, "help request is", "help requests are")} waiting`);
+  if (f.consults.length)
+    todo.push(
+      `- ${n(f.consults.length, "consultation", "consultations")} today: ${f.consults.join(", ")}`,
+    );
+  if (f.pastDue) todo.push(`- ${n(f.pastDue, "payment has", "payments have")} failed`);
+  if (f.atRisk)
+    todo.push(`- ${n(f.atRisk, "member has", "members have")} gone quiet (call list)`);
+  if (f.unhelpful)
+    todo.push(
+      `- ${n(f.unhelpful, "Ask Coach answer was", "Ask Coach answers were")} marked unhelpful this week`,
+    );
+  if (f.bounced)
+    todo.push(`- ${n(f.bounced, "email bounced", "emails bounced")} this week`);
+  out.push(
+    "## Needs you",
+    todo.length ? todo.join("\n") : "Nothing urgent. Enjoy your day.",
+  );
+  if (f.scheduled.length)
+    out.push(
+      "## Going out soon",
+      f.scheduled
+        .slice(0, 6)
+        .map((s) => `- ${s}`)
+        .join("\n"),
+    );
+  out.push("Open the Admin and ask the Assistant if you want anything done.");
+  return out.join("\n\n");
 }
