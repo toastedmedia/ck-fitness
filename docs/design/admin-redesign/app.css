@@ -22,7 +22,7 @@ img{display:block;max-width:100%}
 #stage{flex:1;min-height:0;display:grid;place-items:stretch;background:#fff}
 #compare{flex:1;overflow:auto;padding:28px max(16px,3vw) 40px}
 #compare h1{font-size:clamp(30px,4vw,46px)}#compare>p{max-width:68ch;margin:10px 0 24px;font-size:16px}
-#cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:32px 26px}
+#cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(400px,30%)),1fr));gap:32px 26px}
 #cg h2{font-size:24px;margin:14px 0 6px}#cg p{max-width:52ch}#cg .best{color:var(--mut);margin:4px 0 12px}
 .shot{display:block;width:100%;overflow:hidden;border-radius:12px;box-shadow:0 0 0 1px #cfd2df,0 14px 34px -18px #15172e66;position:relative}
 .over{position:absolute;inset:0;width:100%;height:100%;z-index:20}.over:hover{background:#15172e14}
