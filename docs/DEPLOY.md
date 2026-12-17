@@ -25,7 +25,7 @@
 Since 2026-11-29 the live app (App Store 1.0 and app.chardikalafitness.com) runs on the Supabase project first created as
 "staging"; it holds the real members. Do not create a second project without planning the move of logins, photos and data.
 
-1. **Upgrade the Supabase organisation to Pro** (daily backups).
+1. ~~Supabase on Pro (daily backups)~~ Done 2026-12-16.
 2. Keep Vercel billing paid (an unpaid invoice can take the website and app offline).
 3. Before selling again: lawyer-approved Privacy/Terms, Stripe settings and a real payment test with refund.
 4. Add Sentry (DSN) and confirm an error arrives.

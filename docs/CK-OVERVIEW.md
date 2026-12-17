@@ -155,7 +155,7 @@ plans live, 5 trainings (4 published, 427 lessons in all).
 | Job                        | Service                                                                          |
 | -------------------------- | -------------------------------------------------------------------------------- |
 | App and website hosting    | Vercel (every change pushed to GitHub `toastedmedia/ck-fitness` goes live)       |
-| Logins, database, photos   | Supabase (move to the Pro plan for backups)                                      |
+| Logins, database, photos   | Supabase (Pro plan, daily backups)                                               |
 | Training videos            | Cloudflare R2, with smooth-streaming versions made automatically                 |
 | AI (Ask Coach, calorie AI) | Anthropic Claude API (Sonnet 5.5 for answers, Opus 5.5 for the weekly review)    |
 | Chanveer's voice           | ElevenLabs (voice "Chan": voice notes and how-to videos)                         |
