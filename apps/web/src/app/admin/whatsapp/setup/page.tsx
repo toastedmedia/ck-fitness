@@ -161,6 +161,12 @@ export default async function WhatsAppSetup({
         </Panel>
 
         <Panel title="2. Connect with Meta's pop-up (recommended)">
+          {connected ? null : (
+            <p className="mb-3 text-sm">
+              <b>Publish the Meta app first.</b> Until then Meta sends no messages here,
+              and the old chats, which it sends only once, would be missed.
+            </p>
+          )}
           {row.meta_app_id && row.signup_config_id && row.app_secret_enc ? (
             <ConnectButton appId={row.meta_app_id} configId={row.signup_config_id} />
           ) : (
