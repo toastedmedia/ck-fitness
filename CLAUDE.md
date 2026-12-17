@@ -123,10 +123,10 @@ Checked 2026-12-03 (sections L and M added 2026-12-16; A updated 2026-12-16). Ti
 
 **A. Owners: money, safety, accounts (urgent first)**
 
-1. **Pay the failed Vercel invoice** (Vercel warns it will shut the account down: website and app offline).
+1. ~~Failed Vercel invoice~~ Done: every invoice shows Paid (checked 2026-12-16; next one about US$39 on 2026-12-27).
 2. **Backups for the live Supabase project** (none today). Owner decision 2026-12-16: move the project `vzmypydzqwcztsiwonvk` from the "CK Fitness" organisation to the **Toasted Media** organisation (already on a paid plan; the project then costs about US$10 a month for its compute, and gets daily backups). Owner steps in the Supabase dashboard: Project Settings -> General -> Transfer project -> choose Toasted Media (needs owner rights in both organisations). Same project id, URL and keys, so no change in Vercel or the app; check the Supabase-Vercel integration still shows the project afterwards. Then confirm backups under Database -> Backups.
-3. Save `~/Downloads/AuthKey_WSX45AQZQM.p8` (Apple push key) in the password manager and delete it from Downloads.
-4. Stripe: answer the "additional information needed" notice; a real test payment on the membership link; GST number on invoices; Winter Challenge payment link redirect to `https://chardikalafitness.com/?paid=1`.
+3. The Apple push key file is no longer in Downloads (checked 2026-12-16): owner confirms it is in the password manager. Still in Downloads: `chardikala-fitness-app-firebase-adminsdk-...json` (Android push key): move it to the password manager and delete it.
+4. Stripe: answer the "additional information needed" notice; 4 unpaid invoices in Admin -> Payments (3 from 28-30 Nov, 1 from 16 Dec; checked 2026-12-16; real membership payments work); GST number on invoices; Winter Challenge payment link redirect to `https://chardikalafitness.com/?paid=1`.
 5. Resend webhook (delivered/bounced/spam) + `RESEND_WEBHOOK_SECRET`: connect or decide not to.
 
 **B. Android**
@@ -169,7 +169,7 @@ Checked 2026-12-03 (sections L and M added 2026-12-16; A updated 2026-12-16). Ti
 
 Owner, 2026-12-11: building the marketing campaigns and acquisition funnel (start at `docs/CK-OVERVIEW.md` section 11). Online Club, bootcamp and online programs are retired; check in Stripe whether their old payment links still take money and deactivate them.
 
-1. Chanveer: Connect Google Calendar (Admin -> Calendar -> Hours and settings).
+1. ~~Connect Google Calendar~~ Done: Chanveer's calendar is connected and working (checked 2026-12-16).
 2. Chanveer: edit the duck-walk reel caption in the Instagram app.
 3. Consultation ad: "Account info needed" in Ads Manager, review the 3 ads, Publish ($10/day).
 4. GA4 key events (`sign_up`, `onboarding_complete`, `purchase`, `book_consultation`, `generate_lead`).
