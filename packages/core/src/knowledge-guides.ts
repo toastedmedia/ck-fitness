@@ -568,15 +568,16 @@ export const BASE_GUIDES: Guide[] = [
     minutes: 3,
     href: "/admin/whatsapp",
     at: ["/admin/whatsapp", "/admin/whatsapp/setup"],
-    keywords: "whatsapp chat reply template 24 hours message",
+    keywords: "whatsapp chat reply template 24 hours message delete old chats",
     steps: [
       "Messages, WhatsApp. Unread chats are at the top.",
       "Type a reply, or press Write a reply for me and change the words.",
       "Press Send on WhatsApp.",
       "More than 24 hours since the last message? Press Send a template.",
       "Press Mark done to clear the chat until the person writes again.",
+      "Someone asks to have their chat deleted? Owners and admins: open it, Delete this chat, type DELETE.",
     ],
-    note: "Every chat is also a lead, with the messages in its timeline.",
+    note: "New chats become leads, with the messages in the timeline. Old chats from the phone are under All or Done.",
   },
   {
     slug: "texts",

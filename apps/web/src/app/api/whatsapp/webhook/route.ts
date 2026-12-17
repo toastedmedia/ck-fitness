@@ -4,7 +4,8 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { handleWaWebhook, loadWaSettings, waSignatureOk } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+// Right after connecting, one delivery can hold thousands of old messages.
+export const maxDuration = 60;
 
 /** Meta checks the webhook address once: it must echo the challenge when the verify word matches. */
 export async function GET(req: NextRequest) {
@@ -21,7 +22,10 @@ export async function GET(req: NextRequest) {
   return new NextResponse("Forbidden", { status: 403 });
 }
 
-/** Messages, replies sent from the phone app, and delivery updates. Only Meta-signed deliveries count. */
+/**
+ * Messages, replies sent from the phone app, delivery updates, and (once, after connecting) the
+ * phone's old chats and contacts. Only Meta-signed deliveries count.
+ */
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   const db = createAdminSupabase();
@@ -40,6 +44,12 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ ok: true });
   }
-  await handleWaWebhook(db, payload);
+  try {
+    await handleWaWebhook(db, payload);
+  } catch (e) {
+    // Old chats are sent only once: an error answer makes Meta deliver this part again.
+    console.error("whatsapp history", (e as Error).message);
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }

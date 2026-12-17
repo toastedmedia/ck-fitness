@@ -4,12 +4,13 @@ import { waDisplay, waWindowLeft, waWindowOpen } from "@ck/core";
 import { ABtn, Flash, H1, Panel, Status, aInput, chipCls } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin";
 import {
+  WA_NO_CHAT,
   listWaTemplates,
   loadWaSettings,
   type WaMessage,
   type WaThread,
 } from "@/lib/whatsapp";
-import { sendTemplateWa, setThreadStatus } from "./actions";
+import { deleteChat, sendTemplateWa, setThreadStatus } from "./actions";
 import { ReplyBox } from "./ReplyBox";
 
 export const metadata: Metadata = { title: "WhatsApp" };
@@ -43,6 +44,7 @@ export default async function WhatsAppInbox({
     f?: string;
     q?: string;
     sent?: string;
+    deleted?: string;
     error?: string;
     new?: string;
   }>;
@@ -80,6 +82,7 @@ export default async function WhatsAppInbox({
   let q = db
     .from("whatsapp_threads")
     .select("*")
+    .gt("last_message_at", WA_NO_CHAT)
     .order("last_message_at", { ascending: false })
     .limit(100);
   if (f !== "all") q = q.eq("status", f);
@@ -191,6 +194,7 @@ export default async function WhatsAppInbox({
         </Flash>
       ) : null}
       {sp.sent ? <Flash>Sent.</Flash> : null}
+      {sp.deleted ? <Flash>Chat deleted.</Flash> : null}
       {sp.error ? <Flash bad>{sp.error}</Flash> : null}
 
       {sp.new && !current ? (
@@ -379,6 +383,29 @@ export default async function WhatsAppInbox({
                 </summary>
                 <div className="mt-2">{templateForm(current.id)}</div>
               </details>
+              {canSetup ? (
+                <details className="rounded-xl p-3 ring-1 ring-[#f3c9c4]">
+                  <summary className="cursor-pointer text-xs font-bold text-danger">
+                    Delete this chat
+                  </summary>
+                  <form action={deleteChat} className="mt-2 flex flex-wrap gap-2">
+                    <input type="hidden" name="thread" value={current.id} />
+                    <input
+                      name="confirm"
+                      aria-label="Type DELETE to confirm"
+                      placeholder="Type DELETE"
+                      autoComplete="off"
+                      className={`${aInput} max-w-[12rem]`}
+                    />
+                    <ABtn variant="danger">Delete for good</ABtn>
+                  </form>
+                  <p className="mt-2 text-xs text-muted">
+                    Removes the messages here and on the lead&apos;s timeline. It cannot
+                    be undone. The lead stays, and so does the chat in WhatsApp on the
+                    phone.
+                  </p>
+                </details>
+              ) : null}
             </div>
           ) : (
             <p className="text-sm text-muted">Choose a chat from the list.</p>

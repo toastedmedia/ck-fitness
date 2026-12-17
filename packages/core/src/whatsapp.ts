@@ -67,11 +67,30 @@ export type WaStatus = {
   at: string;
   error: string | null;
 };
+/** An older message from the phone app, shared once when the number is connected (never a new message). */
+export type WaPast = {
+  waId: string;
+  id: string;
+  at: string;
+  direction: "in" | "out";
+  kind: string;
+  body: string;
+  mediaId: string | null;
+  status: "received" | "sent" | "delivered" | "read" | "failed";
+};
+/** A contact saved in the WhatsApp Business app on the phone. */
+export type WaContact = { waId: string; name: string | null; removed: boolean };
 export type WaEvents = {
   phoneNumberIds: string[];
   inbound: WaInbound[];
   echoes: WaEcho[];
   statuses: WaStatus[];
+  past: WaPast[];
+  contacts: WaContact[];
+  /** How far Meta is with sending the old chats (0 to 100), or null when this is not about them. */
+  historyProgress: number | null;
+  /** The phone's owner chose not to share old chats. */
+  historyDeclined: boolean;
 };
 
 type Obj = Record<string, unknown>;
@@ -134,13 +153,61 @@ export function waMessageText(m: Obj): {
 
 const STATUS = new Set(["sent", "delivered", "read", "failed"]);
 
+/** Meta's error when the phone's owner chose not to share old chats. */
+const HISTORY_DECLINED = 2593109;
+
+const digits = (v: unknown) => String(v ?? "").replace(/\D/g, "");
+
+/** One old message, or null when Meta left out the person's number. */
+function pastMessage(m: Obj, business: string, threadId: string): WaPast | null {
+  const from = digits(m.from);
+  const out = Boolean(business) && from === business;
+  const waId = threadId || (out ? digits(m.to) : from);
+  if (!str(m.id) || !/^\d{6,20}$/.test(waId)) return null;
+  const text =
+    m.type === "media_placeholder"
+      ? {
+          kind: "media",
+          body: "[Photo, video or file: open WhatsApp on the phone]",
+          mediaId: null,
+        }
+      : waMessageText(m);
+  const s = str(obj(m.history_context).status).toLowerCase();
+  return {
+    waId,
+    id: str(m.id),
+    at: isoOf(m.timestamp),
+    direction: out ? "out" : "in",
+    ...text,
+    status: !out
+      ? "received"
+      : s === "read" || s === "played"
+        ? "read"
+        : s === "delivered"
+          ? "delivered"
+          : s === "error"
+            ? "failed"
+            : "sent",
+  };
+}
+
 /**
  * Everything useful in one webhook delivery from Meta: messages people sent us, messages the team
  * sent from the WhatsApp Business app on the phone ("echoes", when the number is shared between the
- * app and the platform), and delivery updates for messages we sent.
+ * app and the platform), delivery updates for messages we sent, and, right after connecting, the
+ * phone's old chats ("history") and saved contacts ("smb_app_state_sync").
  */
 export function parseWaWebhook(payload: unknown): WaEvents {
-  const out: WaEvents = { phoneNumberIds: [], inbound: [], echoes: [], statuses: [] };
+  const out: WaEvents = {
+    phoneNumberIds: [],
+    inbound: [],
+    echoes: [],
+    statuses: [],
+    past: [],
+    contacts: [],
+    historyProgress: null,
+    historyDeclined: false,
+  };
   const p = obj(payload);
   if (p.object !== "whatsapp_business_account") return out;
   for (const entry of arr(p.entry))
@@ -202,6 +269,45 @@ export function parseWaWebhook(payload: unknown): WaEvents {
             body: t.body,
           });
         }
+      if (c.field === "history") {
+        const business = digits(obj(v.metadata).display_phone_number);
+        const add = (m: unknown, threadId = "") => {
+          const past = pastMessage(obj(m), business, threadId);
+          if (past) out.past.push(past);
+        };
+        for (const raw of arr(v.history)) {
+          const h = obj(raw);
+          if (arr(h.errors).some((e) => Number(obj(e).code) === HISTORY_DECLINED))
+            out.historyDeclined = true;
+          const progress = obj(h.metadata).progress;
+          if (typeof progress === "number" && Number.isFinite(progress))
+            out.historyProgress = Math.max(
+              out.historyProgress ?? 0,
+              Math.min(100, Math.max(0, Math.round(progress))),
+            );
+          for (const rawThread of arr(h.threads)) {
+            const th = obj(rawThread);
+            const id = digits(th.id) || digits(obj(th.context).wa_id);
+            for (const m of arr(th.messages)) add(m, id);
+          }
+        }
+        // Photos and files from the last two weeks come afterwards, on their own.
+        for (const m of [...arr(v.message_echoes), ...arr(v.messages)]) add(m);
+      }
+      if (c.field === "smb_app_state_sync")
+        for (const raw of arr(v.state_sync)) {
+          const item = obj(raw);
+          const person = obj(item.contact);
+          const waId = digits(person.phone_number);
+          if (item.type !== "contact" || !/^\d{6,20}$/.test(waId)) continue;
+          out.contacts.push({
+            waId,
+            name:
+              (str(person.full_name) || str(person.first_name)).trim().slice(0, 120) ||
+              null,
+            removed: item.action === "remove",
+          });
+        }
     }
   return out;
 }
@@ -209,6 +315,23 @@ export function parseWaWebhook(payload: unknown): WaEvents {
 /** Status order: a late "sent" never overwrites "read". */
 export function waStatusRank(s: string): number {
   return { sending: 0, sent: 1, delivered: 2, read: 3, failed: 4 }[s] ?? -1;
+}
+
+export type WaNumber = { id?: string; display_phone_number?: string };
+
+/**
+ * The number that was just connected. For a number that stays on the phone app Meta's pop-up gives
+ * only the account, so the number is looked up: the one saved in Admin, or the only one there is.
+ * Null when that is not clear (never guess between numbers).
+ */
+export function pickWaNumber(
+  list: WaNumber[],
+  wanted: string | null | undefined,
+): WaNumber | null {
+  const usable = list.filter((n) => /^\d{5,30}$/.test(n.id ?? ""));
+  if (digits(wanted))
+    return usable.find((n) => samePhoneDigits(n.display_phone_number, wanted)) ?? null;
+  return usable.length === 1 ? usable[0]! : null;
 }
 
 /** A reply as Admin will send it: trimmed, not empty, not longer than WhatsApp allows. */

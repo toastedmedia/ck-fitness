@@ -8,7 +8,9 @@ import { learnFromEdit, writeDraft } from "@/lib/assistant/inbox";
 import { sealSecret } from "@/lib/secret-box";
 import {
   checkWaConnection,
+  deleteWaChats,
   finishEmbeddedSignup,
+  finishWaConnection,
   listWaTemplates,
   loadWaSettings,
   sendWaTemplate,
@@ -121,14 +123,15 @@ export async function newVerifyWord(): Promise<void> {
 /** Called by the "Connect WhatsApp" pop-up when Meta hands back the one-time code. */
 export async function completeSignup(input: {
   code: string;
-  phoneNumberId: string;
+  /** Missing for a number that stays on the phone app: Meta gives only the account, we look it up. */
+  phoneNumberId: string | null;
   wabaId: string;
   coexistence: boolean;
 }): Promise<{ ok: boolean; error?: string }> {
   const { supabase, user, db } = await requireStaff(OPS);
   if (
     !/^[\w\-.]{10,2000}$/.test(input.code) ||
-    !/^\d{5,30}$/.test(input.phoneNumberId) ||
+    (input.phoneNumberId !== null && !/^\d{5,30}$/.test(input.phoneNumberId)) ||
     !/^\d{5,30}$/.test(input.wabaId)
   )
     return { ok: false, error: "Meta's answer was incomplete. Please try again." };
@@ -140,6 +143,28 @@ export async function completeSignup(input: {
   });
   revalidatePath("/admin/whatsapp/setup");
   return r.ok ? { ok: true } : { ok: false, error: r.error };
+}
+
+/** Continues a connection that stopped part way (number, messages, then contacts and old chats). */
+export async function finishWa(): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const r = await finishWaConnection(db);
+  await audit(supabase, user.id, "whatsapp.finish", "whatsapp_settings", { ok: r.ok });
+  if (!r.ok) return setupBack("error=" + enc(r.error));
+  setupBack("finished=1");
+}
+
+/** Deletes a chat for good, for example when the person asks. Owners and admins only. */
+export async function deleteChat(formData: FormData): Promise<void> {
+  const { supabase, user, db } = await requireStaff(OPS);
+  const t = val(formData, "thread", 40);
+  if (val(formData, "confirm", 10) !== "DELETE")
+    return chatBack(t, "error=" + enc("Type DELETE to delete this chat."));
+  const r = await deleteWaChats(db, [t]);
+  // Never who it was or what was said.
+  await audit(supabase, user.id, "whatsapp.chat_delete", t, { ok: r.ok });
+  if (!r.ok) return chatBack(t, "error=" + enc(r.error));
+  redirect("/admin/whatsapp?deleted=1");
 }
 
 /** Sends a reply typed (or edited) in the inbox. */

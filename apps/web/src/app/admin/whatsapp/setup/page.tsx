@@ -3,8 +3,14 @@ import Link from "next/link";
 import { waDisplay } from "@ck/core";
 import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
-import { loadWaSettings } from "@/lib/whatsapp";
-import { checkWa, newVerifyWord, saveWaSettings, subscribeWa } from "../actions";
+import { loadWaSettings, loadWaSync } from "@/lib/whatsapp";
+import {
+  checkWa,
+  finishWa,
+  newVerifyWord,
+  saveWaSettings,
+  subscribeWa,
+} from "../actions";
 import { ConnectButton } from "../ConnectButton";
 
 export const metadata: Metadata = { title: "WhatsApp connection" };
@@ -29,6 +35,7 @@ export default async function WhatsAppSetup({
     error?: string;
     checked?: string;
     subscribed?: string;
+    finished?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -49,6 +56,11 @@ export default async function WhatsAppSetup({
       </>
     );
   const connected = Boolean(row.phone_number_id && row.token_enc);
+  const sync = await loadWaSync(db);
+  const started = Boolean(row.token_enc && row.waba_id);
+  const unfinished =
+    started &&
+    (!row.phone_number_id || (row.coexistence && !(sync.contacts_at && sync.history_at)));
   return (
     <>
       <H1
@@ -68,6 +80,7 @@ export default async function WhatsAppSetup({
       {sp.subscribed ? (
         <Flash>Meta will now send this app the WhatsApp messages.</Flash>
       ) : null}
+      {sp.finished ? <Flash>Connected.</Flash> : null}
       {sp.checked ? <Flash>Meta says it works: {sp.checked}</Flash> : null}
       {sp.error ? <Flash bad>{sp.error}</Flash> : null}
 
@@ -91,6 +104,23 @@ export default async function WhatsAppSetup({
         {row.last_error ? (
           <p className="mt-2 text-sm text-danger">Last problem: {row.last_error}</p>
         ) : null}
+        {started && row.coexistence ? (
+          <p className="mt-2 text-sm">
+            <b>Old chats from the phone:</b>{" "}
+            {sync.declined
+              ? "not shared (this was turned off in the WhatsApp Business app)."
+              : !sync.history_at
+                ? "not asked for yet. Meta allows this for 24 hours after connecting."
+                : (sync.progress ?? 0) >= 100
+                  ? "all here. Find them in the inbox under All or Done."
+                  : `on their way (${sync.progress ?? 0}%). Keep WhatsApp Business open on the phone.`}
+          </p>
+        ) : null}
+        {unfinished ? (
+          <form action={finishWa} className="mt-3">
+            <ABtn variant="primary">Finish connecting</ABtn>
+          </form>
+        ) : null}
         {connected ? (
           <div className="mt-3 flex flex-wrap gap-2">
             <form action={checkWa}>
@@ -107,8 +137,9 @@ export default async function WhatsAppSetup({
         <Panel title="1. Webhook (paste these into Meta)">
           <p className="text-sm">
             Meta app -&gt; WhatsApp -&gt; Configuration -&gt; Webhook -&gt; Edit. Then
-            tick <b>messages</b> (and <b>smb_message_echoes</b> if the number stays on the
-            phone app).
+            tick <b>messages</b>. If the number stays on the phone app, also tick{" "}
+            <b>smb_message_echoes</b>, <b>history</b> and <b>smb_app_state_sync</b>{" "}
+            <b>before</b> connecting: Meta sends the old chats only once.
           </p>
           <dl className="mt-3 space-y-2 text-sm">
             <div>

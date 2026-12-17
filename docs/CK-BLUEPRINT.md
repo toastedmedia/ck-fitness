@@ -301,7 +301,11 @@ free replies for 24 hours after her last message; after that use **Send a templa
 Meta WhatsApp Manager; Meta charges for them). **+ New chat** messages someone first with a template. **Mark done** clears a
 chat from Open until she writes again. Replies sent from the WhatsApp Business app on the phone also appear (marked "from
 the phone") when the number is shared between the phone and Admin. Photos, voice notes and files open in the chat.
-Connection: **WhatsApp -> Connection settings** (owners/admins).
+When the number is first connected, up to six months of old chats and the phone's saved contact names come in by themselves:
+find them under **All** or **Done** (no alerts, not counted as unread, and no new leads are made from them).
+**Delete this chat** (owners and admins, under the reply box; type DELETE) removes the messages in Admin and their copies on
+the lead's timeline for good, for example when someone asks; the lead and the chat on the phone stay.
+Connection: **WhatsApp -> Connection settings** (owners/admins). If it stops part way, press **Finish connecting** there.
 
 **Follow up after an email:** open the sent campaign -> Results -> **Send a follow-up email**. Each group shows the email it would
 get; tap **Preview**, then **Use this email** to make a draft. Pick either the three smaller groups or "Sent, not joined", not both.

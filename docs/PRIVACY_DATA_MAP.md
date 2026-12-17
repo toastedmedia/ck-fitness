@@ -46,6 +46,17 @@ gives the member a copy (Profile).
 | Whether an account has used the iPhone app (first date)                                      | native_app_seen                                          | Server only; deleted with the account                                         |
 | Google Calendar connection (encrypted refresh token)                                         | google_calendar_link                                     | Server only; the token is sealed with the server key                          |
 
+WhatsApp (since 2026-12-16):
+
+| Data                                                                                                                          | Table                                                                                                                              | Who can read                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| WhatsApp chats: number, name, messages, delivery status; up to six months of old chats and saved contact names from the phone | whatsapp_threads, whatsapp_messages; message text also on the lead's timeline (crm_activities) and in staff alerts (notifications) | Server only (owner/admin/coach). Photos and files stay with Meta and are fetched when opened |
+| WhatsApp connection (key and App secret encrypted)                                                                            | whatsapp_settings; progress of the old chats in app_settings `whatsapp_sync`                                                       | Server only; owners and admins                                                               |
+| Name, contact details, goal and recent messages, to draft replies and follow-ups or look up a lead                            | Anthropic (Claude API)                                                                                                             | Staff review every draft before it is sent                                                   |
+
+Deleting a chat in Admin (owners/admins) removes its messages, timeline copies, alerts and any reply kept as a writing example;
+the audit log keeps only that a chat was deleted. Deleting an app account or a lead does not delete the WhatsApp chat.
+
 Leads are kept when a linked app account is deleted (the link is removed); deleting a lead in Admin removes its notes, tags,
 follow-ups and email history. Marketing email to leads needs recorded permission (CASL) and every email has an unsubscribe link.
 

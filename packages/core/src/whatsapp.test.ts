@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cleanWaText,
   parseWaWebhook,
+  pickWaNumber,
   samePhoneDigits,
   validateWaSettings,
   waDisplay,
@@ -185,5 +186,119 @@ describe("whatsapp", () => {
       ok: true,
       value: { phoneNumberId: "1234567", displayNumber: "+16729622219" },
     });
+  });
+
+  it("reads the phone's old chats, both directions, without treating them as new", () => {
+    const ev = parseWaWebhook(
+      wrap("history", {
+        metadata: { phone_number_id: "999001", display_phone_number: "+1 672-962-2219" },
+        history: [
+          {
+            metadata: { phase: 0, chunk_order: 1, progress: 55 },
+            threads: [
+              {
+                id: "16045550123",
+                messages: [
+                  {
+                    from: "16729622219",
+                    id: "wamid.h1",
+                    timestamp: "1790000000",
+                    type: "text",
+                    text: { body: "See you Saturday" },
+                    history_context: { status: "played" },
+                  },
+                  {
+                    from: "16045550123",
+                    id: "wamid.h2",
+                    timestamp: "1790000100",
+                    type: "media_placeholder",
+                    history_context: { status: "read" },
+                  },
+                ],
+              },
+              // Meta can leave the number out: nothing to file it under.
+              { messages: [{ id: "wamid.h3", type: "text", text: { body: "?" } }] },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(ev.inbound).toEqual([]);
+    expect(ev.historyProgress).toBe(55);
+    expect(ev.historyDeclined).toBe(false);
+    expect(ev.past).toHaveLength(2);
+    expect(ev.past[0]).toMatchObject({
+      waId: "16045550123",
+      direction: "out",
+      body: "See you Saturday",
+      status: "read",
+      at: new Date(1790000000 * 1000).toISOString(),
+    });
+    expect(ev.past[1]).toMatchObject({
+      direction: "in",
+      kind: "media",
+      status: "received",
+      mediaId: null,
+    });
+  });
+
+  it("reads old photos sent on their own, and a refusal to share old chats", () => {
+    const photo = parseWaWebhook(
+      wrap("history", {
+        metadata: { display_phone_number: "16729622219" },
+        message_echoes: [
+          {
+            from: "16729622219",
+            to: "16045550123",
+            id: "wamid.h2",
+            timestamp: "1790000100",
+            type: "image",
+            image: { id: "m77", caption: "Plan" },
+          },
+        ],
+      }),
+    );
+    expect(photo.past[0]).toMatchObject({
+      waId: "16045550123",
+      direction: "out",
+      body: "[Photo] Plan",
+      mediaId: "m77",
+    });
+    expect(photo.echoes).toEqual([]);
+    const no = parseWaWebhook(
+      wrap("history", { history: [{ errors: [{ code: 2593109, title: "off" }] }] }),
+    );
+    expect(no.historyDeclined).toBe(true);
+    expect(no.past).toEqual([]);
+  });
+
+  it("reads saved contacts", () => {
+    const ev = parseWaWebhook(
+      wrap("smb_app_state_sync", {
+        state_sync: [
+          {
+            type: "contact",
+            contact: { full_name: "Priya Gill", phone_number: "+1 604 555 0123" },
+            action: "add",
+          },
+          { type: "contact", contact: { phone_number: "16045550199" }, action: "remove" },
+          { type: "contact", contact: { full_name: "No number" }, action: "add" },
+        ],
+      }),
+    );
+    expect(ev.contacts).toEqual([
+      { waId: "16045550123", name: "Priya Gill", removed: false },
+      { waId: "16045550199", name: null, removed: true },
+    ]);
+  });
+
+  it("finds the connected number and never guesses between two", () => {
+    const a = { id: "111111", display_phone_number: "+1 672-962-2219" };
+    const b = { id: "222222", display_phone_number: "+1 604-555-0000" };
+    expect(pickWaNumber([b, a], "+16729622219")).toBe(a);
+    expect(pickWaNumber([b], "+16729622219")).toBeNull();
+    expect(pickWaNumber([a], null)).toBe(a);
+    expect(pickWaNumber([a, b], null)).toBeNull();
+    expect(pickWaNumber([], null)).toBeNull();
   });
 });

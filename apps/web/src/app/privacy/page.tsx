@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto max-w-2xl px-4 pt-10">
         <h1 className="font-display text-3xl text-brand">Privacy Policy</h1>
         <p className="mt-2 text-muted">
-          Last updated: December 2, 2026. Who we are: Chardikala Fitness &amp;
+          Last updated: December 16, 2026. Who we are: Chardikala Fitness &amp;
           Performance, operating the Chardikala Fitness app, based in Surrey, British
           Columbia, Canada. Contact: support@chardikalafitness.com.
         </p>
@@ -66,6 +66,15 @@ export default function PrivacyPage() {
           </li>
           <li>Messages you send to our support team.</li>
           <li>
+            WhatsApp messages, if you message our studio on WhatsApp or we write to you
+            there: your phone number, WhatsApp name, the messages, photos, voice notes and
+            files exchanged, and whether our messages were delivered or read. Because our
+            number is also used in the WhatsApp Business app, this can include up to six
+            months of earlier one-to-one chats and the contacts saved there. We use this
+            to answer you and follow up on your enquiry. We do not use the content of your
+            WhatsApp messages for advertising.
+          </li>
+          <li>
             If you join through a friend&apos;s invite link, we record who invited you.
           </li>
         </ul>
@@ -106,8 +115,12 @@ export default function PrivacyPage() {
           does not use them to train its models), Resend (account and news emails),
           Toasted Media CRM (follow-up messages you have agreed to), and, on our website
           only, Google Analytics and Meta (Facebook and Instagram) for measuring visits
-          and our advertising (see Cookies below). Some of these may store data outside
-          Canada, including in the United States. We may also share information if the law
+          and our advertising (see Cookies below). If you write to us on WhatsApp, Meta
+          (WhatsApp) delivers the messages, and Anthropic&apos;s AI helps our team look up
+          your enquiry and draft replies and follow-ups, using details such as your name,
+          contact details, goal and recent messages; a member of our team reviews every
+          such draft before it is sent. Some of these may store data outside Canada,
+          including in the United States. We may also share information if the law
           requires it.
         </p>
 
@@ -124,8 +137,13 @@ export default function PrivacyPage() {
             time.
           </li>
           <li>
+            To have your WhatsApp conversation with us deleted from our system, email
+            support@chardikalafitness.com. These chats are kept separately from the app,
+            so deleting your app account does not remove them.
+          </li>
+          <li>
             Ask us questions or raise a concern about how your information is used at
-            support@chardikalafitness.com. Deleting your account removes your records.
+            support@chardikalafitness.com. Deleting your account removes your app records.
           </li>
         </ul>
 

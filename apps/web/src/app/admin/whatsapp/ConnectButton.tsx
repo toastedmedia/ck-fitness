@@ -14,17 +14,24 @@ declare global {
   }
 }
 
+type Signup = {
+  phone_number_id?: string;
+  waba_id?: string;
+  error_message?: string;
+};
+
 /**
  * Meta's "Connect WhatsApp" pop-up (Embedded Signup). With "Keep using the WhatsApp Business app"
  * ticked it asks for the number that stays on the phone app (coexistence): Meta shows a QR code to
- * scan from WhatsApp Business -> Settings -> Linked devices / the prompt in the app.
+ * scan from WhatsApp Business -> Settings -> Linked devices / the prompt in the app. For such a
+ * number Meta answers with the account only, so the server looks the number up.
  */
 export function ConnectButton({ appId, configId }: { appId: string; configId: string }) {
   const [ready, setReady] = useState(false);
   const [coexist, setCoexist] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const ids = useRef<{ phone_number_id?: string; waba_id?: string }>({});
+  const ids = useRef<Signup>({});
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -56,30 +63,42 @@ export function ConnectButton({ appId, configId }: { appId: string; configId: st
 
   const connect = () => {
     setMsg(null);
+    ids.current = {};
+    const finish = async (code: string | undefined) => {
+      // Meta sends the account in a separate message, which can land just after the code.
+      for (let i = 0; code && !ids.current.waba_id && i < 20; i++)
+        await new Promise((done) => setTimeout(done, 250));
+      const { phone_number_id, waba_id, error_message } = ids.current;
+      if (!code || !waba_id)
+        return setMsg({
+          ok: false,
+          text: error_message
+            ? `Meta says: ${error_message}`
+            : waba_id
+              ? "Meta's window was closed before the last step. Connect again and press Finish at the end."
+              : "The Meta window closed before it finished. Try again.",
+        });
+      const res = await completeSignup({
+        code,
+        phoneNumberId: phone_number_id ?? null,
+        wabaId: waba_id,
+        coexistence: coexist,
+      });
+      setMsg(
+        res.ok
+          ? { ok: true, text: "Connected. Reload this page." }
+          : { ok: false, text: res.error ?? "Did not connect." },
+      );
+    };
     window.FB?.login(
       (r) => {
-        const code = r.authResponse?.code;
-        const { phone_number_id, waba_id } = ids.current;
-        if (!code || !phone_number_id || !waba_id) {
-          setMsg({
-            ok: false,
-            text: "The Meta window closed before it finished. Try again.",
-          });
-          return;
-        }
         setBusy(true);
-        void completeSignup({
-          code,
-          phoneNumberId: phone_number_id,
-          wabaId: waba_id,
-          coexistence: coexist,
-        })
-          .then((res) =>
-            setMsg(
-              res.ok
-                ? { ok: true, text: "Connected. Reload this page." }
-                : { ok: false, text: res.error ?? "Did not connect." },
-            ),
+        void finish(r.authResponse?.code)
+          .catch(() =>
+            setMsg({
+              ok: false,
+              text: "That did not go through. Reload this page and check the status at the top.",
+            }),
           )
           .finally(() => setBusy(false));
       },
