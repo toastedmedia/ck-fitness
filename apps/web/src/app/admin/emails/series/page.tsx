@@ -5,7 +5,7 @@ import { Flash, Panel, Status, chipCls } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin";
 import { EmailHeader } from "@/components/admin/EmailTabs";
 import type { AutomationRow } from "@/lib/automations";
-import { CRM_ROLES } from "@/lib/leads";
+import { CRM_ROLES, readAll } from "@/lib/leads";
 
 export const metadata: Metadata = { title: "Automations" };
 
@@ -16,19 +16,25 @@ export default async function Automations({
 }) {
   const sp = await searchParams;
   const { db } = await requireStaff([...CRM_ROLES]);
-  const [{ data, error }, { data: tags }, { data: runs }] = await Promise.all([
+  const [{ data, error }, { data: tags }, { rows: runs }] = await Promise.all([
     db.from("crm_automations").select("*").order("created_at"),
     db.from("member_tags").select("id,name"),
-    db.from("crm_automation_runs").select("automation_id,status").limit(50000),
+    // Read in pages: the database returns at most 1,000 rows at a time.
+    readAll<{ automation_id: string; status: string }>((x, y) =>
+      db
+        .from("crm_automation_runs")
+        .select("automation_id,status")
+        .order("automation_id")
+        .order("contact_id")
+        .range(x, y),
+    ),
   ]);
   const list = (data ?? []) as AutomationRow[];
   const tagName = new Map(
     ((tags ?? []) as { id: string; name: string }[]).map((t) => [t.id, t.name]),
   );
   const stat = (id: string, st: string) =>
-    ((runs ?? []) as { automation_id: string; status: string }[]).filter(
-      (r) => r.automation_id === id && r.status === st,
-    ).length;
+    runs.filter((r) => r.automation_id === id && r.status === st).length;
   const when = (a: AutomationRow) =>
     a.trigger_type === "tag_added"
       ? `Tag "${tagName.get(a.trigger_value) ?? "?"}" is added`

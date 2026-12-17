@@ -108,14 +108,19 @@ function blockHtml(b: Block, text: (s: string) => string): string {
           ? `<div style="display:inline-block;margin-top:12px;padding:9px 18px;border:2px dashed ${NAVY};border-radius:10px;font-size:17px;font-weight:bold;letter-spacing:3px">${text(b.code)}</div>`
           : ""
       }</td></tr></table>`;
-    case "cards":
-      // Side by side, on phones too.
+    case "cards": {
+      // A long word in a title ("Transformation") would be cut in a third of a phone's width, so
+      // those cards go one under the other. Otherwise side by side, on phones too.
+      const wide = b.items.some((i) =>
+        i.title.split(/[\s-]+/).some((w) => w.length > 10),
+      );
       return `<div style="margin:4px 0 18px;font-size:0;text-align:center">${b.items
         .map(
           (i) =>
-            `<div style="display:inline-block;vertical-align:top;width:31%;margin:0 1% 8px;background:${SOFT};border-radius:14px"><div style="padding:14px 6px"><div style="font-size:13px;line-height:1.3;font-weight:bold;text-transform:uppercase">${text(i.title)}</div><div style="margin-top:6px;font-size:12px;line-height:1.45;color:#4a4d66">${text(i.text)}</div></div></div>`,
+            `<div style="display:${wide ? "block" : "inline-block"};vertical-align:top;${wide ? "margin:0 0 8px" : "width:31%;margin:0 1% 8px"};background:${SOFT};border-radius:14px"><div style="padding:14px ${wide ? 14 : 6}px"><div style="font-size:${wide ? 14 : 13}px;line-height:1.3;font-weight:bold;text-transform:uppercase">${text(i.title)}</div><div style="margin-top:${wide ? 4 : 6}px;font-size:${wide ? 13 : 12}px;line-height:1.45;color:#4a4d66">${text(i.text)}</div></div></div>`,
         )
         .join("")}</div>`;
+    }
   }
 }
 

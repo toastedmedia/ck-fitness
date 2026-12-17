@@ -173,7 +173,7 @@ export async function updateProgram(
   return exit(formData, `/admin/programs/${id}?saved=1`);
 }
 
-/** Deletes a thumbnail file only when no lesson uses it any more (cloned lessons share files). */
+/** Deletes a picture only when no lesson or week uses it any more (clones share files). */
 async function releaseThumbnail(
   supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"],
   db: Awaited<ReturnType<typeof requireStaff>>["db"],
@@ -184,7 +184,12 @@ async function releaseThumbnail(
     .from("lessons")
     .select("*", { count: "exact", head: true })
     .eq("thumbnail_path", path);
-  if (!count) await supabase.storage.from("program-thumbnails").remove([path]);
+  // Before 0056 this column does not exist: the count is then empty and changes nothing.
+  const { count: weeks } = await db
+    .from("program_sections")
+    .select("*", { count: "exact", head: true })
+    .eq("image_path", path);
+  if (!count && !weeks) await supabase.storage.from("program-thumbnails").remove([path]);
 }
 
 /** Swaps an item with its neighbour and renumbers the whole list 1..n so order is always clean. */
@@ -467,8 +472,9 @@ export async function updateSection(
   sectionId: string,
   formData: FormData,
 ): Promise<AjaxResult | void> {
-  const { supabase, user } = await requireStaff(CONTENT);
-  await supabase
+  const { supabase, user, db } = await requireStaff(CONTENT);
+  const back = (q: string) => `/admin/programs/${programId}?week=${sectionId}&${q}`;
+  const { error: failed } = await supabase
     .from("program_sections")
     .update({
       title: str(formData, "title", 120),
@@ -484,8 +490,51 @@ export async function updateSection(
         : {}),
     })
     .eq("id", sectionId);
+  if (failed) return exit(formData, back("error=save"));
+  if (formData.has("description")) {
+    const { error } = await supabase
+      .from("program_sections")
+      .update({ description: str(formData, "description", 600) })
+      .eq("id", sectionId);
+    if (error) return exit(formData, back("error=save"));
+  }
+  const image = formData.get("image");
+  const picked = image instanceof File && image.size > 0 ? image : null;
+  if (picked || formData.get("remove_image") === "on") {
+    const { data: cur } = await supabase
+      .from("program_sections")
+      .select("image_path")
+      .eq("id", sectionId)
+      .maybeSingle();
+    let next: string | null = null;
+    if (picked) {
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(picked.type) ||
+        picked.size > 2_097_152
+      )
+        return exit(formData, back("error=cover"));
+      const ext =
+        picked.type === "image/png"
+          ? "png"
+          : picked.type === "image/webp"
+            ? "webp"
+            : "jpg";
+      next = `sections/${sectionId}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage
+        .from("program-thumbnails")
+        .upload(next, picked, { contentType: picked.type });
+      if (error) return exit(formData, back("error=cover"));
+    }
+    const { error } = await supabase
+      .from("program_sections")
+      .update({ image_path: next })
+      .eq("id", sectionId);
+    if (error) return exit(formData, back("error=save"));
+    await releaseThumbnail(supabase, db, cur?.image_path);
+  }
   await audit(supabase, user.id, "section.update", sectionId);
-  return exit(formData, `/admin/programs/${programId}?week=${sectionId}&saved=1`);
+  revalidatePath("/programs");
+  return exit(formData, back("saved=1"));
 }
 
 export async function deleteSection(programId: string, sectionId: string): Promise<void> {
@@ -494,7 +543,13 @@ export async function deleteSection(programId: string, sectionId: string): Promi
     .from("lessons")
     .select("video_key,thumbnail_path")
     .eq("section_id", sectionId);
+  const { data: week } = await supabase
+    .from("program_sections")
+    .select("image_path")
+    .eq("id", sectionId)
+    .maybeSingle();
   await supabase.from("program_sections").delete().eq("id", sectionId);
+  await releaseThumbnail(supabase, db, week?.image_path);
   for (const l of gone ?? []) {
     await releaseVideo(db, l.video_key);
     await releaseThumbnail(supabase, db, l.thumbnail_path);

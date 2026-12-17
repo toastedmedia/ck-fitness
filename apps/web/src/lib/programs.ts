@@ -129,7 +129,8 @@ export interface LessonRow {
 export async function getProgramOutline({ supabase }: AppContext, programId: string) {
   const { data: sections } = await supabase
     .from("program_sections")
-    .select("id,title,section_type,order_index")
+    // "*": the description and picture columns (0056) are simply missing before that migration.
+    .select("*")
     .eq("program_id", programId)
     .order("order_index");
   const ids = (sections ?? []).map((s: { id: string }) => s.id);
@@ -144,7 +145,13 @@ export async function getProgramOutline({ supabase }: AppContext, programId: str
   for (const l of (lessons ?? []) as LessonRow[])
     bySection.set(l.section_id, [...(bySection.get(l.section_id) ?? []), l]);
   const outline = (
-    (sections ?? []) as { id: string; title: string; section_type: string }[]
+    (sections ?? []) as {
+      id: string;
+      title: string;
+      section_type: string;
+      description?: string;
+      image_path?: string | null;
+    }[]
   ).map((s) => ({ ...s, lessons: bySection.get(s.id) ?? [] }));
   return { outline, flat: outline.flatMap((s) => s.lessons) };
 }

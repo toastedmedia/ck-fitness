@@ -18,7 +18,7 @@ import { requireStaff } from "@/lib/admin";
 import { LEAD_EMAIL_REASON, type AutomationRow } from "@/lib/automations";
 import { imageUrlOf, siteBase } from "@/lib/email/campaign";
 import { mailingAddress } from "@/lib/email/mailing";
-import { CRM_ROLES } from "@/lib/leads";
+import { CRM_ROLES, readAll } from "@/lib/leads";
 import { deleteAutomation, enrollExisting, saveAutomation, testStep } from "../actions";
 
 export const metadata: Metadata = { title: "Automation" };
@@ -88,14 +88,16 @@ export default async function AutomationPage({
   const t = a?.trigger_type ?? "tag_added";
   const saved = (a?.steps ?? []).filter((x) => x.subject);
   const days = automationDays(saved);
-  const { data: runRows } = a
-    ? await db
-        .from("crm_automation_runs")
-        .select("step,status")
-        .eq("automation_id", a.id)
-        .limit(50000)
-    : { data: [] };
-  const runs = (runRows ?? []) as { step: number; status: string }[];
+  const { rows: runs } = a
+    ? await readAll<{ step: number; status: string }>((x, y) =>
+        db
+          .from("crm_automation_runs")
+          .select("step,status")
+          .eq("automation_id", a.id)
+          .order("contact_id")
+          .range(x, y),
+      )
+    : { rows: [] };
   const waiting = (i: number) =>
     runs.filter((r) => r.status === "active" && r.step === i).length;
   const tagName = ((tags ?? []) as { id: string; name: string }[]).find(

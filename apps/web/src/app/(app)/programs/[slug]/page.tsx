@@ -16,6 +16,35 @@ import { startProgram } from "../actions";
 
 export const metadata: Metadata = { title: "Training" };
 
+/** The picture and description of a phase, week or module, when the team added them. */
+function SectionIntro({
+  section,
+}: {
+  section: { description?: string; image_path?: string | null };
+}) {
+  const image = coverUrl(section.image_path ?? null);
+  const text = section.description?.trim();
+  if (!image && !text) return null;
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          className="aspect-video w-full rounded-[10px] bg-brand object-contain"
+        />
+      ) : null}
+      {text ? (
+        <p className="whitespace-pre-line text-[13px] leading-relaxed text-muted">
+          {text}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export default async function ProgramPage({
   params,
   searchParams,
@@ -251,12 +280,12 @@ export default async function ProgramPage({
       ) : null}
       {outline.map((s) =>
         s.section_type === "phase" && s.lessons.length === 0 ? (
-          <h2
-            key={s.id}
-            className="mt-2 rounded-xl bg-brand px-3 py-2 text-[13px] font-bold text-on-brand"
-          >
-            {s.title}
-          </h2>
+          <div key={s.id} className="mt-2">
+            <h2 className="rounded-xl bg-brand px-3 py-2 text-[13px] font-bold text-on-brand">
+              {s.title}
+            </h2>
+            <SectionIntro section={s} />
+          </div>
         ) : (
           <Card key={s.id}>
             <div className="flex items-baseline justify-between gap-2">
@@ -267,6 +296,7 @@ export default async function ProgramPage({
                 </span>
               ) : null}
             </div>
+            <SectionIntro section={s} />
             <ol className="mt-2 flex flex-col divide-y divide-line">
               {s.lessons.map((l) => {
                 const open = canAccess(

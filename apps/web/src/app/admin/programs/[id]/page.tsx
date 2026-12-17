@@ -99,6 +99,9 @@ export default async function EditProgram({
     section_type: string;
     order_index: number;
     published: boolean;
+    /** From 0056. */
+    description?: string;
+    image_path?: string | null;
   }[];
   const { data: lessons } = secs.length
     ? await supabase
@@ -1637,8 +1640,10 @@ export default async function EditProgram({
                 </div>
               ) : null}
               <AjaxForm
+                key={selWeek.id}
                 action={updateSection.bind(null, id, selWeek.id)}
                 className="flex flex-wrap items-end gap-2"
+                encType="multipart/form-data"
               >
                 <label className={`${lab} min-w-48 flex-1`}>
                   Title
@@ -1665,6 +1670,41 @@ export default async function EditProgram({
                     className={aInput}
                   />
                 </label>
+                {selWeek.description !== undefined ? (
+                  <>
+                    <label className={`${lab} w-full`}>
+                      Description (optional)
+                      <textarea
+                        name="description"
+                        rows={3}
+                        maxLength={600}
+                        defaultValue={selWeek.description}
+                        placeholder="What this week is about. Members see it above the lessons."
+                        className={aInput}
+                      />
+                    </label>
+                    <div className={`${lab} w-full`}>
+                      Picture (optional): 1600 × 900 (16:9)
+                      <div className="mt-1 flex max-w-sm flex-col gap-2">
+                        <ImagePreview
+                          inputId={`week-image-${selWeek.id}`}
+                          currentUrl={coverUrl(selWeek.image_path ?? null)}
+                        />
+                        <ImageInput name="image" id={`week-image-${selWeek.id}`} />
+                        {selWeek.image_path ? (
+                          <label className="flex items-center gap-2 text-xs font-normal">
+                            <input
+                              type="checkbox"
+                              name="remove_image"
+                              className="size-4 accent-brand"
+                            />
+                            Remove the current picture
+                          </label>
+                        ) : null}
+                      </div>
+                    </div>
+                  </>
+                ) : null}
                 {canEdit ? <ABtn variant="primary">Save</ABtn> : null}
               </AjaxForm>
               {selWeek.section_type === "phase" && lessonsOf(selWeek.id).length > 0 ? (

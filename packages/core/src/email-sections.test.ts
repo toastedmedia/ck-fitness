@@ -41,6 +41,25 @@ describe("email sections", () => {
     expect(e.text).toContain("Train: Member workouts");
     expect(e.text).toContain("Hi Priya,");
   });
+  it("stacks the cards when a title has a word too long for a third of a phone", () => {
+    const html = (cards: string) =>
+      renderCampaign(
+        {
+          subject: "s",
+          preheader: "",
+          heading: "",
+          body: cards,
+          ctaLabel: "",
+          ctaUrl: "",
+        },
+        {},
+        { siteUrl: "https://app.test" },
+      ).html;
+    expect(html("::cards\n12-Week Transformation | a\nMeal plans | b")).not.toContain(
+      "width:31%",
+    );
+    expect(html("::cards\nTrain | a\nMeal plans | b")).toContain("width:31%");
+  });
   it("an offer box with only a few lines still works", () => {
     expect(campaignBlocks("::offer\n20% off")).toEqual([
       { type: "offer", label: "", big: "20% off", line: "", code: "" },

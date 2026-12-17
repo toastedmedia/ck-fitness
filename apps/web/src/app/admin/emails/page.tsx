@@ -8,6 +8,7 @@ import { TrendChart } from "@/components/admin/TrendChart";
 import { Flash, Panel, Status, Table, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { emailConfigured } from "@/lib/email/send";
+import { readAll } from "@/lib/leads";
 import {
   STATE_TONE,
   campaignList,
@@ -33,16 +34,20 @@ export default async function EmailDashboard({
     emailDashboard(db, range),
     campaignList(db),
     db.from("crm_automations").select("id,name,active,steps").order("created_at"),
-    db
-      .from("crm_automation_runs")
-      .select("automation_id")
-      .eq("status", "active")
-      .limit(50000),
+    readAll<{ automation_id: string }>((x, y) =>
+      db
+        .from("crm_automation_runs")
+        .select("automation_id")
+        .eq("status", "active")
+        .order("automation_id")
+        .order("contact_id")
+        .range(x, y),
+    ),
   ]);
   const per = perCampaign(d.sends);
   const vs = DASH_RANGES.find((r) => r.key === range)!.prev;
   const inRun = new Map<string, number>();
-  for (const r of (runs.data ?? []) as { automation_id: string }[])
+  for (const r of runs.rows)
     inRun.set(r.automation_id, (inRun.get(r.automation_id) ?? 0) + 1);
   const busy = campaigns.filter((c) =>
     ["sending", "scheduled", "paused"].includes(campaignState(c).key),

@@ -4,11 +4,36 @@ import { notFound } from "next/navigation";
 import { MEMBERSHIP_PRICE_LINE, canAccess, type AccessLevel } from "@ck/core";
 import { Flash, H1, Panel, Status } from "@/components/admin/ui";
 import { CONTENT, requireStaff } from "@/lib/admin";
+import { coverUrl } from "@/lib/programs";
 import { Paywall } from "@/components/app/Paywall";
 
 export const metadata: Metadata = { title: "Preview" };
 
 /** Shows how a program looks to a free member or a paying member, without logging in as them. */
+/** The picture and description of a phase, week or module, when there is one. */
+function Intro({
+  section,
+}: {
+  section: { description?: string; image_path?: string | null };
+}) {
+  const image = coverUrl(section.image_path ?? null);
+  const text = section.description?.trim();
+  if (!image && !text) return null;
+  return (
+    <div className="mt-3 grid gap-2">
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image}
+          alt=""
+          className="aspect-video w-full max-w-md rounded-xl bg-brand object-contain"
+        />
+      ) : null}
+      {text ? <p className="whitespace-pre-line text-sm text-muted">{text}</p> : null}
+    </div>
+  );
+}
+
 export default async function Preview({
   params,
   searchParams,
@@ -31,7 +56,7 @@ export default async function Preview({
   if (!p) notFound();
   const { data: sections } = await supabase
     .from("program_sections")
-    .select("id,title,section_type")
+    .select("*")
     .eq("program_id", id)
     .order("order_index");
   const ids = (sections ?? []).map((s: { id: string }) => s.id);
@@ -45,7 +70,13 @@ export default async function Preview({
   const forMembers = p.members_included !== false;
   const allowed = canAccess(viewer, p.access_level as AccessLevel, null, forMembers);
   const free = viewer.entitlement === "free";
-  const secs = (sections ?? []) as { id: string; title: string; section_type?: string }[];
+  const secs = (sections ?? []) as {
+    id: string;
+    title: string;
+    section_type?: string;
+    description?: string;
+    image_path?: string | null;
+  }[];
   const all = (lessons ?? []) as {
     title: string;
     section_id: string;
@@ -195,6 +226,7 @@ export default async function Preview({
               </span>
             </h2>
           ) : null}
+          {g.phase ? <Intro section={g.phase} /> : null}
           {g.items.length ? (
             <div className="grid gap-3 md:grid-cols-2">
               {g.items.map((s) => {
@@ -225,6 +257,7 @@ export default async function Preview({
                         </span>
                       </span>
                     </header>
+                    <Intro section={s} />
                     {mine.length ? (
                       <ul className="mt-3 grid gap-1.5 text-sm">
                         {mine.map((l, li) => {

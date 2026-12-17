@@ -9,6 +9,7 @@ import { TrendChart } from "@/components/admin/TrendChart";
 import { Panel, Status, Table, aInput, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
 import { campaignResults } from "@/lib/email/results";
+import { readAll } from "@/lib/leads";
 import { campaignList, leadSends, perCampaign } from "@/lib/email/stats";
 
 export const metadata: Metadata = { title: "Email reports" };
@@ -25,7 +26,14 @@ export default async function Reports({
     campaignList(db),
     leadSends(db),
     db.from("crm_automations").select("id,name,active,steps").order("created_at"),
-    db.from("crm_automation_runs").select("automation_id,status,step").limit(50000),
+    readAll<{ automation_id: string; status: string }>((x, y) =>
+      db
+        .from("crm_automation_runs")
+        .select("automation_id,status")
+        .order("automation_id")
+        .order("contact_id")
+        .range(x, y),
+    ),
   ]);
   const per = perCampaign(sends);
   const tracked = campaigns.filter(
@@ -75,7 +83,7 @@ export default async function Reports({
     active: boolean;
     steps: AutomationStep[];
   }[];
-  const runRows = (runs.data ?? []) as { automation_id: string; status: string }[];
+  const runRows = runs.rows;
   const count = (id: string, st: string) =>
     runRows.filter((r) => r.automation_id === id && r.status === st).length;
 
