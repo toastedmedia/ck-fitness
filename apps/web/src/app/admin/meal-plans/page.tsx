@@ -134,7 +134,7 @@ export default async function AdminMealPlans({
                       <div className="flex gap-2">
                         <dt className="w-14 shrink-0 font-semibold text-muted">Dates</dt>
                         <dd className="text-brand">
-                          from {r.starts_on}
+                          From {r.starts_on}
                           {r.ends_on ? ` to ${r.ends_on}` : ""}
                         </dd>
                       </div>
@@ -144,7 +144,7 @@ export default async function AdminMealPlans({
                             Email
                           </dt>
                           <dd className="text-brand">
-                            {r.notified_at ? "sent" : `on ${r.notify_on}`}
+                            {r.notified_at ? "Sent" : `On ${r.notify_on}`}
                           </dd>
                         </div>
                       ) : null}

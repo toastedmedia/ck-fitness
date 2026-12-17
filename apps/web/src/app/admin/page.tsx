@@ -82,19 +82,19 @@ export default async function AdminToday({
   const needs = [
     can(SUPPORT) && {
       n: att.help,
-      label: s1(att.help, "help request", "help requests"),
+      label: s1(att.help, "Help request", "Help requests"),
       sub: "Members waiting for a reply. Answer the oldest first.",
       href: "/admin/support",
     },
     ops && {
       n: ready,
-      label: s1(ready, "reply ready to send", "replies ready to send"),
+      label: s1(ready, "Reply ready to send", "Replies ready to send"),
       sub: "Written by the Assistant. Check the words, then send.",
       href: "/admin?assistant=1",
     },
     can(PEOPLE) && {
       n: att.bookings.length,
-      label: s1(att.bookings.length, "consultation today", "consultations today"),
+      label: s1(att.bookings.length, "Consultation today", "Consultations today"),
       sub: att.bookings[0]
         ? `First one at ${timeLabel(att.bookings[0].starts_at)}, ${att.bookings[0].first_name}.`
         : "",
@@ -102,19 +102,19 @@ export default async function AdminToday({
     },
     can(PEOPLE) && {
       n: due.count ?? 0,
-      label: s1(due.count ?? 0, "lead to follow up", "leads to follow up"),
+      label: s1(due.count ?? 0, "Lead to follow up", "Leads to follow up"),
       sub: "Their follow-up date is today or has passed.",
       href: "/admin/leads",
     },
     ops && {
       n: att.pastDue,
-      label: s1(att.pastDue, "declined card", "declined cards"),
+      label: s1(att.pastDue, "Declined card", "Declined cards"),
       sub: "Access ends 3 days after a missed payment.",
       href: "/admin/billing",
     },
     can(PEOPLE) && {
       n: Math.min(10, att.risk),
-      label: s1(att.risk, "person to call", "people to call"),
+      label: s1(att.risk, "Person to call", "People to call"),
       sub:
         att.risk > 10
           ? `Start with 10 of the ${att.risk} who went quiet for 7 days or more.`
@@ -133,13 +133,13 @@ export default async function AdminToday({
     },
     ops && {
       n: asked,
-      label: s1(asked, "thing to teach the Assistant", "things to teach the Assistant"),
+      label: s1(asked, "Thing to teach the Assistant", "Things to teach the Assistant"),
       sub: "Corrections to approve and questions it could not answer.",
       href: "/admin/assistant/learning",
     },
     ops && {
       n: att.bounced,
-      label: s1(att.bounced, "email bounced", "emails bounced"),
+      label: s1(att.bounced, "Email bounced", "Emails bounced"),
       sub: "This week. Check the addresses.",
       href: "/admin/emails/subscribers",
     },
@@ -152,9 +152,9 @@ export default async function AdminToday({
 
   const change = (c: number | null) =>
     c == null
-      ? `nothing to compare with ${R.prev}`
+      ? `Nothing to compare with ${R.prev}`
       : c === 0
-        ? `same as ${R.prev}`
+        ? `Same as ${R.prev}`
         : `${Math.abs(c)}% ${c > 0 ? "more" : "fewer"} than ${R.prev}`;
   return (
     <>

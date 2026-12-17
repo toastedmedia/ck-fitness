@@ -153,8 +153,8 @@ export default async function AdminSettings({
           label="Support email"
           value={support ? "Set" : "Missing"}
           note={
-            <span className={support ? "text-muted" : "text-danger"}>
-              {support || "add one below"}
+            <span className={support ? "inline-block text-muted" : "text-danger"}>
+              {support || "Add one below"}
             </span>
           }
         />

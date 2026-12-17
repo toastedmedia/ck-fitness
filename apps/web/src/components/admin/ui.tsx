@@ -167,7 +167,11 @@ export function Tile({
       <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
         {value}
       </b>
-      {note ? <span className="mt-0.5 block text-[13px] text-muted">{note}</span> : null}
+      {note ? (
+        <span className="mt-0.5 block text-[13px] text-muted first-letter:uppercase">
+          {note}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -186,7 +190,7 @@ export function Status({
   }[tone];
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${t}`}
+      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold first-letter:uppercase ${t}`}
     >
       {children}
     </span>

@@ -383,7 +383,7 @@ export default async function AdminCoachPage({
                   <dl className="mt-3 grid gap-2">
                     {[
                       ["Model", `${coachModel()} (${coachEffort()} effort)`],
-                      ["Cost, last 30 days", `about US$${cost.toFixed(2)}`],
+                      ["Cost, last 30 days", `About US$${cost.toFixed(2)}`],
                     ].map(([k, v]) => (
                       <div key={k} className="rounded-xl bg-[#f7f8fb] px-3 py-2">
                         <dt className="text-[13px] font-semibold text-muted">{k}</dt>
