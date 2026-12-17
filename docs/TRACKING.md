@@ -81,3 +81,5 @@ In GA4 these visits show as source facebook/instagram (from `{{site_source_name}
 ## Still to do (owners)
 
 See `CLAUDE.md` -> Accounts -> "Pending (owners) for ads" (Stripe redirect, GA4 key events, optional allow list).
+
+**GA4 key events (set 2026-12-17):** `sign_up`, `onboarding_complete`, `book_consultation_complete` (a finished booking), `generate_lead` and `purchase`. `book_consultation` is only a click towards the booking page, so it is deliberately not a key event.

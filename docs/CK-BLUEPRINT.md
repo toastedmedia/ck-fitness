@@ -265,7 +265,7 @@ page updates at once. **Hours and settings:** online booking on/off, weekly hour
 
 1. **Trainings -> New training:** title, level, length, who can see it (all members / selected members), access (Free,
    Member, Coach only), cover 1600 x 900, description, one-line benefit, tags.
-2. Outline: add a **Phase** (heading) and **Weeks/Modules** under it; add lessons; drag to reorder or move.
+2. Outline: add a **Phase** (heading) and **Weeks/Modules** under it; add lessons; drag to reorder or move. A week's three-dot menu -> **Edit week** adds a short description and a 1600 x 900 picture, shown to members above its lessons.
 3. Lesson: title, **Choose video** (uploads in pieces, resumes; streaming versions made automatically), thumbnail (1600 x
    900, or "use this frame"), written instructions, PDF or image, Save / Save and publish.
 4. Week menu -> **Publish all lessons** / Move all to draft. **Check and publish** the training.

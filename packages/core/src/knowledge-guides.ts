@@ -388,7 +388,7 @@ export const BASE_GUIDES: Guide[] = [
     steps: [
       "Content, Trainings. Type a title under New training and press Create draft.",
       "In Details, add the level, the length, a one-line benefit and a 1600 x 900 cover.",
-      "In the outline, add weeks, then lessons. Drag to reorder. Click a week to add a description and a picture.",
+      "In the outline, add weeks, then lessons. Drag to reorder. A week's three-dot menu, Edit week, adds a description and a picture.",
       "Open a lesson, choose the video, add a thumbnail and the instructions, and save.",
       "Open the week's three-dot menu and choose Publish all lessons.",
       "Press Check and publish. It lists anything that is missing.",
