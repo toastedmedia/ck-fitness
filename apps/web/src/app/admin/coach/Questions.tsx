@@ -194,14 +194,18 @@ export async function Questions({
           <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {rows.filter((r) => r.unsure).length}
           </b>
-          <span className="block text-[13px] text-muted first-letter:uppercase">add a coaching note to fix</span>
+          <span className="block text-[13px] text-muted first-letter:uppercase">
+            add a coaching note to fix
+          </span>
         </Link>
         <Link href={qs2({ f: "safety" })} className={`p-4 ${cardCls}`}>
           <span className="block text-sm font-semibold text-brand">Safety questions</span>
           <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {rows.filter((r) => r.safety).length}
           </b>
-          <span className="block text-[13px] text-muted first-letter:uppercase">pain, pregnancy, medical</span>
+          <span className="block text-[13px] text-muted first-letter:uppercase">
+            pain, pregnancy, medical
+          </span>
         </Link>
       </div>
 
