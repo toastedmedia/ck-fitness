@@ -153,7 +153,7 @@ Checked 2026-12-03 (sections L and M added 2026-12-16; A updated 2026-12-16). Ti
 
 **E. Trainings**
 
-1. **5 Days Core & Pelvic Foundation: it is a DRAFT again** (seen 2026-12-17; last recorded publish 2026-12-02, no unpublish in the audit log), so its 8 enrolled members cannot open it: ask the owners, then publish. Selected members, Member level. Its edited videos folder is no longer in `~/Downloads/Edited Videos`. Also decide the Days 1-2 rest-card overlap rebuild, a 1600 x 900 cover (now 1600 x 800), and whether it opens to all members or stays free/selected.
+1. **5 Days Core & Pelvic Foundation: kept as a DRAFT on purpose** (owner, 2026-12-17: "Keep it as a draft"; do not publish until they say so). Its 8 enrolled members cannot open it meanwhile. Selected members, Member level. Its edited videos folder is no longer in `~/Downloads/Edited Videos`. Also decide the Days 1-2 rest-card overlap rebuild, a 1600 x 900 cover (now 1600 x 800), and whether it opens to all members or stays free/selected.
 2. Foundation Strength & Sculpt is a draft with 1 lesson: build or delete.
 3. Give Member access to studio clients who still show Free.
 4. Check a 12-week video on cellular and on a TV.
