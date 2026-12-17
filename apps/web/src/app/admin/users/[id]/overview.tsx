@@ -471,7 +471,7 @@ export async function MemberOverview({
       <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
         {value}
       </b>
-      <span className="mt-0.5 block text-[13px] font-medium">{note}</span>
+      <span className="mt-0.5 block text-[13px] font-medium first-letter:uppercase">{note}</span>
     </div>
   );
 

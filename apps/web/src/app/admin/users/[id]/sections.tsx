@@ -90,7 +90,7 @@ export function CardHead({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base text-brand">{title}</span>
-        {sub ? <span className="block text-xs text-muted">{sub}</span> : null}
+        {sub ? <span className="block text-xs text-muted first-letter:uppercase">{sub}</span> : null}
       </span>
       {right}
     </div>

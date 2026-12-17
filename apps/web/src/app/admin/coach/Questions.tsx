@@ -174,7 +174,7 @@ export async function Questions({
           <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {total}
           </b>
-          <span className="block text-[13px] text-muted">
+          <span className="block text-[13px] text-muted first-letter:uppercase">
             by {people} member{people === 1 ? "" : "s"}
           </span>
         </div>
@@ -183,7 +183,7 @@ export async function Questions({
           <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {helpful == null ? "–" : `${helpful}%`}
           </b>
-          <span className="block text-[13px] text-muted">
+          <span className="block text-[13px] text-muted first-letter:uppercase">
             of {rated} answer{rated === 1 ? "" : "s"} that got a thumb
           </span>
         </div>
@@ -194,14 +194,14 @@ export async function Questions({
           <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {rows.filter((r) => r.unsure).length}
           </b>
-          <span className="block text-[13px] text-muted">add a coaching note to fix</span>
+          <span className="block text-[13px] text-muted first-letter:uppercase">add a coaching note to fix</span>
         </Link>
         <Link href={qs2({ f: "safety" })} className={`p-4 ${cardCls}`}>
           <span className="block text-sm font-semibold text-brand">Safety questions</span>
           <b className="mt-1 block text-[28px] font-bold leading-tight tabular-nums text-brand">
             {rows.filter((r) => r.safety).length}
           </b>
-          <span className="block text-[13px] text-muted">pain, pregnancy, medical</span>
+          <span className="block text-[13px] text-muted first-letter:uppercase">pain, pregnancy, medical</span>
         </Link>
       </div>
 
