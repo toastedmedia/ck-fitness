@@ -1,16 +1,21 @@
 /**
- * Names as people typed them, shown with capitals: "simran dhanjal" -> "Simran Dhanjal".
- * Only words typed fully in small letters change, so "McDonald", "JP" and emails stay as they are.
- * For showing only: what people typed is never changed in the database.
+ * Names as people typed them, shown with tidy capitals: "simran dhanjal" and "SIMRAN DHANJAL" both
+ * become "Simran Dhanjal". Mixed words ("McDonald"), short initials ("JP") and emails stay as they
+ * are. For showing only: what people typed is never changed in the database.
  */
 export function nameCase(name: string | null | undefined): string {
   const typed = (name ?? "").trim();
   if (typed.startsWith("(")) return typed; // "(no name)"
-  return typed.replace(/\S+/g, (w) =>
-    /[@\d_]|\.\p{L}/u.test(w) || w !== w.toLowerCase()
-      ? w
-      : w.replace(/(^|[-'’])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()),
-  );
+  return typed.replace(/\S+/g, (w) => {
+    if (/[@\d_]|\.\p{L}/u.test(w)) return w;
+    const small = w === w.toLowerCase();
+    // Two letters in capitals are more likely initials than a name.
+    const shouted = w === w.toUpperCase() && (w.match(/\p{L}/gu) ?? []).length > 2;
+    if (!small && !shouted) return w;
+    return w
+      .toLowerCase()
+      .replace(/(^|[-'’])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+  });
 }
 
 /** First and last name with capitals, or "" when there is none. */

@@ -7,6 +7,11 @@ describe("nameCase", () => {
     expect(nameCase("anne-marie o'neil")).toBe("Anne-Marie O'Neil");
     expect(nameCase(" sukhleen  kaur Dhaliwal ")).toBe("Sukhleen  Kaur Dhaliwal");
   });
+  it("calms down names typed all in capitals", () => {
+    expect(nameCase("KIRANDEEP KAUR")).toBe("Kirandeep Kaur");
+    expect(nameCase("RAJ O'NEIL-GILL")).toBe("Raj O'Neil-Gill");
+    expect(nameCase("KV SINGH")).toBe("KV Singh");
+  });
   it("leaves everything else as typed", () => {
     for (const n of [
       "Simran Kaur",
