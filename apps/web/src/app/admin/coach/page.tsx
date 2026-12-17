@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ABtn, Flash, H1, Panel, Status, aInput, tabCls } from "@/components/admin/ui";
 import { LineIcon, STAT_ICONS, StatCard } from "@/components/admin/StatCard";
-import { COACH_TOPICS, dashRange, topicInfo } from "@ck/core";
+import { COACH_TOPICS, dashRange, topicInfo, personName } from "@ck/core";
 import { OPS, requireStaff } from "@/lib/admin";
 import { QFILTERS, Questions } from "./Questions";
 import { loadCoachSettings } from "@/lib/coach/access";
@@ -156,10 +156,7 @@ export default async function AdminCoachPage({
         first_name: string | null;
         last_name: string | null;
       }[]
-    ).map((n) => [
-      n.user_id,
-      [n.first_name, n.last_name].filter(Boolean).join(" ") || "Member",
-    ]),
+    ).map((n) => [n.user_id, personName(n) || "Member"]),
   );
 
   // The topic of each recent chat (from the member's latest question in it).

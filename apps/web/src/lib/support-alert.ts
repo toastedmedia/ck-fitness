@@ -1,3 +1,4 @@
+import { personName } from "@ck/core";
 import "server-only";
 import { sendRaw } from "@/lib/email/send";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -26,7 +27,7 @@ export async function alertTeam(userId: string, category: string) {
     ]);
     const to = typeof support?.value === "string" ? support.value : "";
     if (!to) return;
-    const who = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "A member";
+    const who = personName(p) || "A member";
     const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.chardikalafitness.com";
     const text = `${who} sent a message (${TOPICS[category] ?? "Help"}). Read and reply: ${site}/admin/support`;
     await sendRaw({

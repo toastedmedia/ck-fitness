@@ -19,6 +19,7 @@ import {
   toE164,
   type InboxItem,
   type StyleExample,
+  personName,
 } from "@ck/core";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 import { loadNotes } from "./notes";
@@ -193,7 +194,7 @@ export async function runAutoDrafts(db: Db, now = new Date()): Promise<number> {
     next.leads = l.created_at;
     if (!leadNeedsDraft(l)) continue;
     if (inbox.some((i) => i.source === "lead" && i.ref === l.id)) continue;
-    const name = [l.first_name, l.last_name].filter(Boolean).join(" ") || "(no name)";
+    const name = personName(l) || "(no name)";
     const channel = l.email ? "email" : "whatsapp";
     const phone = toE164(l.phone);
     if (channel === "whatsapp" && !phone) continue;
@@ -232,8 +233,7 @@ export async function runAutoDrafts(db: Db, now = new Date()): Promise<number> {
       .eq("user_id", h.user_id)
       .maybeSingle();
     const prof = p as { first_name: string | null; last_name: string | null } | null;
-    const name =
-      [prof?.first_name, prof?.last_name].filter(Boolean).join(" ") || "A member";
+    const name = personName(prof) || "A member";
     // The same words on the same topic sent again (still open) share one reply.
     const { data: same } = await db
       .from("support_requests")
@@ -370,7 +370,7 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
       .eq("contact_id", c.id)
       .order("created_at", { ascending: false })
       .limit(4);
-    const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || "(no name)";
+    const name = personName(c) || "(no name)";
     const d = await writeDraft(
       db,
       ch.channel,
@@ -406,7 +406,7 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
       const ch = leadChannel(c);
       mark(`followup:${c.id}`);
       if (!ch) continue;
-      const name = [c.first_name, c.last_name].filter(Boolean).join(" ") || "(no name)";
+      const name = personName(c) || "(no name)";
       const days = Math.round(
         (now.getTime() - new Date(c.last_activity_at).getTime()) / 86_400_000,
       );
@@ -481,7 +481,7 @@ export async function runFollowUps(db: Db, now = new Date()): Promise<number> {
         `Check-in for app member ${p.first_name || "(no name)"}: no workouts for 7+ days.${reason ? ` The last reason she gave for missing a workout: ${reason}.` : ""}`,
       );
       if (!d || pushSalesProblem(d.body)) continue;
-      const name = [p.first_name, p.last_name].filter(Boolean).join(" ") || "A member";
+      const name = personName(p) || "A member";
       added.push({
         id: randomUUID().slice(0, 8),
         source: "quiet",

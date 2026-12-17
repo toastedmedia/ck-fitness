@@ -12,6 +12,8 @@ import {
   sourceLabel,
   timeLabel,
   zonedTime,
+  nameCase,
+  personName,
 } from "@ck/core";
 import { ABtn, Flash, Status, aInput, Back } from "@/components/admin/ui";
 import { LineIcon } from "@/components/admin/StatCard";
@@ -249,8 +251,8 @@ export async function LeadDetail({
           label: timeLabel(b.starts_at, TZ),
           name:
             b.contact_id === id
-              ? `${[b.first_name, b.last_name].filter(Boolean).join(" ")} (this lead)`
-              : [b.first_name, b.last_name].filter(Boolean).join(" ") || "Booked",
+              ? `${personName(b)} (this lead)`
+              : personName(b) || "Booked",
         })),
       blocked: blocks
         .filter(
@@ -923,7 +925,7 @@ export async function LeadDetail({
             <BookPanel
               contactId={id}
               back={base}
-              firstName={c.first_name || name}
+              firstName={nameCase(c.first_name) || name}
               needEmail={!c.email}
               defaultGoal={c.goal ?? ""}
               days={days}

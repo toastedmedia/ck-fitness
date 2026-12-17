@@ -1,5 +1,10 @@
 import "server-only";
-import { resolveMembership, type EmailResult, type MembershipRow } from "@ck/core";
+import {
+  resolveMembership,
+  type EmailResult,
+  type MembershipRow,
+  personName,
+} from "@ck/core";
 import { readAll } from "@/lib/leads";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 
@@ -101,7 +106,7 @@ export async function campaignResults(
       const user = userOf(c);
       return {
         contactId: s.contact_id,
-        name: `${c?.first_name ?? ""} ${c?.last_name ?? ""}`.trim() || "(no name)",
+        name: personName(c) || "(no name)",
         email: c?.email ?? "",
         status: s.status,
         sentAt: s.sent_at,

@@ -8,6 +8,8 @@ import {
   topicInfo,
   zonedTime,
   type StaffRole,
+  personName,
+  nameCase,
 } from "@ck/core";
 import { StatCard } from "@/components/admin/StatCard";
 import { Ring, TrendChart } from "@/components/admin/TrendChart";
@@ -96,7 +98,7 @@ export default async function AdminToday({
       n: att.bookings.length,
       label: s1(att.bookings.length, "Consultation today", "Consultations today"),
       sub: att.bookings[0]
-        ? `First one at ${timeLabel(att.bookings[0].starts_at)}, ${att.bookings[0].first_name}.`
+        ? `First one at ${timeLabel(att.bookings[0].starts_at)}, ${nameCase(att.bookings[0].first_name)}.`
         : "",
       href: "/admin/calendar",
     },
@@ -231,7 +233,7 @@ export default async function AdminToday({
                         {timeLabel(b.starts_at)}
                       </span>
                       <span className="text-[15px]">
-                        {b.first_name} {b.last_name}
+                        {personName(b)}
                         {b.goal ? `, ${b.goal.slice(0, 80)}` : ""}
                       </span>
                     </li>

@@ -12,6 +12,7 @@ import {
   weekStart,
   dayKey,
   addDays,
+  personName,
 } from "@ck/core";
 import { Flash, H1, Panel, Status, Table, chipCls, td } from "@/components/admin/ui";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
@@ -375,17 +376,14 @@ export default async function AdminAccountability({
                 {helps.map((h) => (
                   <li key={h.id} className="py-3">
                     <div className="flex items-start gap-3">
-                      <Avatar
-                        id={h.user_id}
-                        name={`${h.profiles?.first_name ?? ""} ${h.profiles?.last_name ?? ""}`}
-                      />
+                      <Avatar id={h.user_id} name={personName(h.profiles)} />
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-2 text-sm">
                           <Link
                             className="font-bold text-brand hover:underline"
                             href={`/admin/users/${h.user_id}`}
                           >
-                            {h.profiles?.first_name} {h.profiles?.last_name}
+                            {personName(h.profiles)}
                           </Link>
                           <Status tone="warn">
                             {h.category === "coaching" ? "Coaching" : "General help"}
@@ -427,17 +425,14 @@ export default async function AdminAccountability({
                   return (
                     <li key={m.id} className="py-3">
                       <div className="flex items-start gap-3">
-                        <Avatar
-                          id={m.user_id}
-                          name={`${m.profiles?.first_name ?? ""} ${m.profiles?.last_name ?? ""}`}
-                        />
+                        <Avatar id={m.user_id} name={personName(m.profiles)} />
                         <div className="min-w-0 flex-1">
                           <p className="flex flex-wrap items-center gap-2 text-sm">
                             <Link
                               className="font-bold text-brand hover:underline"
                               href={`/admin/users/${m.user_id}`}
                             >
-                              {m.profiles?.first_name} {m.profiles?.last_name}
+                              {personName(m.profiles)}
                             </Link>
                             <Status tone="warn">
                               {BARRIERS.find(([k]) => k === reason)?.[1]}
@@ -468,13 +463,10 @@ export default async function AdminAccountability({
                 <tr key={r.user_id}>
                   <td className={td}>
                     <span className="flex items-center gap-3">
-                      <Avatar
-                        id={r.user_id}
-                        name={`${r.profiles?.first_name ?? ""} ${r.profiles?.last_name ?? ""}`}
-                      />
+                      <Avatar id={r.user_id} name={personName(r.profiles)} />
                       <span className="min-w-0">
                         <span className="block font-bold text-brand">
-                          {r.profiles?.first_name} {r.profiles?.last_name}
+                          {personName(r.profiles)}
                         </span>
                         <span className="block truncate text-xs text-muted">
                           {r.profiles?.email}
@@ -535,14 +527,9 @@ export default async function AdminAccountability({
                   className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                 >
                   <span className="flex min-w-0 items-center gap-2">
-                    <Avatar
-                      id={r.user_id}
-                      name={`${r.profiles?.first_name ?? ""} ${r.profiles?.last_name ?? ""}`}
-                    />
+                    <Avatar id={r.user_id} name={personName(r.profiles)} />
                     <span className="min-w-0">
-                      <b className="block text-brand">
-                        {r.profiles?.first_name} {r.profiles?.last_name}
-                      </b>
+                      <b className="block text-brand">{personName(r.profiles)}</b>
                       <span className="text-xs text-muted">
                         last meal {r.last ?? "never logged"} · {r.days} day
                         {r.days === 1 ? "" : "s"} this week

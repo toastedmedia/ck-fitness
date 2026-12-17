@@ -1,5 +1,11 @@
 import "server-only";
-import { addDays, dayKey, resolveMembership, type FollowUpMember } from "@ck/core";
+import {
+  addDays,
+  dayKey,
+  resolveMembership,
+  type FollowUpMember,
+  personName,
+} from "@ck/core";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 type Db = ReturnType<typeof createAdminSupabase>;
@@ -90,12 +96,7 @@ export async function loadFollowUpMembers(
     created_at: string;
     timezone: string | null;
   }[];
-  const nameOf = new Map(
-    profileRows.map((p) => [
-      p.user_id,
-      [p.first_name, p.last_name].filter(Boolean).join(" "),
-    ]),
-  );
+  const nameOf = new Map(profileRows.map((p) => [p.user_id, personName(p)]));
   // Callers are staff, who are not in the member list; look their names up separately.
   const callerIds = [
     ...new Set(callRows.map((c) => c.called_by).filter(Boolean)),
@@ -123,7 +124,7 @@ export async function loadFollowUpMembers(
     .filter((p) => !staffIds.has(p.user_id) && !/^appreview@/i.test(p.email ?? ""))
     .map((p) => ({
       userId: p.user_id,
-      name: [p.first_name, p.last_name].filter(Boolean).join(" ") || "Member",
+      name: personName(p) || "Member",
       phone: p.phone,
       paid: paid.has(p.user_id),
       joinedDay: dayKey(new Date(p.created_at), p.timezone ?? undefined),

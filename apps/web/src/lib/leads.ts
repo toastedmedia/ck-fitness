@@ -5,6 +5,7 @@ import {
   isStage,
   stageAfterBooking,
   type CrmStage,
+  personName,
 } from "@ck/core";
 import { stopRunsForStage, triggerAutomations } from "@/lib/automations";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
@@ -39,7 +40,7 @@ export const contactName = (c: {
   first_name: string;
   last_name: string;
   email?: string | null;
-}) => `${c.first_name} ${c.last_name}`.trim() || c.email || "No name";
+}) => personName(c) || c.email || "No name";
 
 /** The app account with this email, if there is one (so a lead can be linked to her member page). */
 async function appUserId(db: Db, email: string): Promise<string | null> {

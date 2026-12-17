@@ -8,6 +8,7 @@ import {
   dayKey,
   dayLabel,
   timeLabel,
+  nameCase,
 } from "@ck/core";
 import { BlockGrid } from "./BlockGrid";
 import {
@@ -263,7 +264,7 @@ export default async function CalendarPage({
             .map((b) => ({
               starts_at: b.starts_at,
               ends_at: b.ends_at,
-              name: b.first_name,
+              name: nameCase(b.first_name),
             })),
           now,
         })}

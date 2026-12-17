@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MUTE_OPTIONS, REPORT_REASONS, timeAgo } from "@ck/core";
+import { MUTE_OPTIONS, REPORT_REASONS, timeAgo, nameCase, personName } from "@ck/core";
 import { ABtn, Flash, H1, Panel, Status, aInput } from "@/components/admin/ui";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { SUPPORT, requireStaff } from "@/lib/admin";
@@ -306,8 +306,8 @@ export default async function AdminCommunity({
               pending.map((p) => (
                 <div key={p.id} className="border-b border-line py-3 last:border-0">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Avatar id={p.id} name={p.author_name} />
-                    <b className="text-brand">{p.author_name}</b>
+                    <Avatar id={p.id} name={nameCase(p.author_name)} />
+                    <b className="text-brand">{nameCase(p.author_name)}</b>
                     <span className="text-xs text-muted">{timeAgo(p.created_at)}</span>
                     <Status tone="mute">{p.category}</Status>
                   </div>
@@ -353,8 +353,8 @@ export default async function AdminCommunity({
                   className="border-b border-line py-3 last:border-0"
                 >
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Avatar id={g.item!.user_id} name={g.item!.author_name} />
-                    <b className="text-brand">{g.item!.author_name}</b>
+                    <Avatar id={g.item!.user_id} name={nameCase(g.item!.author_name)} />
+                    <b className="text-brand">{nameCase(g.item!.author_name)}</b>
                     <span className="text-xs text-muted">
                       {timeAgo(g.item!.created_at)}
                     </span>
@@ -418,13 +418,13 @@ export default async function AdminCommunity({
                 className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-sm last:border-0"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <Avatar id={m.user_id} name={`${m.first_name} ${m.last_name}`} />
+                  <Avatar id={m.user_id} name={personName(m)} />
                   <span className="min-w-0">
                     <Link
                       className="block font-bold text-brand hover:underline"
                       href={`/admin/users/${m.user_id}`}
                     >
-                      {m.first_name} {m.last_name}
+                      {personName(m)}
                     </Link>
                     {m.community_banned ? (
                       <Status tone="bad">banned</Status>
@@ -457,8 +457,8 @@ export default async function AdminCommunity({
           {recentPosts.map((p) => (
             <div key={p.id} className="border-b border-line py-3 last:border-0">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Avatar id={p.user_id} name={p.author_name} />
-                <b className="text-brand">{p.author_name}</b>
+                <Avatar id={p.user_id} name={nameCase(p.author_name)} />
+                <b className="text-brand">{nameCase(p.author_name)}</b>
                 <span className="text-xs text-muted">{timeAgo(p.created_at)}</span>
                 <Status tone="mute">{p.category}</Status>
                 {p.pinned ? <Status tone="warn">pinned</Status> : null}

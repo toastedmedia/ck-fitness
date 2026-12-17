@@ -13,6 +13,7 @@ import {
   pushAudienceText,
   resolveMembership,
   stageLabel,
+  personName,
 } from "@ck/core";
 import { loadAttention, loadDashboard } from "@/lib/dashboard";
 import {
@@ -465,7 +466,7 @@ const nameOf = (p: {
   first_name?: string | null;
   last_name?: string | null;
   email?: string | null;
-}) => [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "(no name)";
+}) => personName(p) || p.email || "(no name)";
 const uuid = (s: string | undefined) => (s && /^[0-9a-f-]{36}$/i.test(s) ? s : null);
 
 /** Plans by user id (free unless a live membership says otherwise). */
@@ -578,7 +579,7 @@ export async function runAssistantTool(
               members_at_risk: att.risk,
               unhelpful_coach_answers_7d: att.unhelpful,
               consultations_today: att.bookings.map(
-                (b) => `${vanDate(b.starts_at)} ${b.first_name} ${b.last_name}`,
+                (b) => `${vanDate(b.starts_at)} ${personName(b)}`,
               ),
               failed_payments: att.pastDue,
               bounced_emails_7d: att.bounced,
@@ -722,7 +723,7 @@ export async function runAssistantTool(
                 first_name: string;
                 last_name: string;
               }[]
-            ).map((b) => `${vanDate(b.starts_at)} ${b.first_name} ${b.last_name}`),
+            ).map((b) => `${vanDate(b.starts_at)} ${personName(b)}`),
             memberships_started: (starts ?? []).filter(
               (s) => !staffIds.has((s as { user_id: string }).user_id),
             ).length,

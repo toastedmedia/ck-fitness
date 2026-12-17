@@ -1,3 +1,4 @@
+import { personName } from "@ck/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmailHeader } from "@/components/admin/EmailTabs";
@@ -61,10 +62,7 @@ export default async function Campaigns({
         first_name: string | null;
         last_name: string | null;
       }[]
-    ).map((a) => [
-      a.user_id,
-      [a.first_name, a.last_name].filter(Boolean).join(" ") || "Staff",
-    ]),
+    ).map((a) => [a.user_id, personName(a) || "Staff"]),
   );
   const per = perCampaign(sends);
   const f = FILTERS.some(([k]) => k === sp.f) ? sp.f! : "all";

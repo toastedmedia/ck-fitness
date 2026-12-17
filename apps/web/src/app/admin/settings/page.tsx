@@ -9,6 +9,7 @@ import {
   money,
   parseScanLimit,
   parseTesters,
+  personName,
 } from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { PriceText } from "@/components/ui/PriceText";
@@ -71,9 +72,7 @@ export default async function AdminSettings({
   const people = (peopleRes.data ?? []) as Person[];
   const personOf = new Map(people.map((x) => [x.user_id, x]));
   const nameOf = (x: Person | undefined) =>
-    [x?.first_name, x?.last_name].filter(Boolean).join(" ") ||
-    x?.email ||
-    "Unknown account";
+    personName(x) || x?.email || "Unknown account";
   const extraIds = new Set(extras.map((r) => r.user_id));
   const usedRes = extras.length
     ? await db

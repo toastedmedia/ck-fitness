@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { leadEmailable, sourceLabel } from "@ck/core";
+import { leadEmailable, sourceLabel, personName } from "@ck/core";
 import { EmailHeader } from "@/components/admin/EmailTabs";
 import { Panel, Status, Table, aInput, chipCls, td, Groups } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
@@ -147,7 +147,7 @@ export default async function Subscribers({
     const memberOff = p ? !p.email : false;
     return {
       key: c.id,
-      name: `${c.first_name} ${c.last_name}`.trim() || "(no name)",
+      name: personName(c) || "(no name)",
       email: c.email ?? "",
       kind: prof ? "both" : "lead",
       href: `/admin/leads?lead=${c.id}`,
@@ -168,7 +168,7 @@ export default async function Subscribers({
     const pr = pref.get(p.user_id);
     people.push({
       key: p.user_id,
-      name: `${p.first_name ?? ""} ${p.last_name ?? ""}`.trim() || "(no name)",
+      name: personName(p) || "(no name)",
       email: p.email ?? "",
       kind: "app",
       href: `/admin/users?p=${p.user_id}`,

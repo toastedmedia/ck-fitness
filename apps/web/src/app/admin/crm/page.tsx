@@ -1,3 +1,4 @@
+import { personName } from "@ck/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { crmConfigured } from "@/lib/crm";
@@ -153,9 +154,7 @@ export default async function AdminCrm({
               <td className={td}>
                 <code>{r.event_type}</code>
               </td>
-              <td className={td}>
-                {r.profiles?.first_name} {r.profiles?.last_name}
-              </td>
+              <td className={td}>{personName(r.profiles)}</td>
               <td className={td}>
                 <Status
                   tone={

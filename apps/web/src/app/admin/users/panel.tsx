@@ -6,6 +6,7 @@ import {
   resolveMembership,
   topicInfo,
   type Units,
+  personName,
 } from "@ck/core";
 import { QuickMessage } from "@/components/admin/QuickMessage";
 import { Ring } from "@/components/admin/TrendChart";
@@ -50,7 +51,7 @@ export async function MemberPanel({ ctx, id }: { ctx: Ctx; id: string }) {
     );
   const tz = (p.timezone as string) || "America/Vancouver";
   const units = (p.units === "imperial" ? "imperial" : "metric") as Units;
-  const name = [p.first_name, p.last_name].filter(Boolean).join(" ") || "(no name)";
+  const name = personName(p) || "(no name)";
   const canSeeRecords = roles.some(
     (r) => r === "owner" || r === "admin" || r === "coach",
   );

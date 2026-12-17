@@ -1,7 +1,7 @@
 import { HowButton } from "@/components/admin/Guides";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TRAINING_ANNOUNCE_DEFAULT } from "@ck/core";
+import { TRAINING_ANNOUNCE_DEFAULT, personName } from "@ck/core";
 import { loadProgramEmail, welcomeLog } from "@/lib/email/training";
 import { notFound } from "next/navigation";
 import {
@@ -179,8 +179,7 @@ export default async function EditProgram({
       : [{ data: [] }, { data: [] }];
   const people = (peopleRes.data ?? []) as Person[];
   const personOf = new Map(people.map((x) => [x.user_id, x]));
-  const nameOf = (x: Person | undefined) =>
-    [x?.first_name, x?.last_name].filter(Boolean).join(" ") || x?.email || "Unknown";
+  const nameOf = (x: Person | undefined) => personName(x) || x?.email || "Unknown";
   const selected = (
     (grantRes.data ?? []) as { user_id: string; created_at: string }[]
   ).map((g) => ({ ...g, person: personOf.get(g.user_id) }));

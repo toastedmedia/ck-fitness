@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PUSH_RULE_INFO, PUSH_RULE_KEYS } from "@ck/core";
+import { PUSH_RULE_INFO, PUSH_RULE_KEYS, personName } from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { ABtn, Flash, H1, Panel, Status, Table, aInput, td } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
@@ -134,7 +134,7 @@ export default async function PushAutomations({
                 <tr key={n.user_id}>
                   <td className={td}>
                     <Link href={`/admin/users/${n.user_id}`} className="underline">
-                      {[n.first_name, n.last_name].filter(Boolean).join(" ") || "Member"}
+                      {personName(n) || "Member"}
                     </Link>
                   </td>
                   <td className={td}>{n.phone ?? "-"}</td>

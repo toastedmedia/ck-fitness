@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MEMBERSHIP_OFFER, money, memberKind, resolveMembership } from "@ck/core";
+import {
+  MEMBERSHIP_OFFER,
+  money,
+  memberKind,
+  resolveMembership,
+  personName,
+} from "@ck/core";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { H1, Panel, Status, Table, td, Groups } from "@/components/admin/ui";
 import { OPS, requireStaff } from "@/lib/admin";
@@ -66,9 +72,7 @@ export default async function AdminBilling({
     listInvoices({ limit: 15 }),
     listLiveSubscriptions().catch(() => null),
   ]);
-  const who = (m: M) =>
-    `${m.profiles?.first_name ?? ""} ${m.profiles?.last_name ?? ""}`.trim() ||
-    "(no name)";
+  const who = (m: M) => personName(m.profiles) || "(no name)";
   const ended = all.filter((m) => m.r.state !== "active" && m.r.state !== "grace");
   const GROUPS: [string, string, string, typeof all][] = [
     ["all", "All memberships", "#141B36", all],

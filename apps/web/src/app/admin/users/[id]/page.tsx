@@ -8,6 +8,8 @@ import {
   displayLength,
   displayWeight,
   type Units,
+  personName,
+  nameCase,
 } from "@ck/core";
 import { StatCard, LineIcon } from "@/components/admin/StatCard";
 import { Ring, TrendChart } from "@/components/admin/TrendChart";
@@ -115,9 +117,7 @@ export default async function AdminClient({
       .select("first_name,last_name,email")
       .eq("user_id", p.referred_by)
       .maybeSingle();
-    referrer = r
-      ? [r.first_name, r.last_name].filter(Boolean).join(" ") || (r.email ?? "")
-      : "";
+    referrer = r ? personName(r) || (r.email ?? "") : "";
   }
 
   const canSeeRecords = roles.some(
@@ -181,11 +181,15 @@ export default async function AdminClient({
           ctx={ctx}
           id={id}
           shared={shared && canSeeRecords}
-          firstName={p.first_name ?? "This member"}
+          firstName={nameCase(p.first_name) || "This member"}
           canGive={roles.includes("owner") || roles.includes("admin")}
           giveAccess={
             roles.includes("owner") || roles.includes("admin") ? (
-              <GiveAccess userId={id} db={db} firstName={p.first_name ?? "this member"} />
+              <GiveAccess
+                userId={id}
+                db={db}
+                firstName={nameCase(p.first_name) || "this member"}
+              />
             ) : null
           }
         />
@@ -216,7 +220,7 @@ export default async function AdminClient({
           me={me}
           id={id}
           tz={p.timezone ?? "America/Vancouver"}
-          firstName={p.first_name ?? "This member"}
+          firstName={nameCase(p.first_name) || "This member"}
           mealId={sp.meal}
           canSetAllowance={isOps}
         />
@@ -233,7 +237,7 @@ export default async function AdminClient({
           <p className="text-sm">
             {!canSeeRecords
               ? "Your role cannot view client records. Coaches, admins and owners can."
-              : `${p.first_name} has not shared her records with her coach, so they are hidden. She can turn sharing on in Profile → Sharing with your coach.`}
+              : `${nameCase(p.first_name) || "This member"} has not shared her records with her coach, so they are hidden. She can turn sharing on in Profile → Sharing with your coach.`}
           </p>
           <p className="mt-2 text-xs text-muted">
             Contact details, plan and support messages are still available under Overview.
@@ -624,7 +628,8 @@ export default async function AdminClient({
         {!o ? (
           <Panel>
             <p className="text-sm text-muted">
-              {p.first_name ?? "This member"} has not answered the questionnaire yet.
+              {nameCase(p.first_name) || "This member"} has not answered the questionnaire
+              yet.
             </p>
           </Panel>
         ) : null}
@@ -1354,8 +1359,8 @@ export default async function AdminClient({
           {head}
           <Panel>
             <p className="text-sm">
-              {p.first_name} has shared her records but has <b>not</b> chosen to share
-              progress photos, so they are hidden.
+              {nameCase(p.first_name) || "This member"} has shared her records but has{" "}
+              <b>not</b> chosen to share progress photos, so they are hidden.
             </p>
           </Panel>
         </>
@@ -1520,7 +1525,7 @@ export default async function AdminClient({
     : { data: [] };
   const who = new Map(
     ((authors ?? []) as { user_id: string; first_name: string; last_name: string }[]).map(
-      (a) => [a.user_id, `${a.first_name} ${a.last_name}`],
+      (a) => [a.user_id, personName(a)],
     ),
   );
   return (

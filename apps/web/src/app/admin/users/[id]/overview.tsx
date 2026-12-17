@@ -7,6 +7,7 @@ import {
   resolveMembership,
   topicInfo,
   type Units,
+  personName,
 } from "@ck/core";
 import { QuickMessage } from "@/components/admin/QuickMessage";
 import { Ring, TrendChart } from "@/components/admin/TrendChart";
@@ -103,7 +104,7 @@ export async function MemberHero({
         : "Free";
   const roles = ((staff ?? []) as { role: string }[]).map((r) => r.role);
   const quiet = risk && risk.state !== "active" ? risk.state.replace("at_risk_", "") : "";
-  const name = [p.first_name, p.last_name].filter(Boolean).join(" ") || "(no name)";
+  const name = personName(p) || "(no name)";
   const ph = digits(p.phone);
   const days = p.last_active_at
     ? Math.max(

@@ -1,5 +1,5 @@
 import "server-only";
-import { summarizeProgress, type MemberProgress } from "@ck/core";
+import { summarizeProgress, type MemberProgress, personName } from "@ck/core";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 
 export interface ProgressMember extends MemberProgress {
@@ -79,7 +79,7 @@ export async function loadProgramProgress(
     const p = byId.get(m.userId);
     return {
       ...m,
-      name: [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "(no name)",
+      name: personName(p) || "(no name)",
       email: p?.email ?? "",
     };
   });

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ABtn, Flash, H1, Panel, Status, aInput, Groups } from "@/components/admin/ui";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
 import { SUPPORT, requireStaff } from "@/lib/admin";
-import { groupSupport } from "@ck/core";
+import { groupSupport, personName } from "@ck/core";
 import { updateSupportRequest } from "../actions";
 
 export const metadata: Metadata = { title: "Support" };
@@ -148,9 +148,7 @@ export default async function AdminSupport({
       />
 
       {rows.map((t) => {
-        const name =
-          `${t.profiles?.first_name ?? ""} ${t.profiles?.last_name ?? ""}`.trim() ||
-          "Member";
+        const name = personName(t.profiles) || "Member";
         return (
           <Panel key={t.id}>
             <div className="flex flex-wrap items-start gap-3">

@@ -1,3 +1,4 @@
+import { personName } from "@ck/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { STAT_ICONS, StatCard } from "@/components/admin/StatCard";
@@ -67,7 +68,7 @@ export default async function AdminAudit({
     : { data: [] };
   const name = new Map(
     ((actors ?? []) as { user_id: string; first_name: string; last_name: string }[]).map(
-      (a) => [a.user_id, `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim()],
+      (a) => [a.user_id, personName(a).trim()],
     ),
   );
   const staffCount = new Set(loaded.map((r) => r.actor_id).filter(Boolean)).size;

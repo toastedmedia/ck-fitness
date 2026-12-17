@@ -9,6 +9,8 @@ import {
   summaryDue,
   type PushProposal,
   type ScheduledPush,
+  personName,
+  nameCase,
 } from "@ck/core";
 import { loadAttention } from "@/lib/dashboard";
 import { sendRaw } from "@/lib/email/send";
@@ -237,11 +239,13 @@ export async function summaryFacts(db: Db, now = new Date()) {
     leads: ((leads ?? []) as { first_name: string; last_name: string; source: string }[])
       .filter((l) => l.source !== "app")
       .map((l) => ({
-        name: [l.first_name, l.last_name].filter(Boolean).join(" ") || "(no name)",
+        name: personName(l) || "(no name)",
         source: l.source,
       })),
     help: att.help,
-    consults: att.bookings.map((b) => `${timeOnly(b.starts_at)} ${b.first_name}`),
+    consults: att.bookings.map(
+      (b) => `${timeOnly(b.starts_at)} ${nameCase(b.first_name)}`,
+    ),
     membersStarted: ((starts ?? []) as { user_id: string }[]).filter(
       (s) => !staffIds.has(s.user_id),
     ).length,

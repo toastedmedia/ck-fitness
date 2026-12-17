@@ -1,5 +1,10 @@
 import "server-only";
-import { planAlerts, readAssistantSettings, type AssistantSettings } from "@ck/core";
+import {
+  planAlerts,
+  readAssistantSettings,
+  type AssistantSettings,
+  personName,
+} from "@ck/core";
 import { notifyUser } from "@/lib/events";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 
@@ -52,7 +57,7 @@ export async function ownersAndAdmins(db: Db) {
     }[]
   ).map((p) => ({
     id: p.user_id,
-    name: [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "(no name)",
+    name: personName(p) || p.email || "(no name)",
     email: p.email,
   }));
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { renderCampaign, stageLabel, type ChangeAction } from "@ck/core";
+import { renderCampaign, stageLabel, type ChangeAction, personName } from "@ck/core";
 import { notifyUser } from "@/lib/events";
 import { sendMemberEmail, sendRaw } from "@/lib/email/send";
 import { logActivity, setStage, tagContacts, untagContacts } from "@/lib/leads";
@@ -21,7 +21,7 @@ const fullName = (p: {
   first_name?: string | null;
   last_name?: string | null;
   email?: string | null;
-}) => [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email || "(no name)";
+}) => personName(p) || p.email || "(no name)";
 const list = (names: string[]) =>
   names.length <= 4
     ? names.join(", ")

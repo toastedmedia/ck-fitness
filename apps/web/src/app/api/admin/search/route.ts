@@ -1,3 +1,4 @@
+import { personName } from "@ck/core";
 import { NextResponse } from "next/server";
 import { ALL_STAFF, requireStaff } from "@/lib/admin";
 
@@ -41,7 +42,7 @@ export async function GET(req: Request) {
     db.from("programs").select("id,title").ilike("title", like).limit(5),
   ]);
   const name = (a?: string | null, b?: string | null) =>
-    [a, b].filter(Boolean).join(" ") || "No name";
+    personName({ first_name: a, last_name: b }) || "No name";
   const hits: Hit[] = [
     ...(
       (m.data ?? []) as {

@@ -17,6 +17,7 @@ import {
   zonedTime,
   type WeeklyFacts,
   type WeeklyPlan,
+  personName,
 } from "@ck/core";
 import { loadAttention, loadDashboard } from "@/lib/dashboard";
 import { sendRaw } from "@/lib/email/send";
@@ -51,7 +52,7 @@ async function put(db: Db, key: string, value: unknown) {
 }
 
 const fullName = (p: { first_name: string | null; last_name: string | null }) =>
-  [p.first_name, p.last_name].filter(Boolean).join(" ") || "(no name)";
+  personName(p) || "(no name)";
 const whenShort = (iso: string) =>
   new Date(iso).toLocaleString("en-CA", {
     timeZone: TZ,

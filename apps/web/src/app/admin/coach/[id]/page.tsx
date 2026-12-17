@@ -1,3 +1,4 @@
+import { personName } from "@ck/core";
 import { HowButton } from "@/components/admin/Guides";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -39,7 +40,7 @@ export default async function AdminCoachChat({
       .order("created_at"),
   ]);
   await audit(supabase, user.id, "coach.chat_view", id, { member: convo.user_id });
-  const name = [p?.first_name, p?.last_name].filter(Boolean).join(" ") || "Member";
+  const name = personName(p) || "Member";
   const list = (msgs ?? []) as {
     id: string;
     role: string;

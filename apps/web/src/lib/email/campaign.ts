@@ -13,6 +13,7 @@ import {
   trackLinks,
   type AccessLevel,
   type Campaign,
+  personName,
 } from "@ck/core";
 import { signUnsubscribe } from "@/lib/email/token";
 import { enrollLeads, LEAD_EMAIL_REASON, leadUnsubscribeUrl } from "@/lib/automations";
@@ -576,7 +577,7 @@ export async function audiencePeople(
       people: leads
         .slice(0, 300)
         .map((l) => ({
-          name: `${l.first_name} ${l.last_name}`.trim() || "(no name)",
+          name: personName(l) || "(no name)",
           email: l.email ?? "",
         }))
         .sort((x, y) => x.name.localeCompare(y.name)),
@@ -595,7 +596,7 @@ export async function audiencePeople(
       email: string | null;
     }[])
       people.push({
-        name: [p.first_name, p.last_name].filter(Boolean).join(" ") || "(no name)",
+        name: personName(p) || "(no name)",
         email: p.email ?? "",
       });
   }

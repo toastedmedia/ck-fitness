@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addDays, dayKey, memberKind, resolveMembership } from "@ck/core";
+import { addDays, dayKey, memberKind, resolveMembership, personName } from "@ck/core";
 import { AutoSubmitSelect } from "@/components/admin/AutoSubmit";
 import { MemberImport } from "@/components/admin/MemberImport";
 import { SidePanel } from "@/components/admin/SidePanel";
@@ -218,9 +218,7 @@ export default async function AdminUsers({
     .filter((p) => inGroup(p, filter))
     .sort((a, b) =>
       sort === "name"
-        ? `${a.first_name ?? ""} ${a.last_name ?? ""}`.localeCompare(
-            `${b.first_name ?? ""} ${b.last_name ?? ""}`,
-          )
+        ? personName(a).localeCompare(personName(b))
         : sort === "active"
           ? -cmp(a.last_active_at, b.last_active_at, true)
           : sort === "inactive"
@@ -574,7 +572,7 @@ export default async function AdminUsers({
                 const tr = training(r.user_id);
                 const week = perDay.get(r.user_id) ?? [0, 0, 0, 0, 0, 0, 0];
                 const max = Math.max(1, ...week);
-                const name = `${r.first_name ?? "(no name)"} ${r.last_name ?? ""}`.trim();
+                const name = personName(r) || "(no name)";
                 const open = panelId === r.user_id;
                 return (
                   <tr key={r.user_id} className={open ? "bg-page" : "hover:bg-[#f7f8fb]"}>
