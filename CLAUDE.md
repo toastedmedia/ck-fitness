@@ -123,6 +123,8 @@ Checked 2026-12-03 (sections L and M added 2026-12-16; A updated 2026-12-16). Ti
 
 **A. Owners: money, safety, accounts (urgent first)**
 
+0. **30 member help requests are waiting for a reply** and 13 replies written by the Assistant are ready to check and send (Admin -> Today -> Do these first; seen 2026-12-17).
+
 1. ~~Failed Vercel invoice~~ Done: every invoice shows Paid (checked 2026-12-16; next one about US$39 on 2026-12-27).
 2. ~~Database backups~~ Done: the project is in the Toasted Media organisation (Pro) and shows a daily backup for each of the last 7 days, 10 to 16 Dec (checked 2026-12-16). Uploaded files (photos) are not in these backups.
 3. The Apple push key file is no longer in Downloads (checked 2026-12-16): owner confirms it is in the password manager. Still in Downloads: `chardikala-fitness-app-firebase-adminsdk-...json` (Android push key): move it to the password manager and delete it.
@@ -155,7 +157,7 @@ Checked 2026-12-03 (sections L and M added 2026-12-16; A updated 2026-12-16). Ti
 
 1. **5 Days Core & Pelvic Foundation: kept as a DRAFT on purpose** (owner, 2026-12-17: "Keep it as a draft"; do not publish until they say so). Its 8 enrolled members cannot open it meanwhile. Selected members, Member level. Its edited videos folder is no longer in `~/Downloads/Edited Videos`. Also decide the Days 1-2 rest-card overlap rebuild, a 1600 x 900 cover (now 1600 x 800), and whether it opens to all members or stays free/selected.
 2. Foundation Strength & Sculpt is a draft with 1 lesson: build or delete.
-3. Give Member access to studio clients who still show Free.
+3. Give Member access to studio clients who still show Free. Checked 2026-12-17: no lead marked Client is on Free; the data cannot tell which app accounts are studio clients, so the owners name them (Admin -> People).
 4. Check a 12-week video on cellular and on a TV.
 
 **F. Switched-off features**
@@ -184,7 +186,7 @@ Owner, 2026-12-11: building the marketing campaigns and acquisition funnel (star
 **I. Legal and policy**
 
 1. Lawyer review: Privacy, Terms, staff-see-everything consent, tracking paragraphs, cancellation/refund/rejoin terms, a free app sign-up as CASL implied consent.
-2. A refund policy page (website footer opens WhatsApp for now).
+2. A refund policy page: **draft ready** in `docs/legal/REFUND-POLICY-DRAFT.md` (2026-12-17, from the Terms' membership rules; not published). Owners answer its 5 questions (studio sessions, Winter Challenge, instalments, medical pauses, who approves), then the lawyer reviews it.
 3. App Store age rating questions (Location Sharing, Dating: both No) before 2027-01-15. App Store Connect was signed out in Chrome on 2026-12-17: the owner signs in, then I can answer them.
 4. Accountant: tax category for membership.
 
@@ -195,7 +197,7 @@ Owner, 2026-12-11: building the marketing campaigns and acquisition funnel (star
 **L. Admin assistant (built 2026-12-16, stages 1-6; owners' quick guide sent to Kv to forward to Chanveer)**
 
 1. Claude Console card added by the owners (2026-12-16). How-to answers, the unanswered-question list and the look-back work with the live Claude API (2026-12-16); pushes, emails and changes prepared by it still need a first real try.
-2. First test (10 minutes): ask "how did the last 7 days go?", prepare a push and press "Test on my phone", schedule one email, add one note, check Admin -> Settings -> Assistant (alerts: who, quiet hours 9 PM-8 AM).
+2. First test (10 minutes): ~~ask "how did the last 7 days go?"~~ (works, checked 2026-12-17: it flagged 30 open help requests and the drop between finishing setup and the first workout), prepare a push and press "Test on my phone", schedule one email, add one note, check Admin -> Settings -> Assistant (alerts: who, quiet hours 9 PM-8 AM).
 3. Add the first notes (studio hours, holiday closures, Winter Challenge dates, anything never to say).
 4. First week: edit ready replies before sending, so it learns CK's style.
 5. **"Finish your setup" email: sent 2026-12-17** on the owner's yes (15 of 15 sent, 0 failed; confirmed accounts that had not finished setup). Check in a few days how many finished. Another 42 never confirmed their email (confirmation resent to 30 on 15 Dec).
@@ -206,10 +208,10 @@ Owner, 2026-12-11: building the marketing campaigns and acquisition funnel (star
 
 1. Try **Became a client** on the next lead who signs up after a consultation (Leads -> open the lead -> green box). Owners/admins only.
 2. **Signed-in checks need two test accounts** (owner step): create a member test account that finished setup (for example `ck.e2e.member@...`) and a separate **admin** test account (Admin -> Users -> Assign an admin role; a strong password used nowhere else, since it can read member records), then in GitHub -> toastedmedia/ck-fitness -> Settings -> Secrets and variables -> Actions add `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`. Until then the check after each update covers visitor pages only. The tests only open pages; they never save or send anything.
-3. Watch Admin -> Settings -> **Site health** after the next few updates; owners/admins get an email if a check fails or a new error appears.
+3. Watch Admin -> Settings -> **Site health** after the next few updates (2026-12-17: 16 of 16 checks passed, no visitor errors); owners/admins get an email if a check fails or a new error appears.
 
 **J. Development backlog (me)**
-Sentry; production Supabase project (optional now that the live one is in use); final vector logo for the store icon; 20-50 person beta and live QA. Label every change WEBSITE ONLY or NEEDS A NEW APP BUILD.
+Live QA of the public pages done 2026-12-17 (14 pages, 53 links, none broken). Sentry; production Supabase project (optional now that the live one is in use); final vector logo for the store icon; 20-50 person beta and live QA. Label every change WEBSITE ONLY or NEEDS A NEW APP BUILD.
 
 **Standing care:** keep the review login `appreview@chardikalafitness.com`, its password, Member access and the three published trainings; no in-app announcements about Apple; nothing sold or linked for purchase inside the iPhone app.
 
@@ -221,6 +223,7 @@ Sentry; production Supabase project (optional now that the live one is in use); 
 
 ## Change log (newest first)
 
+- **2026-12-17 (pending list, part 2; no app change):** "Finish your setup" email sent to 15 (0 failed); 5 Days Core stays a draft (owner). Checked: public pages and links (none broken), Site health (16/16), Assistant weekly summary (works; 30 help requests open), studio clients on Free (none marked Client; owners must name them). Refund policy draft in `docs/legal/REFUND-POLICY-DRAFT.md`.
 - **2026-12-17 (pending list: week description and picture, email fixes, App Store button, GA4 key events; WEBSITE ONLY; SQL 0056):** owner away from the laptop, "keep Stripe pending, work on completing the pending list". (1) **Week description and picture:** `program_sections.description` and `.image_path` (0056); week editor (three-dot menu -> Edit week), files in `program-thumbnails/sections/<id>/`, clones share the file (`releaseThumbnail` counts weeks too); shown above the lessons on the member training page and in the admin preview. Tried live on the Foundation draft and cleared. (2) **Email cards** stack one under the other when a title has a word over 10 letters ("12-Week Transformation" no longer splits; not renamed). (3) **Automation counts** read every page (`readAll`): the invite series shows 1,377 in it now, not 1,000. (4) App Store button in the `/winter-challenge` footer. (5) GA4 key events set. (6) "Finish your setup" campaign sent to 15 people the same day, on the owner's yes.
 - **2026-12-16 (backups, a vanished paying member, unpaid invoices, old payment links checked; NO APP CHANGE):** owner went through the pending list. Backups confirmed. A paying member who was in Admin -> Payments earlier that day was gone: their account was deleted with the app's own Profile -> Delete my account (event `account_deleted`, 9:28 PM Vancouver; no Admin delete in the audit log); that route cancels the Stripe subscription first and refuses to delete if the cancel fails. 7 accounts deleted that way since 11 Dec (5 on 14 Dec); the event keeps no name on purpose. Invoices and links: see Pending A4 and G.
 - **2026-12-16 (WhatsApp: fixes before connecting; WEBSITE ONLY, no SQL):** owner: "fix all five". **Connect button:** for a number that stays on the phone app Meta's pop-up returns only the account, not `phone_number_id` (it would have shown a false error); `finishWaConnection` now looks the number up (core `pickWaNumber`: must match the saved CK number, never guesses), subscribes, then asks once for contacts and history; state in `app_settings` `whatsapp_sync`; **Finish connecting** button resumes. **Old chats and contacts:** core `parseWaWebhook` reads `history` and `smb_app_state_sync`; `saveWaPast`/`saveWaContacts` save in bulk with no alerts, unread, leads or 24-hour window; contacts without a chat have `last_message_at` 1970 (`WA_NO_CHAT`) and are hidden from the inbox; a failed save answers 500 so Meta sends it again. **Delete this chat** (owners/admins, type DELETE, audited `whatsapp.chat_delete` without names): messages, timeline copies, alerts, style examples. **Privacy Policy** (16 December): WhatsApp, old chats, Meta, Anthropic drafts, how to ask for deletion. Switched on in the Meta app the same day: Login with the JavaScript SDK, embedded browser login, allowed domain and redirect URI for app.chardikalafitness.com, webhook fields `history` and `smb_app_state_sync`.
