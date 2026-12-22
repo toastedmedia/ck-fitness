@@ -26,6 +26,7 @@ const TITLES: Record<string, string> = {
   "/accountability/help": "Talk to a real person",
   "/community/guidelines": "Community guidelines",
   "/help": "Help",
+  "/form-check": "Form check",
   "/coach": "Ask Coach",
   "/coach/history": "Your chats",
   "/coach/memory": "What Coach remembers",

@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FORM_EXERCISES,
   FORM_EXERCISE_KEYS,
   analyzeForm,
   averageMotion,
   bestMatch,
+  detectExercise,
   filmedFromSide,
   ghostAt,
   type CoachMotion,
@@ -36,11 +38,13 @@ type References = Record<FormExercise, FormReference>;
 type Stage =
   | { k: "start" }
   | { k: "camera" }
-  | { k: "loaded"; url: string }
+  | { k: "loaded"; url: string; tap?: boolean }
   | { k: "working"; url: string; share: number; note: string }
   | { k: "done"; url: string; frames: FormFrame[]; aspect: number; a: FormAnalysis }
   | { k: "error"; msg: string };
 
+/** Longest set we take, filmed here or chosen from her photos. */
+const MAX_SEC = 30;
 const HISTORY_KEY = "ck-form-history";
 type HistoryItem = {
   at: string;
@@ -88,45 +92,56 @@ export function FormCheck({
 }) {
   const [tab, setTab] = useState<"check" | "reference">("check");
   const [ex, setEx] = useState<FormExercise>("squat");
-  const chip = (on: boolean) =>
-    `min-h-10 rounded-full px-3.5 py-1.5 text-xs font-bold ${on ? "bg-brand text-on-brand" : "border border-line text-brand"}`;
+  if (tab === "check")
+    return (
+      <div className="space-y-4">
+        <MemberCheck references={references} firstName={firstName} />
+        <button
+          onClick={() => setTab("reference")}
+          className="min-h-11 text-xs font-bold text-brand underline"
+        >
+          Owner: change Chanveer&apos;s reference
+        </button>
+      </div>
+    );
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Exercise">
-        {FORM_EXERCISE_KEYS.map((k) => (
-          <button
-            key={k}
-            onClick={() => setEx(k)}
-            aria-pressed={ex === k}
-            className={chip(ex === k)}
-          >
-            {FORM_EXERCISES[k].name}
-          </button>
-        ))}
-      </div>
-      {tab === "check" ? (
-        <MemberCheck
-          key={ex}
-          exercise={ex}
-          reference={references[ex]}
-          firstName={firstName}
-        />
-      ) : (
-        <ReferenceSetup
-          key={ex}
-          exercise={ex}
-          reference={references[ex]}
-          lessons={lessons}
-        />
-      )}
+      <ExerciseChips value={ex} onPick={setEx} />
+      <ReferenceSetup
+        key={ex}
+        exercise={ex}
+        reference={references[ex]}
+        lessons={lessons}
+      />
       <button
-        onClick={() => setTab(tab === "check" ? "reference" : "check")}
+        onClick={() => setTab("check")}
         className="min-h-11 text-xs font-bold text-brand underline"
       >
-        {tab === "check"
-          ? "Owner: change Chanveer's reference for this exercise"
-          : "Back to the check"}
+        Back to the check
       </button>
+    </div>
+  );
+}
+
+function ExerciseChips({
+  value,
+  onPick,
+}: {
+  value: FormExercise;
+  onPick: (x: FormExercise) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Exercise">
+      {FORM_EXERCISE_KEYS.map((k) => (
+        <button
+          key={k}
+          onClick={() => onPick(k)}
+          aria-pressed={value === k}
+          className={`min-h-10 rounded-full px-3.5 py-1.5 text-xs font-bold ${value === k ? "bg-brand text-on-brand" : "border border-line text-brand"}`}
+        >
+          {FORM_EXERCISES[k].name}
+        </button>
+      ))}
     </div>
   );
 }
@@ -134,54 +149,69 @@ export function FormCheck({
 /* ------------------------------------------------------------------ member flow */
 
 function MemberCheck({
-  exercise,
-  reference,
+  references,
   firstName,
 }: {
-  exercise: FormExercise;
-  reference: FormReference;
+  references: References;
   firstName: string;
 }) {
   const [stage, setStage] = useState<Stage>({ k: "start" });
+  const [change, setChange] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const cancel = useRef({ cancelled: false });
-  const info = FORM_EXERCISES[exercise];
+  const started = useRef<string | null>(null);
   const done = stage.k === "done" ? stage : null;
   const comparison = useMemo(
-    () => (done ? compare(done.a, reference) : null),
-    [done, reference],
+    () => (done ? compare(done.a, references[done.a.exercise]) : null),
+    [done, references],
   );
-  // Stop the tracker when she leaves or changes the exercise.
-  useEffect(() => () => void (cancel.current.cancelled = true), []);
 
-  // Start loading the body tracker early, while she sets up the phone.
   useEffect(() => {
+    // The camera is only allowed when this page was opened by a full load (its own
+    // Permissions-Policy header), not when the app slid here from another page.
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (nav && new URL(nav.name).pathname !== location.pathname) {
+      location.replace(location.href);
+      return;
+    }
+    // Start loading the body tracker early, while she sets up the phone.
     loadPose().catch(() => {});
+    // On a phone the camera opens straight away.
+    if (matchMedia("(pointer: coarse)").matches) setStage({ k: "camera" });
+    // Stop the tracker when she leaves.
+    return () => void (cancel.current.cancelled = true);
   }, []);
 
+  const old = useRef<string | null>(null);
   const pick = (file: File | Blob) => {
-    if (stage.k === "loaded" || stage.k === "done") URL.revokeObjectURL(stage.url);
-    setStage({ k: "loaded", url: URL.createObjectURL(file) });
+    if (old.current) URL.revokeObjectURL(old.current);
+    old.current = URL.createObjectURL(file);
+    setChange(false);
+    setStage({ k: "loaded", url: old.current });
   };
+  const again = () => setStage({ k: "start" });
 
-  async function analyse(url: string) {
+  const analyse = useCallback(async (url: string) => {
     const v = videoRef.current;
     if (!v) return;
     cancel.current = { cancelled: false };
-    setStage({ k: "working", url, share: 0, note: "Loading the body tracker…" });
+    const signal = cancel.current;
     try {
-      await ready(v);
-      if (v.duration > 45) {
+      const length = await ready(v);
+      // Half a second of grace: phones round the length of a 30-second clip up.
+      if (length > MAX_SEC + 0.9) {
         setStage({
           k: "error",
-          msg: `Please use a clip under 45 seconds (3 to 5 ${info.plural}).`,
+          msg: `That video is ${Math.round(length)} seconds long. The limit is ${MAX_SEC} seconds: trim it in Photos, or film 3 to 5 reps here.`,
         });
         return;
       }
+      setStage({ k: "working", url, share: 0, note: "Loading the body tracker…" });
       await loadPose();
       const frames = await trackVideo(v, {
-        fps: v.duration <= 25 ? 20 : 15,
-        signal: cancel.current,
+        end: length,
+        fps: length <= 20 ? 20 : 15,
+        signal,
         onProgress: (share) =>
           setStage({
             k: "working",
@@ -190,35 +220,64 @@ function MemberCheck({
             note: "Finding your body in each frame…",
           }),
       });
+      if (signal.cancelled) return;
       const aspect = v.videoWidth / v.videoHeight || 9 / 16;
-      if (cancel.current.cancelled) return;
-      if (!filmedFromSide(frames, aspect)) {
+      const seen = frames.length ? frames.filter((f) => f.p).length / frames.length : 0;
+      const exercise = detectExercise(frames, aspect);
+      if (!exercise || seen < 0.5) {
+        setStage({
+          k: "error",
+          msg: "We could not see your whole body in most of the video. Film side-on, 2 to 3 metres away, head to feet in the frame, in good light.",
+        });
+        return;
+      }
+      if (!filmedFromSide(frames, aspect, exercise)) {
         setStage({
           k: "error",
           msg: "This looks filmed from the front. Turn so the camera sees your side (your left or right hip), then try again.",
         });
         return;
       }
-      const a = analyzeForm(frames, aspect, exercise);
-      if (!a.reps.length) {
-        const seen = a.framesAnalysed ? a.framesWithBody / a.framesAnalysed : 0;
+      let a = analyzeForm(frames, aspect, exercise);
+      // A very short lunge clip can look like a split squat, and the other way round.
+      if (!a.motion.length && (exercise === "lunge" || exercise === "split"))
+        a = analyzeForm(frames, aspect, exercise === "lunge" ? "split" : "lunge");
+      if (!a.motion.length) {
         setStage({
           k: "error",
-          msg:
-            seen < 0.5
-              ? "We could not see your whole body in most of the video. Film side-on, 2-3 metres away, head to feet in the frame, in good light."
-              : `We saw you, but no full ${info.plural}. Pause for a second between reps, and check that the right exercise is picked at the top.`,
+          msg: `We saw you, but no full rep. Each rep needs its start and its end in the video, so film 3 to 5 in a row. For now we can check: ${FORM_EXERCISE_KEYS.map((k) => FORM_EXERCISES[k].plural).join(", ")}.`,
         });
         return;
       }
       setStage({ k: "done", url, frames, aspect, a });
     } catch (e) {
+      if (signal.cancelled) return;
+      if (e instanceof Error && e.message === "tap") {
+        // This phone only loads a video after a tap (for example in Low Power Mode).
+        setStage({ k: "loaded", url, tap: true });
+        return;
+      }
       console.error(e);
       setStage({
         k: "error",
-        msg: "The body tracker could not start on this phone. Please try again, or try in Safari.",
+        msg: "The body tracker could not start on this phone. Please try again.",
       });
     }
+  }, []);
+
+  // Checking starts by itself as soon as there is a video.
+  useEffect(() => {
+    if (stage.k !== "loaded" || stage.tap || started.current === stage.url) return;
+    started.current = stage.url;
+    void analyse(stage.url);
+  }, [stage, analyse]);
+
+  /** She says it was another exercise: same video, no new tracking. */
+  function correct(k: FormExercise) {
+    if (!done) return;
+    const a = analyzeForm(done.frames, done.aspect, k);
+    setChange(false);
+    if (a.motion.length) setStage({ ...done, a });
   }
 
   const url = "url" in stage ? stage.url : null;
@@ -227,42 +286,59 @@ function MemberCheck({
     <div className="space-y-4">
       {stage.k === "start" && (
         <Card>
-          <Cap>Step 1 · Film it</Cap>
-          <p className="mt-2 text-sm">{info.setup}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={() => setStage({ k: "camera" })}>Record here</Button>
-            <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand">
-              Choose a video
-              <input
-                type="file"
-                accept="video/*"
-                className="sr-only"
-                onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])}
-              />
-            </label>
-          </div>
-          <p className="mt-3 text-[11px] text-muted">
-            In the iPhone app, use &quot;Record here&quot; or choose a video you filmed
-            with the Camera app. Please don&apos;t use &quot;Take Video&quot; in the
-            picker in this test version.
+          <Cap>Film 3 to 5 reps, side-on</Cap>
+          <p className="mt-2 text-sm">
+            Squat, lunge, split squat, hip hinge or glute bridge. We work out which one it
+            is. Up to {MAX_SEC} seconds, head to feet in the picture.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button onClick={() => setStage({ k: "camera" })}>Open the camera</Button>
+            <PickVideo
+              onPick={pick}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand"
+            />
+          </div>
         </Card>
       )}
 
-      {stage.k === "camera" && (
-        <Recorder
-          plural={info.plural}
-          onDone={(blob) => pick(blob)}
-          onCancel={() => setStage({ k: "start" })}
-        />
-      )}
+      {stage.k === "camera" && <Recorder onDone={pick} onCancel={again} />}
 
       {stage.k === "error" && (
         <Card>
           <p className="text-sm font-semibold text-danger">{stage.msg}</p>
-          <Button className="mt-3" onClick={() => setStage({ k: "start" })}>
+          <Button className="mt-3" onClick={again}>
             Try again
           </Button>
+        </Card>
+      )}
+
+      {done && (
+        <Card>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <Cap>We saw</Cap>
+              <p className="text-lg font-bold text-brand">
+                {FORM_EXERCISES[done.a.exercise].name}
+              </p>
+              {comparison && (
+                <p className="text-sm font-bold text-[#8a6a12]">
+                  {comparison.match.percent}% like Chanveer
+                </p>
+              )}
+            </div>
+            <button
+              className="min-h-11 text-xs font-bold text-brand underline"
+              aria-expanded={change}
+              onClick={() => setChange((x) => !x)}
+            >
+              Not right?
+            </button>
+          </div>
+          {change && (
+            <div className="mt-2">
+              <ExerciseChips value={done.a.exercise} onPick={correct} />
+            </div>
+          )}
         </Card>
       )}
 
@@ -276,14 +352,12 @@ function MemberCheck({
         />
       )}
 
-      {stage.k === "loaded" && (
-        <div className="flex gap-2">
+      {stage.k === "loaded" &&
+        (stage.tap ? (
           <Button onClick={() => analyse(stage.url)}>Check my form</Button>
-          <Button variant="ghost" onClick={() => setStage({ k: "start" })}>
-            Choose another
-          </Button>
-        </div>
-      )}
+        ) : (
+          <p className="text-sm font-semibold text-brand">Opening your video…</p>
+        ))}
 
       {stage.k === "working" && (
         <Card>
@@ -295,15 +369,15 @@ function MemberCheck({
             />
           </div>
           <p className="mt-1 text-[11px] text-muted">
-            All on your phone, with the most accurate body tracker. A 15-second clip takes
-            about a minute; keep this screen open.
+            This happens on your phone. A 15-second clip takes about a minute; keep this
+            screen open.
           </p>
         </Card>
       )}
 
       {done && comparison && (
         <ShareVideo
-          key={done.url}
+          key={`${done.url}-${done.a.exercise}`}
           url={done.url}
           frames={done.frames}
           aspect={done.aspect}
@@ -316,48 +390,125 @@ function MemberCheck({
         <Results
           a={done.a}
           comparison={comparison}
-          reference={reference}
+          reference={references[done.a.exercise]}
           firstName={firstName}
-          onAgain={() => setStage({ k: "start" })}
+          onAgain={() => setStage({ k: "camera" })}
         />
       )}
     </div>
   );
 }
 
-function ready(v: HTMLVideoElement): Promise<void> {
-  if (v.readyState >= 2 && v.duration) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const ok = () => resolve();
-    v.addEventListener("loadeddata", ok, { once: true });
-    v.addEventListener("error", () => reject(new Error("video")), { once: true });
-    v.load();
-  });
+function PickVideo({
+  onPick,
+  className,
+}: {
+  onPick: (f: File) => void;
+  className: string;
+}) {
+  return (
+    <label className={className}>
+      Choose a video
+      <input
+        type="file"
+        accept="video/*"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) onPick(f);
+        }}
+      />
+    </label>
+  );
 }
 
-/* Live camera, video only (no microphone), with a countdown and a 20-second limit. */
+/** Waits until the video can be read and gives its length in seconds. */
+async function ready(v: HTMLVideoElement): Promise<number> {
+  if (v.readyState < 2)
+    await new Promise<void>((resolve, reject) => {
+      const wait = setTimeout(() => reject(new Error("tap")), 8000);
+      const end = (f: () => void) => () => {
+        clearTimeout(wait);
+        f();
+      };
+      v.addEventListener("loadeddata", end(resolve), { once: true });
+      v.addEventListener(
+        "error",
+        end(() => reject(new Error("video"))),
+        { once: true },
+      );
+      v.load();
+      // Some phones only load the pictures once a muted video plays.
+      v.play()
+        .then(() => v.pause())
+        .catch(() => {});
+    });
+  if (Number.isFinite(v.duration)) return v.duration;
+  // A clip recorded in the browser may not know its own length until it is read to the end.
+  await new Promise<void>((resolve) => {
+    const known = () => {
+      if (!Number.isFinite(v.duration)) return;
+      v.removeEventListener("durationchange", known);
+      resolve();
+    };
+    v.addEventListener("durationchange", known);
+    v.currentTime = 1e7;
+    setTimeout(resolve, 4000);
+  });
+  const length = Number.isFinite(v.duration) ? v.duration : v.currentTime;
+  v.currentTime = 0;
+  return length;
+}
+
+/** A short beep, so she can follow the countdown without looking at the phone. */
+function beeper() {
+  let ctx: AudioContext | null = null;
+  try {
+    ctx = new AudioContext();
+  } catch {}
+  return {
+    beep(high = false) {
+      if (!ctx) return;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = high ? 1100 : 740;
+      g.gain.setValueAtTime(0.25, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (high ? 0.5 : 0.2));
+      o.connect(g).connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.5);
+    },
+    close: () => void ctx?.close().catch(() => {}),
+  };
+}
+
+/* Full-screen camera, video only (no microphone): countdown, then up to 30 seconds. */
 function Recorder({
-  plural,
   onDone,
   onCancel,
 }: {
-  plural: string;
   onDone: (b: Blob) => void;
   onCancel: () => void;
 }) {
   const preview = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const rec = useRef<MediaRecorder | null>(null);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sound = useRef<ReturnType<typeof beeper> | null>(null);
+  const left = useRef(false);
   const [state, setState] = useState<"starting" | "ready" | "count" | "rec" | "error">(
     "starting",
   );
   const [n, setN] = useState(0);
-  const [facing, setFacing] = useState<"environment" | "user">("environment");
+  // The front camera first: she sees herself and the countdown when she films alone.
+  const [facing, setFacing] = useState<"environment" | "user">("user");
 
   useEffect(() => {
     let live = true;
     (async () => {
       try {
+        if (typeof MediaRecorder === "undefined") throw new Error("no recorder");
         const s = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false,
@@ -368,9 +519,9 @@ function Recorder({
           preview.current.srcObject = s;
           await preview.current.play().catch(() => {});
         }
-        setState("ready");
+        if (live) setState("ready");
       } catch {
-        setState("error");
+        if (live) setState("error");
       }
     })();
     return () => {
@@ -379,15 +530,32 @@ function Recorder({
     };
   }, [facing]);
 
+  // Closing the camera throws the recording away.
+  useEffect(() => {
+    left.current = false;
+    const scroll = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = scroll;
+      left.current = true;
+      if (timer.current) clearInterval(timer.current);
+      if (rec.current?.state === "recording") rec.current.stop();
+      sound.current?.close();
+    };
+  }, []);
+
   function begin() {
+    sound.current ??= beeper();
     setState("count");
-    let c = 5;
+    let c = 8;
     setN(c);
-    const id = setInterval(() => {
+    timer.current = setInterval(() => {
       c -= 1;
       setN(c);
+      if (c > 0 && c <= 3) sound.current?.beep();
       if (c <= 0) {
-        clearInterval(id);
+        if (timer.current) clearInterval(timer.current);
+        sound.current?.beep(true);
         record();
       }
     }, 1000);
@@ -396,85 +564,121 @@ function Recorder({
   function record() {
     const s = stream.current;
     if (!s) return;
-    const type = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find(
-      (t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t),
+    const type = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) =>
+      MediaRecorder.isTypeSupported(t),
     );
-    const r = new MediaRecorder(s, type ? { mimeType: type } : undefined);
+    const r = new MediaRecorder(s, {
+      ...(type ? { mimeType: type } : {}),
+      videoBitsPerSecond: 6_000_000,
+    });
     const parts: Blob[] = [];
     r.ondataavailable = (e) => e.data.size && parts.push(e.data);
     r.onstop = () => {
       s.getTracks().forEach((t) => t.stop());
-      onDone(new Blob(parts, { type: r.mimeType || type || "video/mp4" }));
+      if (!left.current)
+        onDone(new Blob(parts, { type: r.mimeType || type || "video/mp4" }));
     };
     rec.current = r;
     r.start(250);
     setState("rec");
-    let left = 20;
-    setN(left);
-    const id = setInterval(() => {
-      left -= 1;
-      setN(left);
-      if (left <= 0 || r.state !== "recording") {
-        clearInterval(id);
-        if (r.state === "recording") r.stop();
-      }
+    let more = MAX_SEC;
+    setN(more);
+    timer.current = setInterval(() => {
+      more -= 1;
+      setN(more);
+      if (more <= 0) stop();
     }, 1000);
   }
 
-  if (state === "error")
-    return (
-      <Card>
-        <p className="text-sm font-semibold text-danger">
-          The camera did not start. Allow the camera for this app in Settings, or choose a
-          video instead.
-        </p>
-        <Button className="mt-3" onClick={onCancel}>
-          Back
-        </Button>
-      </Card>
-    );
+  function stop() {
+    if (timer.current) clearInterval(timer.current);
+    sound.current?.beep(true);
+    if (rec.current?.state === "recording") rec.current.stop();
+  }
 
-  return (
-    <Card className="space-y-3">
-      <div className="relative overflow-hidden rounded-card bg-black">
-        <video
-          ref={preview}
-          playsInline
-          muted
-          className="aspect-[9/16] w-full object-cover"
-        />
-        {(state === "count" || state === "rec") && (
-          <div className="absolute inset-x-0 top-3 text-center">
-            <span
-              className={`rounded-full px-3 py-1 text-sm font-bold text-white ${state === "rec" ? "bg-danger" : "bg-black/60"}`}
-            >
-              {state === "count" ? `Get in place… ${n}` : `● Recording ${n}s`}
-            </span>
-          </div>
+  const small =
+    "inline-flex min-h-11 min-w-20 cursor-pointer items-center justify-center rounded-full bg-black/50 px-4 text-xs font-bold text-white";
+  // On the body, over the tab bar: the page itself moves with an animation.
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Film your set"
+      className="fixed inset-0 z-[70] flex flex-col bg-black text-white"
+    >
+      <video
+        ref={preview}
+        playsInline
+        muted
+        className={`absolute inset-0 size-full object-contain ${facing === "user" ? "-scale-x-100" : ""}`}
+      />
+      <div className="relative flex items-start justify-between gap-3 bg-gradient-to-b from-black/70 to-transparent p-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+        <p className="text-sm font-semibold">
+          {state === "rec"
+            ? "Do 3 to 5 reps"
+            : "Turn side-on. Head to feet in the picture."}
+        </p>
+        <button className={small} onClick={onCancel}>
+          Close
+        </button>
+      </div>
+      <div className="relative grid flex-1 place-items-center">
+        {state === "count" && (
+          <p className="text-center font-bold" aria-live="assertive">
+            <span className="block text-[8rem] leading-none drop-shadow-lg">{n}</span>
+            Get in place
+          </p>
+        )}
+        {state === "starting" && <p className="text-sm">Opening the camera…</p>}
+        {state === "error" && (
+          <p className="mx-6 rounded-card bg-black/70 p-4 text-center text-sm">
+            The camera did not open. Allow the camera for this app in your phone&apos;s
+            Settings, or choose a video you already filmed.
+          </p>
         )}
       </div>
-      <p className="text-xs text-muted">
-        Prop the phone up side-on, whole body in the frame. Tap Start, you get 5 seconds
-        to get in place, then do 3 to 5 {plural}.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {state === "ready" && <Button onClick={begin}>Start</Button>}
-        {state === "rec" && <Button onClick={() => rec.current?.stop()}>Stop</Button>}
-        {state === "ready" && (
-          <Button
-            variant="ghost"
-            onClick={() =>
-              setFacing((f) => (f === "environment" ? "user" : "environment"))
-            }
+      <div className="relative flex items-center justify-between gap-3 bg-gradient-to-t from-black/80 to-transparent p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        {state === "ready" || state === "error" ? (
+          <PickVideo onPick={onDone} className={small} />
+        ) : (
+          <span className="min-w-20" />
+        )}
+        {state === "rec" ? (
+          <button
+            onClick={stop}
+            aria-label="Stop and check my form"
+            className="grid size-20 place-items-center rounded-full border-4 border-white bg-danger text-2xl font-bold"
           >
-            Flip camera
-          </Button>
+            {n}
+          </button>
+        ) : (
+          <button
+            onClick={begin}
+            disabled={state !== "ready"}
+            aria-label="Start recording"
+            className="grid size-20 place-items-center rounded-full border-4 border-white disabled:opacity-40"
+          >
+            <span className="size-14 rounded-full bg-[#ff3b30]" />
+          </button>
         )}
-        <Button variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
+        {state === "ready" ? (
+          <button
+            className={small}
+            onClick={() => {
+              setState("starting");
+              setFacing((f) => (f === "environment" ? "user" : "environment"));
+            }}
+          >
+            Flip
+          </button>
+        ) : (
+          <span className="min-w-20 text-center text-xs">
+            {state === "rec" ? "Tap to stop" : ""}
+          </span>
+        )}
       </div>
-    </Card>
+    </div>,
+    document.body,
   );
 }
 
@@ -499,10 +703,32 @@ function SkeletonVideo({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ghost, setGhost] = useState(true);
   const [slow, setSlow] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(0);
+  const own = Boolean(frames && coach);
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.playbackRate = slow ? 0.4 : 1;
   }, [slow, videoRef]);
+
+  // Her result starts playing by itself, in a loop, with nothing covering the picture.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!own || !v) return;
+    v.loop = true;
+    v.currentTime = a?.motion[0]?.start ?? 0;
+    v.play().catch(() => {});
+    return () => {
+      v.loop = false;
+    };
+    // Only when a result arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [own, frames]);
+
+  const toggle = () => {
+    const v = videoRef.current;
+    if (v) void (v.paused ? v.play().catch(() => {}) : v.pause());
+  };
 
   useEffect(() => {
     if (!frames) return;
@@ -528,13 +754,33 @@ function SkeletonVideo({
       const s = Math.min(cw / vw, ch / vh);
       const ox = (cw - vw * s) / 2;
       const oy = (ch - vh * s) / 2;
-      const at = (x: number, y: number) => ({ x: ox + x * vw * s, y: oy + y * vh * s });
+      const place = (x: number, y: number) => ({
+        x: ox + x * vw * s,
+        y: oy + y * vh * s,
+      });
       if (a && coach && ghost) {
         const g = ghostAt(frames, vw / vh, a.motion, coach, a.exercise, t);
-        if (g) drawGhost(ctx, g, vw / vh, at, 3 * k);
+        if (g) {
+          drawGhost(ctx, g, vw / vh, place, 3 * k);
+          // Her name on a dark tag, readable on a bright sky too.
+          const h = place((g.head.x + g.headSize * 1.3) / (vw / vh), g.head.y);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, g.strength);
+          ctx.font = `700 ${11 * k}px system-ui, sans-serif`;
+          const wide = ctx.measureText("Chanveer").width + 12 * k;
+          const left = h.x + wide > cw ? h.x - wide - 40 * k : h.x;
+          ctx.fillStyle = "rgba(20,21,46,.85)";
+          ctx.beginPath();
+          ctx.roundRect(left, h.y - 9 * k, wide, 18 * k, 9 * k);
+          ctx.fill();
+          ctx.fillStyle = "#ffd666";
+          ctx.textBaseline = "middle";
+          ctx.fillText("Chanveer", left + 6 * k, h.y + 0.5 * k);
+          ctx.restore();
+        }
       }
       const f = nearestFrame(calm, t);
-      if (f) drawBody(ctx, f, at, 2 * k);
+      if (f) drawBody(ctx, f, place, 2 * k);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
@@ -551,7 +797,11 @@ function SkeletonVideo({
           crossOrigin={crossOrigin ? "anonymous" : undefined}
           playsInline
           muted
-          controls={Boolean(frames) || crossOrigin}
+          controls={crossOrigin}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)}
+          onClick={own ? toggle : undefined}
           preload="auto"
           className="max-h-[70vh] w-full object-contain"
         />
@@ -562,23 +812,51 @@ function SkeletonVideo({
           />
         )}
       </div>
-      {frames && coach && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <button
-            className={chip}
-            aria-pressed={ghost}
-            onClick={() => setGhost((x) => !x)}
-          >
-            {ghost ? "Hide Chanveer" : "Show Chanveer"}
-          </button>
-          <button className={chip} aria-pressed={slow} onClick={() => setSlow((x) => !x)}>
-            {slow ? "Normal speed" : "Slow motion"}
-          </button>
-          <span className="text-muted">
-            White: you. <b className="text-[#8a6a12]">Gold: Chanveer</b>, at your height
-            and pace.
-          </span>
-        </div>
+      {own && (
+        <>
+          <div className="flex items-center gap-3">
+            <button className={chip} onClick={toggle}>
+              {playing ? "Pause" : "Play"}
+            </button>
+            <input
+              type="range"
+              aria-label="Move through the video"
+              className="min-h-10 flex-1 accent-[#1b1c3a]"
+              min={0}
+              max={frames![frames!.length - 1]?.t || 1}
+              step={0.05}
+              value={at}
+              onChange={(e) => {
+                const v = videoRef.current;
+                if (!v) return;
+                v.pause();
+                v.currentTime = Number(e.target.value);
+                setAt(Number(e.target.value));
+              }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              className={chip}
+              aria-pressed={slow}
+              onClick={() => setSlow((x) => !x)}
+            >
+              {slow ? "Normal speed" : "Slow motion"}
+            </button>
+            <button
+              className={chip}
+              aria-pressed={ghost}
+              onClick={() => setGhost((x) => !x)}
+            >
+              {ghost ? "Hide Chanveer" : "Show Chanveer"}
+            </button>
+          </div>
+          <p className="text-xs text-muted">
+            <b className="text-[#8a6a12]">The gold figure is Coach Chanveer</b> doing the
+            same rep, placed on your body. White is you. The closer gold and white are,
+            the better you match.
+          </p>
+        </>
       )}
     </div>
   );

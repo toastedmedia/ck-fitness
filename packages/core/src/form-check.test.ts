@@ -3,6 +3,7 @@ import {
   FORM_EXERCISES,
   FORM_EXERCISE_KEYS,
   analyzeForm,
+  detectExercise,
   filmedFromSide,
   findReps,
   jointAngle,
@@ -158,7 +159,8 @@ describe("form check", () => {
       const info = FORM_EXERCISES[ex];
       expect(bestMatch(styles[0]!, styles, ex, info)!.match.percent).toBe(100);
       // half the range is clearly not the same rep
-      const m = styles[0]!;
+      // (her first split squat style is a small pulse, so take a full one)
+      const m = styles[ex === "split" ? 1 : 0]!;
       const half: CoachMotion = {
         ...m,
         path: m.path.map((r) =>
@@ -175,6 +177,62 @@ describe("form check", () => {
     const m = matchMotion(slow, quick, "squat", FORM_EXERCISES.squat);
     expect(Math.min(...m.timeline)).toBeGreaterThanOrEqual(95);
     expect(m.items.filter((i) => !i.close).map((i) => i.diff)).toEqual(["slower"]);
+  });
+
+  it("works out the exercise by itself", () => {
+    // A side view with both legs drawn: ankles, knees and hip placed in the picture.
+    const at = (
+      hip: [number, number],
+      lean: number,
+      knees: [number, number][],
+      ankles: [number, number][],
+    ): FormPoint[] => {
+      const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, v: 0.9 }));
+      const put = (i: number, [x, y]: [number, number]) => (p[i] = { x, y, v: 0.9 });
+      const sh: [number, number] = [
+        hip[0] + 0.25 * Math.sin(rad(lean)),
+        hip[1] - 0.25 * Math.cos(rad(lean)),
+      ];
+      for (const s of [0, 1]) {
+        put(11 + s, sh);
+        put(23 + s, hip);
+        put(25 + s, knees[s]!);
+        put(27 + s, ankles[s]!);
+      }
+      return p;
+    };
+    const stand = at([0.5, 0.5], 0, [[0.5, 0.7], [0.5, 0.7]], [[0.5, 0.9], [0.5, 0.9]]); // prettier-ignore
+    const squat = at([0.35, 0.68], 35, [[0.55, 0.7], [0.55, 0.7]], [[0.5, 0.9], [0.5, 0.9]]); // prettier-ignore
+    const lunge = at([0.5, 0.7], 5, [[0.7, 0.7], [0.45, 0.88]], [[0.7, 0.9], [0.26, 0.88]]); // prettier-ignore
+    const split = at([0.5, 0.56], 5, [[0.65, 0.71], [0.42, 0.74]], [[0.7, 0.9], [0.26, 0.88]]); // prettier-ignore
+    const hinge = at([0.42, 0.52], 75, [[0.5, 0.7], [0.5, 0.7]], [[0.5, 0.9], [0.5, 0.9]]); // prettier-ignore
+    const bridge = at([0.5, 0.75], -110, [[0.7, 0.65], [0.7, 0.65]], [[0.72, 0.9], [0.72, 0.9]]); // prettier-ignore
+    const reps = (top: FormPoint[], low: FormPoint[]): FormFrame[] =>
+      Array.from({ length: 60 }, (_, i) => ({
+        t: i / 15,
+        p: Math.floor(i / 10) % 2 ? low : top,
+      }));
+    expect(detectExercise(reps(stand, squat), 1)).toBe("squat");
+    expect(detectExercise(reps(stand, lunge), 1)).toBe("lunge");
+    expect(detectExercise(reps(split, lunge), 1)).toBe("split");
+    expect(detectExercise(reps(stand, hinge), 1)).toBe("hinge");
+    expect(detectExercise(reps(bridge, bridge), 1)).toBe("bridge");
+    expect(detectExercise([], 1)).toBeNull();
+    // One rep only, which is what a short clip holds.
+    expect(detectExercise(reps(split, lunge).slice(0, 25), 1)).toBe("split");
+    expect(detectExercise(reps(stand, lunge).slice(0, 25), 1)).toBe("lunge");
+  });
+
+  it("accepts a movement between two of the coach's own styles", () => {
+    const [a, b] = BUILT_IN_REFERENCES.lunge.motions;
+    const half = {
+      ...a!,
+      path: a!.path.map((r, i) =>
+        r.map((v, j) => v + (((b!.path[i]![j]! - v + 540) % 360) - 180) / 2),
+      ),
+    };
+    const words = FORM_EXERCISES.lunge;
+    expect(bestMatch(half, [a!, b!], "lunge", words)!.match.percent).toBeGreaterThan(97);
   });
 
   it("knows a video filmed from the front", () => {

@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 /** Only numbers come in (no video, no photo): the measurements the phone worked out. */
 const Input = z.object({
-  exercise: z.enum(["squat", "bridge", "lunge", "hinge"]),
+  exercise: z.enum(["squat", "bridge", "lunge", "split", "hinge"]),
   firstName: z.string().max(40).optional(),
   side: z.enum(["left", "right", "both"]),
   average: z.number().min(0).max(100),

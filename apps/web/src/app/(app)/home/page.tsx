@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formCheckAccess } from "@/lib/form-check";
 import Link from "next/link";
 import {
   addDays,
@@ -408,6 +409,22 @@ export default async function HomePage({
           done={workoutDone}
           restDay={!workoutScheduled}
         />
+        {(await formCheckAccess()).allowed ? (
+          <Card>
+            <Cap>Form check · private test</Cap>
+            <h2 className="mt-1 text-[17px] text-brand">Move like Chanveer</h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Film one set and see how close you are to your coach.
+            </p>
+            {/* A full page load on purpose: the camera is only allowed on that page. */}
+            <a
+              href="/form-check"
+              className="mt-3 inline-flex min-h-11 items-center rounded-button bg-brand px-4 text-xs font-bold text-on-brand"
+            >
+              Open the camera
+            </a>
+          </Card>
+        ) : null}
         {nutrition ? <HomeNutritionCard snap={nutrition} /> : null}
         <ContinueRow items={cont} />
         <HomeBanners banners={banners} native={native} />

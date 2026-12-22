@@ -25,8 +25,14 @@ export interface FormFrame {
   p: FormPoint[] | null;
 }
 
-export type FormExercise = "squat" | "bridge" | "lunge" | "hinge";
-export const FORM_EXERCISE_KEYS: FormExercise[] = ["squat", "bridge", "lunge", "hinge"];
+export type FormExercise = "squat" | "bridge" | "lunge" | "split" | "hinge";
+export const FORM_EXERCISE_KEYS: FormExercise[] = [
+  "squat",
+  "lunge",
+  "split",
+  "hinge",
+  "bridge",
+];
 
 const FLOOR =
   "Phone propped up side-on to you, about 2-3 metres away, whole body in the frame from head to feet, good light.";
@@ -65,14 +71,24 @@ export const FORM_EXERCISES: Record<FormExercise, FormExerciseInfo> = {
     lesson: ["bridge"],
   },
   lunge: {
-    name: "Reverse lunge",
+    name: "Lunge",
     short: "reverse lunge",
-    plural: "reverse lunges",
+    plural: "lunges",
     setup: `${FLOOR} Stand tall for a second, then do 3 to 5 reverse lunges. Leave enough room behind you to step back.`,
     peak: "at the bottom",
     first: "on the way down",
     second: "on the way up",
     lesson: ["reverse lunge"],
+  },
+  split: {
+    name: "Split squat",
+    short: "split squat",
+    plural: "split squats",
+    setup: `${FLOOR} Stand with one foot well in front of the other and keep both feet still, then do 3 to 5 split squats.`,
+    peak: "at the bottom",
+    first: "on the way down",
+    second: "on the way up",
+    lesson: ["split squat"],
   },
   hinge: {
     name: "Hip hinge",
@@ -402,10 +418,14 @@ export function cleanSeries(m: FrameMeasure[]) {
   };
 }
 
+/** Lunges and split squats are judged on the front leg, with the back leg on its own. */
+export const onFrontLeg = (ex: FormExercise) => ex === "lunge" || ex === "split";
+
 /** The angle each exercise is counted by (high at rest, low in the hardest position). */
 const SIGNAL: Record<FormExercise, { of: "knee" | "hip"; flip: boolean; amp: number }> = {
   squat: { of: "knee", flip: false, amp: 30 },
   lunge: { of: "knee", flip: false, amp: 30 },
+  split: { of: "knee", flip: false, amp: 13 },
   hinge: { of: "hip", flip: false, amp: 35 },
   bridge: { of: "hip", flip: true, amp: 25 },
 };
@@ -426,7 +446,7 @@ export function findReps(
   // From here on "knee" is the counting angle; for the squat it really is the knee.
   const knee = sig.flip ? c[sig.of].map((x) => 360 - x) : c[sig.of];
   const top = percentile(knee, 0.9);
-  const enter = top - 15;
+  const enter = top - Math.min(15, sig.amp / 2);
   const reps: RepMeasure[] = [];
   let prevEnd = 0;
   let i = 0;
@@ -702,7 +722,7 @@ export function hingeChecks(r: RepMeasure): RepCheck[] {
 
 export function formChecks(r: RepMeasure, exercise: FormExercise): RepCheck[] {
   if (exercise === "bridge") return bridgeChecks(r);
-  if (exercise === "lunge") return lungeChecks(r);
+  if (onFrontLeg(exercise)) return lungeChecks(r);
   if (exercise === "hinge") return hingeChecks(r);
   return squatChecks(r);
 }
@@ -744,7 +764,11 @@ export function summarizeReps(reps: RepMeasure[]) {
  * Is she filmed from the side? From the front her shoulders are wide apart in the picture
  * (about 0.7 of her torso; from the side 0.1 to 0.4), and none of the angles would be true.
  */
-export function filmedFromSide(frames: FormFrame[], aspect: number): boolean {
+export function filmedFromSide(
+  frames: FormFrame[],
+  aspect: number,
+  ex: FormExercise = "squat",
+): boolean {
   const wide: number[] = [];
   for (const { p } of frames) {
     if (!p) continue;
@@ -755,7 +779,125 @@ export function filmedFromSide(frames: FormFrame[], aspect: number): boolean {
   }
   if (!wide.length) return true;
   wide.sort((a, b) => a - b);
-  return wide[wide.length >> 1]! < 0.55;
+  if (wide[wide.length >> 1]! < 0.55) return true;
+  if (!onFrontLeg(ex)) return false;
+  // A lunge filmed at an angle is fine as long as the long step can be seen in the picture.
+  const st = frames.flatMap((f) => (f.p ? [stance(f.p, aspect)] : []));
+  const leg = share(
+    st.map((x) => x.leg),
+    0.8,
+  );
+  const feet = share(
+    st.map((x) => x.feet),
+    0.9,
+  );
+  return feet > 0.45 * leg;
+}
+
+/** Distances one frame gives for telling exercises apart, in leg lengths. */
+function stance(p: FormPoint[], aspect: number) {
+  const d = (i: number, j: number) =>
+    Math.hypot((p[i]!.x - p[j]!.x) * aspect, p[i]!.y - p[j]!.y);
+  return {
+    leg: Math.max(d(23, 25) + d(25, 27), d(24, 26) + d(26, 28)),
+    /** How far one foot is in front of the other. */
+    feet: Math.abs(p[27]!.x - p[28]!.x) * aspect,
+    /** How much lower one knee is than the other. */
+    knees: Math.abs(p[25]!.y - p[26]!.y),
+  };
+}
+const share = (v: number[], x: number) =>
+  [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * x))]!;
+
+/**
+ * Which exercise is she doing? Picking the wrong one would compare her with the wrong movement
+ * (Chanveer's own split squat judged as a squat gave 67%), so the video decides:
+ * shoulders lower than the knees = bridge; one knee far below the other = lunge, or split squat
+ * when the feet stay apart between reps; straight legs and a leaning back = hinge; else squat.
+ */
+export function detectExercise(frames: FormFrame[], aspect: number): FormExercise | null {
+  const seen = frames.filter((f) => f.p) as { t: number; p: FormPoint[] }[];
+  if (seen.length < 6) return null;
+  const mean = (p: FormPoint[], i: number) => (p[i]!.y + p[i + 1]!.y) / 2;
+  if (seen.filter(({ p }) => mean(p, 11) > mean(p, 25)).length > seen.length / 2)
+    return "bridge";
+
+  const st = seen.map((f) => stance(f.p, aspect));
+  const leg =
+    share(
+      st.map((x) => x.leg),
+      0.8,
+    ) || 1;
+  const knees = smooth(
+    st.map((x) => x.knees / leg),
+    3,
+  );
+  const deepest = share(knees, 0.95);
+  if (deepest > 0.28) {
+    // Between two reps: do the feet come back together (lunge) or stay apart (split squat)?
+    const feet = st.map((x) => x.feet / leg);
+    const deep = knees.map((k) => k > 0.75 * deepest);
+    const first = deep.indexOf(true);
+    const last = deep.lastIndexOf(true);
+    let apart = 0;
+    let together = 0;
+    for (let a = first; a <= last; a++) {
+      if (deep[a]) continue;
+      let b = a;
+      while (b < last && !deep[b]) b++;
+      if (b - a >= 3) {
+        if (Math.min(...feet.slice(a, b)) < 0.35) together++;
+        else apart++;
+      }
+      a = b;
+    }
+    // Only one rep: look at how she stands just before and after it.
+    if (!apart && !together) {
+      const t0 = seen[first]!.t;
+      const t1 = seen[last]!.t;
+      const near = feet.filter(
+        (_, i) =>
+          (seen[i]!.t < t0 && t0 - seen[i]!.t < 1.5) ||
+          (seen[i]!.t > t1 && seen[i]!.t - t1 < 1.5),
+      );
+      return near.length && Math.min(...near) < 0.35 ? "lunge" : "split";
+    }
+    return together >= apart / 2 ? "lunge" : "split";
+  }
+  const knee = seen.map(({ p }) => {
+    const k = p[25]!.v + p[27]!.v >= p[26]!.v + p[28]!.v ? 0 : 1;
+    const at = (i: number) => ({ x: p[i + k]!.x * aspect, y: p[i + k]!.y });
+    return jointAngle(at(23), at(25), at(27));
+  });
+  const lean = seen.map(({ p }) => {
+    const x = ((p[11]!.x + p[12]!.x - p[23]!.x - p[24]!.x) / 2) * aspect;
+    return (
+      (Math.atan2(Math.abs(x), Math.max(0.001, mean(p, 23) - mean(p, 11))) * 180) /
+      Math.PI
+    );
+  });
+  return share(knee, 0.1) > 115 && share(lean, 0.9) > 40 ? "hinge" : "squat";
+}
+
+/** Split squat: only the longest stretch with the feet apart, not stepping in and out of it. */
+function inStance(frames: FormFrame[], aspect: number): FormFrame[] {
+  const st = frames.map((f) => (f.p ? stance(f.p, aspect) : null));
+  const leg =
+    share(
+      st.flatMap((x) => (x ? [x.leg] : [])),
+      0.8,
+    ) || 1;
+  let best: [number, number] = [0, 0];
+  let from = -1;
+  let gone = 0;
+  st.forEach((x, i) => {
+    if (x && x.feet / leg > 0.5) {
+      if (from < 0) from = i;
+      gone = 0;
+      if (i + 1 - from > best[1] - best[0]) best = [from, i + 1];
+    } else if (++gone > 4) from = -1;
+  });
+  return best[1] - best[0] >= 6 ? frames.slice(...best) : frames;
 }
 
 /** Everything the screen, the share video and the AI report need, from the raw frames. */
@@ -772,7 +914,9 @@ export function analyzeForm(
         t: f.t,
         p: f.p && f.p.map((q) => ({ x: q.x, y: q.y, v: q.v })),
       }))
-    : raw;
+    : exercise === "split"
+      ? inStance(raw, aspect)
+      : raw;
   const info: MeasureInfo = { mode: "2d", tilt: 0, used: 0 };
   const measures = measureFrames(frames, aspect, undefined, 0.5, info, exercise);
   const reps = findReps(measures, exercise);
@@ -789,7 +933,7 @@ export function analyzeForm(
       ? -r.hipPeak
       : exercise === "hinge"
         ? r.hipPeak
-        : exercise === "lunge"
+        : onFrontLeg(exercise)
           ? r.frontThigh
           : r.thighBottom;
   return {

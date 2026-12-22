@@ -60,12 +60,11 @@ export default async function FormCheckPage() {
   return (
     <div className="mx-auto max-w-xl space-y-4 p-4 pb-28">
       <div>
-        <Cap>Private test · only you can see this</Cap>
+        <Cap>Private test · members cannot see this</Cap>
         <h1 className="mt-1 text-xl font-bold text-brand">Move like Chanveer</h1>
         <p className="mt-1 text-sm text-muted">
-          Film a few reps from the side. You see Coach Chanveer&apos;s own movement in
-          gold on your video, fitted to your height and your pace, and how close you are.
-          The video stays on your phone; only the numbers are sent for the written report.
+          Film a few reps from the side and see how close you are to Coach Chanveer. The
+          video stays on your phone; only the numbers are sent for the written report.
         </p>
       </div>
       <FormCheck

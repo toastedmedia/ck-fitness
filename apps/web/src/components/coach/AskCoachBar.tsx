@@ -47,7 +47,11 @@ export function AskCoachBar({ locked }: { locked: boolean }) {
   }, [path]);
 
   // The Trainings page already has the member-access bar for free accounts.
-  const hideBar = open || path.startsWith("/coach") || (locked && path === "/programs");
+  const hideBar =
+    open ||
+    path.startsWith("/coach") ||
+    path === "/form-check" ||
+    (locked && path === "/programs");
   return (
     <>
       {hideBar ? null : (

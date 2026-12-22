@@ -7,6 +7,7 @@
  * rep would look like if she moved exactly like the coach. Nothing here compares bodies.
  */
 import {
+  onFrontLeg,
   despike,
   smooth,
   type FormExercise,
@@ -149,7 +150,7 @@ export function readMotion(
     const { up, fwd } = axes(part, rep.start, ex);
     if (!len(fwd)) continue;
     const rows = part.map(({ f, legs }) => {
-      const use = ex === "lunge" ? [frontLeg(legs, fwd).front] : legs;
+      const use = onFrontLeg(ex) ? [frontLeg(legs, fwd).front] : legs;
       const back = frontLeg(legs, fwd).back;
       const dir = (ls: Leg[], from: keyof typeof J, to: keyof typeof J) => {
         let x = 0;
@@ -314,6 +315,7 @@ const WEIGHT: Record<FormExercise, Partial<Record<BodyPart, number>>> = {
   squat: { thigh: 0.4, torso: 0.35, shin: 0.25 },
   bridge: { thigh: 0.5, torso: 0.3, shin: 0.2 },
   lunge: { thigh: 0.35, torso: 0.3, shin: 0.15, backThigh: 0.2 },
+  split: { thigh: 0.35, torso: 0.3, shin: 0.15, backThigh: 0.2 },
   hinge: { torso: 0.45, thigh: 0.3, shin: 0.25 },
 };
 /** One camera is good to about this many degrees: smaller gaps count as the same. */
@@ -323,10 +325,17 @@ const FAR_DEGREES: Record<FormExercise, number> = {
   squat: 28,
   bridge: 16, // the hips only travel about 40 degrees, so small gaps mean more
   lunge: 28,
+  split: 28,
   hinge: 28,
 };
 /** How much more the hardest position counts than the way in and out. */
-const PEAK: Record<FormExercise, number> = { squat: 2, bridge: 4, lunge: 3, hinge: 2 };
+const PEAK: Record<FormExercise, number> = {
+  squat: 2,
+  bridge: 4,
+  lunge: 3,
+  split: 3,
+  hinge: 2,
+};
 
 export interface MatchItem {
   label: string;
@@ -351,6 +360,12 @@ const LABEL: Record<FormExercise, Partial<Record<BodyPart, string>>> = {
   squat: { thigh: "Depth (thighs)", torso: "Chest", shin: "Knees forward" },
   bridge: { thigh: "Hip height (thighs)", torso: "Back line", shin: "Shins" },
   lunge: {
+    thigh: "Depth (front thigh)",
+    torso: "Chest",
+    shin: "Front shin",
+    backThigh: "Back leg",
+  },
+  split: {
     thigh: "Depth (front thigh)",
     torso: "Chest",
     shin: "Front shin",
@@ -500,6 +515,17 @@ export function matchMotion(
   };
 }
 
+/** A movement part of the way from one style to another. */
+function blend(a: CoachMotion, b: CoachMotion, k: number): CoachMotion {
+  const mix = (x: number, y: number) => r1(x + (y - x) * k);
+  return {
+    path: a.path.map((r, i) => r.map((v, j) => r1(v + wrap(b.path[i]![j]! - v) * k))),
+    inSec: mix(a.inSec, b.inSec),
+    holdSec: mix(a.holdSec, b.holdSec),
+    outSec: mix(a.outSec, b.outSec),
+  };
+}
+
 /** The coach's style she is closest to (for example with or without weights), and how close. */
 export function bestMatch(
   hers: CoachMotion,
@@ -508,7 +534,14 @@ export function bestMatch(
   words: Words,
 ): { coach: CoachMotion; match: FormMatch } | null {
   let best: { coach: CoachMotion; match: FormMatch } | null = null;
-  for (const coach of styles) {
+  // Her coach does not move identically every day: anything between two of her styles is hers too.
+  const all = [...styles];
+  styles.forEach((a, i) =>
+    styles.slice(i + 1).forEach((b) => {
+      for (const k of [0.25, 0.5, 0.75]) all.push(blend(a, b, k));
+    }),
+  );
+  for (const coach of all) {
     const match = matchMotion(hers, coach, ex, words);
     if (!best || match.percent > best.match.percent) best = { coach, match };
   }
@@ -552,10 +585,9 @@ export function ghostAt(
     if (Math.abs(f.t - t) > 0.25) continue;
     const legs = legsOf(f, aspect);
     if (!legs.length) continue;
-    const l =
-      ex === "lunge"
-        ? frontLeg(legs, fwd3).front
-        : legs.reduce((a, b) => (b.conf > a.conf ? b : a));
+    const l = onFrontLeg(ex)
+      ? frontLeg(legs, fwd3).front
+      : legs.reduce((a, b) => (b.conf > a.conf ? b : a));
     feet.push({ l, d: Math.abs(f.t - t) });
   }
   if (!feet.length) return null;
@@ -578,7 +610,16 @@ export function ghostAt(
   const knee = step(ankle, row[0]!, shinL);
   const hip = step(knee, row[1]!, thighL);
   const shoulder = step(hip, row[2]!, torsoL);
-  const backKnee = ex === "lunge" ? step(hip, row[3]!, thighL) : null;
+  // Stepping in and out of a lunge she may stand somewhere else than the coach did. The figure
+  // then stands beside her and only confuses, so it fades until it is back on her body.
+  let on = 1;
+  if (onFrontLeg(ex)) {
+    const dx = med(feet.map((q) => q.l.px.hip.x)) - hip.x;
+    const dy = med(feet.map((q) => q.l.px.hip.y)) - hip.y;
+    const beside = Math.abs(dx * rep.view.fwd.x + dy * rep.view.fwd.y) / (shinL + thighL);
+    on = Math.max(0, Math.min(1, (0.4 - beside) / 0.15));
+  }
+  const backKnee = onFrontLeg(ex) ? step(hip, row[3]!, thighL) : null;
   const out = t < rep.start ? rep.start - t : t > rep.end ? t - rep.end : 0;
   return {
     ankle,
@@ -589,6 +630,6 @@ export function ghostAt(
     headSize: torsoL * 0.2,
     backKnee,
     backAnkle: backKnee ? step(backKnee, row[4]!, shinL) : null,
-    strength: 1 - out / near,
+    strength: (1 - out / near) * on,
   };
 }
