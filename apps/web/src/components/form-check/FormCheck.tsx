@@ -1,35 +1,53 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FORM_EXERCISES,
-  analyzeSquat,
-  compareToReference,
+  FORM_EXERCISE_KEYS,
+  analyzeForm,
+  averageMotion,
+  bestMatch,
+  filmedFromSide,
+  ghostAt,
+  type CoachMotion,
+  type FormAnalysis,
+  type FormExercise,
   type FormFrame,
   type FormMatch,
   type FormReference,
-  type SquatAnalysis,
-  type StickPose,
 } from "@ck/core";
 import { Button, Card, Cap } from "@/components/app/ui";
-import { BONES, loadPose, poseModel, trackVideo } from "@/lib/pose-runner";
-import { saveReferenceAction } from "@/app/(app)/form-check/actions";
+import {
+  calmFrames,
+  closeColor,
+  drawBody,
+  drawGhost,
+  nearestFrame,
+} from "@/lib/form-draw";
+import { formVideoType, makeFormVideo } from "@/lib/form-video";
+import { loadPose, poseModel, trackVideo } from "@/lib/pose-runner";
+import {
+  resetReferenceAction,
+  saveReferenceAction,
+} from "@/app/(app)/form-check/actions";
 import type { FormReport } from "@/app/api/form-check/report/route";
 
 type Lesson = { id: string; title: string };
+type References = Record<FormExercise, FormReference>;
 type Stage =
   | { k: "start" }
   | { k: "camera" }
   | { k: "loaded"; url: string }
   | { k: "working"; url: string; share: number; note: string }
-  | { k: "done"; url: string; frames: FormFrame[]; aspect: number; a: SquatAnalysis }
+  | { k: "done"; url: string; frames: FormFrame[]; aspect: number; a: FormAnalysis }
   | { k: "error"; msg: string };
 
 const HISTORY_KEY = "ck-form-history";
 type HistoryItem = {
   at: string;
+  /** Missing on checks from before 2026-12-22: those were squats. */
+  exercise?: FormExercise;
   score: number;
   match: number | null;
-  depth: number;
   reps: number;
 };
 
@@ -46,41 +64,69 @@ const levelWord = {
   note: "note",
 };
 
+/** How close her set is to the coach: the average rep, each rep, and the coach's style used. */
+function compare(a: FormAnalysis, ref: FormReference) {
+  const mine = averageMotion(a.motion);
+  const info = FORM_EXERCISES[a.exercise];
+  const best = mine && bestMatch(mine, ref.motions, a.exercise, info);
+  if (!best) return null;
+  const perRep: Record<number, number> = {};
+  for (const m of a.motion)
+    perRep[m.n] = bestMatch(m, [best.coach], a.exercise, info)!.match.percent;
+  return { ...best, perRep };
+}
+type Comparison = NonNullable<ReturnType<typeof compare>>;
+
 export function FormCheck({
-  reference,
+  references,
   lessons,
   firstName,
 }: {
-  reference: FormReference | null;
+  references: References;
   lessons: Lesson[];
   firstName: string;
 }) {
-  const [tab, setTab] = useState<"check" | "reference">(
-    reference ? "check" : "reference",
-  );
+  const [tab, setTab] = useState<"check" | "reference">("check");
+  const [ex, setEx] = useState<FormExercise>("squat");
+  const chip = (on: boolean) =>
+    `min-h-10 rounded-full px-3.5 py-1.5 text-xs font-bold ${on ? "bg-brand text-on-brand" : "border border-line text-brand"}`;
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        {(
-          [
-            ["check", "Check my squat"],
-            ["reference", "Chanveer's reference"],
-          ] as const
-        ).map(([k, label]) => (
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Exercise">
+        {FORM_EXERCISE_KEYS.map((k) => (
           <button
             key={k}
-            onClick={() => setTab(k)}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold ${tab === k ? "bg-brand text-on-brand" : "border border-line text-brand"}`}
+            onClick={() => setEx(k)}
+            aria-pressed={ex === k}
+            className={chip(ex === k)}
           >
-            {label}
+            {FORM_EXERCISES[k].name}
           </button>
         ))}
       </div>
       {tab === "check" ? (
-        <MemberCheck reference={reference} firstName={firstName} />
+        <MemberCheck
+          key={ex}
+          exercise={ex}
+          reference={references[ex]}
+          firstName={firstName}
+        />
       ) : (
-        <ReferenceSetup reference={reference} lessons={lessons} />
+        <ReferenceSetup
+          key={ex}
+          exercise={ex}
+          reference={references[ex]}
+          lessons={lessons}
+        />
       )}
+      <button
+        onClick={() => setTab(tab === "check" ? "reference" : "check")}
+        className="min-h-11 text-xs font-bold text-brand underline"
+      >
+        {tab === "check"
+          ? "Owner: change Chanveer's reference for this exercise"
+          : "Back to the check"}
+      </button>
     </div>
   );
 }
@@ -88,15 +134,25 @@ export function FormCheck({
 /* ------------------------------------------------------------------ member flow */
 
 function MemberCheck({
+  exercise,
   reference,
   firstName,
 }: {
-  reference: FormReference | null;
+  exercise: FormExercise;
+  reference: FormReference;
   firstName: string;
 }) {
   const [stage, setStage] = useState<Stage>({ k: "start" });
   const videoRef = useRef<HTMLVideoElement>(null);
   const cancel = useRef({ cancelled: false });
+  const info = FORM_EXERCISES[exercise];
+  const done = stage.k === "done" ? stage : null;
+  const comparison = useMemo(
+    () => (done ? compare(done.a, reference) : null),
+    [done, reference],
+  );
+  // Stop the tracker when she leaves or changes the exercise.
+  useEffect(() => () => void (cancel.current.cancelled = true), []);
 
   // Start loading the body tracker early, while she sets up the phone.
   useEffect(() => {
@@ -118,7 +174,7 @@ function MemberCheck({
       if (v.duration > 45) {
         setStage({
           k: "error",
-          msg: "Please use a clip under 45 seconds (3 to 5 squats).",
+          msg: `Please use a clip under 45 seconds (3 to 5 ${info.plural}).`,
         });
         return;
       }
@@ -135,7 +191,15 @@ function MemberCheck({
           }),
       });
       const aspect = v.videoWidth / v.videoHeight || 9 / 16;
-      const a = analyzeSquat(frames, aspect);
+      if (cancel.current.cancelled) return;
+      if (!filmedFromSide(frames, aspect)) {
+        setStage({
+          k: "error",
+          msg: "This looks filmed from the front. Turn so the camera sees your side (your left or right hip), then try again.",
+        });
+        return;
+      }
+      const a = analyzeForm(frames, aspect, exercise);
       if (!a.reps.length) {
         const seen = a.framesAnalysed ? a.framesWithBody / a.framesAnalysed : 0;
         setStage({
@@ -143,7 +207,7 @@ function MemberCheck({
           msg:
             seen < 0.5
               ? "We could not see your whole body in most of the video. Film side-on, 2-3 metres away, head to feet in the frame, in good light."
-              : "We saw you, but no full squats. Stand tall between reps and go down at least halfway.",
+              : `We saw you, but no full ${info.plural}. Pause for a second between reps, and check that the right exercise is picked at the top.`,
         });
         return;
       }
@@ -164,7 +228,7 @@ function MemberCheck({
       {stage.k === "start" && (
         <Card>
           <Cap>Step 1 · Film it</Cap>
-          <p className="mt-2 text-sm">{FORM_EXERCISES.squat.setup}</p>
+          <p className="mt-2 text-sm">{info.setup}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => setStage({ k: "camera" })}>Record here</Button>
             <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-button border-2 border-line px-4 text-xs font-bold text-brand">
@@ -187,6 +251,7 @@ function MemberCheck({
 
       {stage.k === "camera" && (
         <Recorder
+          plural={info.plural}
           onDone={(blob) => pick(blob)}
           onCancel={() => setStage({ k: "start" })}
         />
@@ -205,8 +270,9 @@ function MemberCheck({
         <SkeletonVideo
           videoRef={videoRef}
           url={url}
-          frames={stage.k === "done" ? stage.frames : null}
-          trace={stage.k === "done" ? stage.a.trace : null}
+          frames={done?.frames ?? null}
+          a={done?.a ?? null}
+          coach={comparison?.coach ?? null}
         />
       )}
 
@@ -235,9 +301,21 @@ function MemberCheck({
         </Card>
       )}
 
-      {stage.k === "done" && (
+      {done && comparison && (
+        <ShareVideo
+          key={done.url}
+          url={done.url}
+          frames={done.frames}
+          aspect={done.aspect}
+          a={done.a}
+          c={comparison}
+        />
+      )}
+
+      {done && (
         <Results
-          a={stage.a}
+          a={done.a}
+          comparison={comparison}
           reference={reference}
           firstName={firstName}
           onAgain={() => setStage({ k: "start" })}
@@ -259,9 +337,11 @@ function ready(v: HTMLVideoElement): Promise<void> {
 
 /* Live camera, video only (no microphone), with a countdown and a 20-second limit. */
 function Recorder({
+  plural,
   onDone,
   onCancel,
 }: {
+  plural: string;
   onDone: (b: Blob) => void;
   onCancel: () => void;
 }) {
@@ -375,7 +455,7 @@ function Recorder({
       </div>
       <p className="text-xs text-muted">
         Prop the phone up side-on, whole body in the frame. Tap Start, you get 5 seconds
-        to get in place, then do 3 to 5 squats.
+        to get in place, then do 3 to 5 {plural}.
       </p>
       <div className="flex flex-wrap gap-2">
         {state === "ready" && <Button onClick={begin}>Start</Button>}
@@ -398,104 +478,234 @@ function Recorder({
   );
 }
 
-/* Video with the tracked skeleton drawn on top while it plays. */
+/* Her video with her own lines in white and Chanveer's movement in gold, while it plays. */
 function SkeletonVideo({
   videoRef,
   url,
   frames,
-  trace,
+  a,
+  coach = null,
   crossOrigin,
   start = 0,
 }: {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   url: string;
   frames: FormFrame[] | null;
-  trace?: SquatAnalysis["trace"] | null;
+  a?: FormAnalysis | null;
+  coach?: CoachMotion | null;
   crossOrigin?: boolean;
   start?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [ghost, setGhost] = useState(true);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.playbackRate = slow ? 0.4 : 1;
+  }, [slow, videoRef]);
+
   useEffect(() => {
     if (!frames) return;
     let raf = 0;
+    const calm = calmFrames(frames);
     const draw = () => {
+      raf = requestAnimationFrame(draw);
       const v = videoRef.current;
       const c = canvas.current;
-      if (v && c) {
-        const r = v.getBoundingClientRect();
-        if (c.width !== Math.round(r.width)) c.width = Math.round(r.width);
-        if (c.height !== Math.round(r.height)) c.height = Math.round(r.height);
-        const ctx = c.getContext("2d")!;
-        ctx.clearRect(0, 0, c.width, c.height);
-        const t = v.currentTime - start;
-        let f: FormFrame | null = null;
-        for (const x of frames) if (!f || Math.abs(x.t - t) < Math.abs(f.t - t)) f = x;
-        if (f?.p && Math.abs(f.t - t) < 0.2) {
-          // object-contain: where the picture sits inside the element
-          const vw = v.videoWidth || 1;
-          const vh = v.videoHeight || 1;
-          const s = Math.min(c.width / vw, c.height / vh);
-          const ox = (c.width - vw * s) / 2;
-          const oy = (c.height - vh * s) / 2;
-          const P = (i: number) => ({
-            x: ox + f!.p![i]!.x * vw * s,
-            y: oy + f!.p![i]!.y * vh * s,
-          });
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = "#d4af37";
-          for (const [a, b] of BONES) {
-            if ((f.p[a]?.v ?? 0) < 0.4 || (f.p[b]?.v ?? 0) < 0.4) continue;
-            const A = P(a);
-            const B = P(b);
-            ctx.beginPath();
-            ctx.moveTo(A.x, A.y);
-            ctx.lineTo(B.x, B.y);
-            ctx.stroke();
-          }
-          ctx.fillStyle = "#ffffff";
-          for (const i of [11, 12, 23, 24, 25, 26, 27, 28]) {
-            if ((f.p[i]?.v ?? 0) < 0.4) continue;
-            const A = P(i);
-            ctx.beginPath();
-            ctx.arc(A.x, A.y, 4, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        // The measured angles at this moment, so she can check them against the picture.
-        if (trace?.length) {
-          let m = trace[0]!;
-          for (const x of trace) if (Math.abs(x.t - t) < Math.abs(m.t - t)) m = x;
-          if (Math.abs(m.t - t) < 0.2) {
-            const text = `knee ${m.knee}°  thigh ${m.thigh <= 0 ? "at/below parallel" : m.thigh + "° above"}  torso ${m.torso}°`;
-            ctx.font = "600 12px system-ui, sans-serif";
-            const w = ctx.measureText(text).width;
-            ctx.fillStyle = "rgba(15,23,42,0.75)";
-            ctx.fillRect(8, 8, w + 12, 22);
-            ctx.fillStyle = "#ffffff";
-            ctx.fillText(text, 14, 23);
-          }
-        }
+      if (!v || !c) return;
+      const r = v.getBoundingClientRect();
+      const k = Math.min(2, window.devicePixelRatio || 1);
+      const cw = Math.round(r.width * k);
+      const ch = Math.round(r.height * k);
+      if (c.width !== cw) c.width = cw;
+      if (c.height !== ch) c.height = ch;
+      const ctx = c.getContext("2d")!;
+      ctx.clearRect(0, 0, cw, ch);
+      const t = v.currentTime - start;
+      // object-contain: where the picture sits inside the element
+      const vw = v.videoWidth || 1;
+      const vh = v.videoHeight || 1;
+      const s = Math.min(cw / vw, ch / vh);
+      const ox = (cw - vw * s) / 2;
+      const oy = (ch - vh * s) / 2;
+      const at = (x: number, y: number) => ({ x: ox + x * vw * s, y: oy + y * vh * s });
+      if (a && coach && ghost) {
+        const g = ghostAt(frames, vw / vh, a.motion, coach, a.exercise, t);
+        if (g) drawGhost(ctx, g, vw / vh, at, 3 * k);
       }
-      raf = requestAnimationFrame(draw);
+      const f = nearestFrame(calm, t);
+      if (f) drawBody(ctx, f, at, 2 * k);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [frames, trace, videoRef, start]);
+  }, [frames, a, coach, ghost, videoRef, start]);
+
+  const chip =
+    "min-h-10 rounded-full border border-line px-3 text-xs font-bold text-brand";
+  return (
+    <div className="space-y-2">
+      <div className="relative overflow-hidden rounded-card bg-black">
+        <video
+          ref={videoRef}
+          src={url}
+          crossOrigin={crossOrigin ? "anonymous" : undefined}
+          playsInline
+          muted
+          controls={Boolean(frames) || crossOrigin}
+          preload="auto"
+          className="max-h-[70vh] w-full object-contain"
+        />
+        {frames && (
+          <canvas
+            ref={canvas}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
+        )}
+      </div>
+      {frames && coach && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            className={chip}
+            aria-pressed={ghost}
+            onClick={() => setGhost((x) => !x)}
+          >
+            {ghost ? "Hide Chanveer" : "Show Chanveer"}
+          </button>
+          <button className={chip} aria-pressed={slow} onClick={() => setSlow((x) => !x)}>
+            {slow ? "Normal speed" : "Slow motion"}
+          </button>
+          <span className="text-muted">
+            White: you. <b className="text-[#8a6a12]">Gold: Chanveer</b>, at your height
+            and pace.
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Makes the video to share, on the phone. Nothing is sent anywhere unless she shares it. */
+function ShareVideo({
+  url,
+  frames,
+  aspect,
+  a,
+  c,
+}: {
+  url: string;
+  frames: FormFrame[];
+  aspect: number;
+  a: FormAnalysis;
+  c: Comparison;
+}) {
+  const [share, setShare] = useState<number | null>(null);
+  const [file, setFile] = useState<{ f: File; url: string } | null>(null);
+  const [err, setErr] = useState("");
+  const [can, setCan] = useState(false);
+  const signal = useRef({ cancelled: false });
+  const made = useRef<string | null>(null);
+
+  useEffect(() => {
+    setCan(formVideoType() !== null);
+    return () => {
+      signal.current.cancelled = true;
+      if (made.current) URL.revokeObjectURL(made.current);
+    };
+  }, []);
+  if (!can) return null;
+
+  async function make() {
+    setErr("");
+    setShare(0);
+    signal.current = { cancelled: false };
+    try {
+      const blob = await makeFormVideo(
+        {
+          url,
+          frames,
+          aspect,
+          exercise: a.exercise,
+          motion: a.motion,
+          coach: c.coach,
+          match: c.match,
+          perRep: c.perRep,
+        },
+        setShare,
+        signal.current,
+      );
+      const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+      const f = new File([blob], `move-like-chanveer-${a.exercise}.${ext}`, {
+        type: blob.type,
+      });
+      made.current = URL.createObjectURL(blob);
+      setFile({ f, url: made.current });
+    } catch (e) {
+      if (!signal.current.cancelled) {
+        console.error(e);
+        setErr("The video could not be made on this phone.");
+      }
+    } finally {
+      setShare(null);
+    }
+  }
+
+  async function send() {
+    if (!file) return;
+    if (navigator.canShare?.({ files: [file.f] })) {
+      // Closing the share sheet is not an error.
+      await navigator.share({ files: [file.f] }).catch(() => {});
+      return;
+    }
+    const l = document.createElement("a");
+    l.href = file.url;
+    l.download = file.f.name;
+    l.click();
+  }
 
   return (
-    <div className="relative overflow-hidden rounded-card bg-black">
-      <video
-        ref={videoRef}
-        src={url}
-        crossOrigin={crossOrigin ? "anonymous" : undefined}
-        playsInline
-        muted
-        controls={Boolean(frames) || crossOrigin}
-        preload="auto"
-        className="max-h-[70vh] w-full object-contain"
-      />
-      {frames && <canvas ref={canvas} className="pointer-events-none absolute inset-0" />}
-    </div>
+    <Card>
+      <Cap>Share it</Cap>
+      {file ? (
+        <>
+          <video
+            src={file.url}
+            playsInline
+            muted
+            loop
+            controls
+            autoPlay
+            className="mx-auto mt-2 max-h-[60vh] rounded-card bg-black"
+          />
+          <Button className="mt-3" onClick={send}>
+            Share or save
+          </Button>
+        </>
+      ) : share !== null ? (
+        <>
+          <p className="mt-2 text-sm font-semibold text-brand">
+            Making your video… {Math.round(share * 100)}%
+          </p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-page">
+            <div className="h-full bg-accent" style={{ width: `${share * 100}%` }} />
+          </div>
+          <p className="mt-1 text-[11px] text-muted">
+            It plays through once while it records. Keep this screen open.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="mt-2 text-sm">
+            Turn this set into a video for Instagram or WhatsApp: you, Chanveer&apos;s
+            movement in gold, and your match. No sound. It is made on your phone and goes
+            nowhere until you share it.
+          </p>
+          <Button className="mt-3" onClick={make}>
+            Make my video
+          </Button>
+        </>
+      )}
+      {err && <p className="mt-2 text-sm font-semibold text-danger">{err}</p>}
+    </Card>
   );
 }
 
@@ -503,18 +713,19 @@ function SkeletonVideo({
 
 function Results({
   a,
+  comparison,
   reference,
   firstName,
   onAgain,
 }: {
-  a: SquatAnalysis;
-  reference: FormReference | null;
+  a: FormAnalysis;
+  comparison: Comparison | null;
+  reference: FormReference;
   firstName: string;
   onAgain: () => void;
 }) {
-  const match: FormMatch | null = reference
-    ? compareToReference(a.reps, reference)
-    : null;
+  const match: FormMatch | null = comparison?.match ?? null;
+  const info = FORM_EXERCISES[a.exercise];
   const [report, setReport] = useState<FormReport | null>(null);
   const [reportErr, setReportErr] = useState("");
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -523,37 +734,32 @@ function Results({
     // Movement progress: kept on this phone only for the prototype.
     const item: HistoryItem = {
       at: new Date().toISOString(),
+      exercise: a.exercise,
       score: a.average,
       match: match?.percent ?? null,
-      depth: a.summary.thighBottom,
       reps: a.reps.length,
     };
     let list: HistoryItem[] = [];
     try {
       list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
     } catch {}
-    list = [item, ...list].slice(0, 20);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
-    setHistory(list);
+    list = [item, ...list].slice(0, 60);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    } catch {}
+    setHistory(list.filter((h) => (h.exercise ?? "squat") === a.exercise));
 
     fetch("/api/form-check/report", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        exercise: "squat",
+        exercise: a.exercise,
         firstName: firstName || undefined,
         side: a.side,
         average: a.average,
         reps: a.reps.map((r) => ({
           n: r.n,
           score: r.score,
-          thighBottom: r.thighBottom,
-          torsoBottom: r.torsoBottom,
-          shinBottom: r.shinBottom,
-          kneeTop: r.kneeTop,
-          downSec: r.downSec,
-          upSec: r.upSec,
-          heelLiftMax: r.heelLiftMax,
           checks: r.checks.map(({ label, level, value, aim }) => ({
             label,
             level,
@@ -584,7 +790,7 @@ function Results({
   return (
     <div className="space-y-4">
       <Card className="bg-brand text-on-brand">
-        <Cap>Your squat</Cap>
+        <Cap>Your {info.short}</Cap>
         <div className="mt-2 flex items-end gap-6">
           <div>
             <p className="text-4xl font-bold">{a.average}</p>
@@ -592,7 +798,7 @@ function Results({
           </div>
           {match && (
             <div>
-              <p className="text-4xl font-bold text-accent">{match.percent}%</p>
+              <p className="text-4xl font-bold text-[#ffd666]">{match.percent}%</p>
               <p className="text-[11px] opacity-80">like Chanveer</p>
             </div>
           )}
@@ -603,10 +809,48 @@ function Results({
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
           {a.reps.map((r) => (
-            <Dial key={r.n} score={r.score} label={`rep ${r.n}`} />
+            <Dial
+              key={r.n}
+              score={comparison?.perRep[r.n] ?? r.score}
+              label={`rep ${r.n}`}
+            />
           ))}
         </div>
+        <p className="mt-2 text-[11px] opacity-80">
+          {match ? "Each circle: how much that rep moved like Chanveer." : ""}
+        </p>
       </Card>
+
+      {match && (
+        <Card>
+          <Cap>Your one thing</Cap>
+          <p className="mt-1 text-base font-bold text-brand">{match.focus}</p>
+          <div
+            className="mt-3 flex gap-0.5"
+            role="img"
+            aria-label={`Match through the rep: ${info.first} ${avg(match.timeline, 0, 10)}%, ${info.peak} ${avg(match.timeline, 10, 15)}%, ${info.second} ${avg(match.timeline, 15, 25)}%`}
+          >
+            {match.timeline.map((x, i) => (
+              <span
+                key={i}
+                className="h-4 flex-1 rounded-sm"
+                style={{ background: closeColor(x) }}
+              />
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[11px] text-muted">
+            <span>
+              {info.first} {avg(match.timeline, 0, 10)}%
+            </span>
+            <span>
+              {info.peak} {avg(match.timeline, 10, 15)}%
+            </span>
+            <span>
+              {info.second} {avg(match.timeline, 15, 25)}%
+            </span>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <Cap>Coach&apos;s report</Cap>
@@ -646,17 +890,13 @@ function Results({
         )}
       </Card>
 
-      {match && reference && (
+      {match && (
         <Card>
           <Cap>You vs Coach Chanveer</Cap>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <Stick pose={a.pose} label="You (deepest rep)" color="#1b2a4a" />
-            <Stick pose={reference.pose} label="Chanveer" color="#b8912a" />
-          </div>
           <table className="mt-3 w-full text-left text-xs">
             <thead className="text-muted">
               <tr>
-                <th className="py-1">At the bottom</th>
+                <th className="py-1">Where you differ most</th>
                 <th>You</th>
                 <th>Chanveer</th>
                 <th></th>
@@ -676,7 +916,8 @@ function Results({
             </tbody>
           </table>
           <p className="mt-2 text-[11px] text-muted">
-            Reference: {reference.lessonTitle}, {reference.reps} reps.
+            Compared with her own reps: {reference.lessonTitle}. Bodies differ, so a
+            different angle is not always a wrong one.
           </p>
         </Card>
       )}
@@ -721,7 +962,7 @@ function Results({
           <p className="mt-2 text-xs text-muted">
             By the last rep you were {a.fatigue.depthDrop > 8 ? "not going as deep" : ""}
             {a.fatigue.depthDrop > 8 && a.fatigue.upSlower > 0.4 ? " and " : ""}
-            {a.fatigue.upSlower > 0.4 ? "standing up more slowly" : ""}: normal tiredness.
+            {a.fatigue.upSlower > 0.4 ? "coming back more slowly" : ""}: normal tiredness.
           </p>
         )}
         <p className="mt-2 text-[10px] text-muted">
@@ -734,14 +975,13 @@ function Results({
 
       {history.length > 1 && (
         <Card>
-          <Cap>Movement progress (this phone)</Cap>
+          <Cap>{info.name} progress (this phone)</Cap>
           <table className="mt-2 w-full text-left text-xs">
             <thead className="text-muted">
               <tr>
                 <th className="py-1">When</th>
                 <th>Score</th>
                 <th>Like Chanveer</th>
-                <th>Depth</th>
               </tr>
             </thead>
             <tbody>
@@ -757,7 +997,6 @@ function Results({
                   </td>
                   <td>{h.score}</td>
                   <td>{h.match === null ? "-" : `${h.match}%`}</td>
-                  <td>{h.depth <= 0 ? "parallel or lower" : `${h.depth}° above`}</td>
                 </tr>
               ))}
             </tbody>
@@ -770,8 +1009,11 @@ function Results({
   );
 }
 
-/* The knee angle over time with each rep marked: shows where the counting may have gone wrong. */
-function HowMeasured({ a }: { a: SquatAnalysis }) {
+const avg = (x: number[], from: number, to: number) =>
+  Math.round(x.slice(from, to).reduce((s, v) => s + v, 0) / (to - from));
+
+/* The main joint angle over time with each rep marked: shows where the counting may have gone wrong. */
+function HowMeasured({ a }: { a: FormAnalysis }) {
   const [open, setOpen] = useState(false);
   const tr = a.trace;
   if (tr.length < 2) return null;
@@ -781,11 +1023,11 @@ function HowMeasured({ a }: { a: SquatAnalysis }) {
   const t1 = tr[tr.length - 1]!.t || 1;
   const X = (t: number) => ((t - t0) / Math.max(0.01, t1 - t0)) * W;
   const Y = (deg: number) => H - (Math.max(40, Math.min(185, deg)) - 40) / (145 / H);
-  const line = (k: "knee" | "thigh") =>
+  const line = (k: "main" | "torso") =>
     tr
       .map(
         (p, i) =>
-          `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(k === "thigh" ? p.thigh + 90 : p.knee).toFixed(1)}`,
+          `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(k === "torso" ? p.torso + 90 : p.main).toFixed(1)}`,
       )
       .join(" ");
   return (
@@ -805,7 +1047,7 @@ function HowMeasured({ a }: { a: SquatAnalysis }) {
             viewBox={`0 0 ${W} ${H}`}
             className="w-full rounded bg-page"
             role="img"
-            aria-label="Knee angle over time with each rep marked"
+            aria-label={`${a.main} angle over time with each rep marked`}
           >
             {a.reps.map((r) => (
               <g key={r.n}>
@@ -838,9 +1080,9 @@ function HowMeasured({ a }: { a: SquatAnalysis }) {
               stroke="#94a3b8"
               strokeDasharray="2 4"
             />
-            <path d={line("knee")} fill="none" stroke="#1b2a4a" strokeWidth={1.5} />
+            <path d={line("main")} fill="none" stroke="#1b2a4a" strokeWidth={1.5} />
             <path
-              d={line("thigh")}
+              d={line("torso")}
               fill="none"
               stroke="#16a34a"
               strokeWidth={1}
@@ -848,10 +1090,9 @@ function HowMeasured({ a }: { a: SquatAnalysis }) {
             />
           </svg>
           <p className="text-muted">
-            Navy: knee angle (straight leg at the top). Green: thigh (the dotted line is
-            parallel to the floor). Gold bands: each rep we counted, from when you started
-            to move to when you stood up. The angles also show on your video while it
-            plays.
+            Navy: {a.main} angle. Green: how far your back leans (the dotted line is
+            upright). Gold bands: each rep we counted, from when you started to move to
+            when you finished.
           </p>
           <ul className="space-y-0.5 text-muted">
             <li>
@@ -917,73 +1158,29 @@ function Dial({ score, label }: { score: number; label: string }) {
   );
 }
 
-function Stick({
-  pose,
-  label,
-  color,
-}: {
-  pose: StickPose | null;
-  label: string;
-  color: string;
-}) {
-  if (!pose)
-    return (
-      <div className="rounded-card bg-page p-4 text-center text-xs text-muted">
-        {label}: no picture
-      </div>
-    );
-  const pts = [pose.toe, pose.ankle, pose.knee, pose.hip, pose.shoulder];
-  const d = pts.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
-  return (
-    <figure className="rounded-card bg-page p-2">
-      <svg
-        viewBox="-1.1 -1.9 2.2 2.1"
-        className="h-36 w-full"
-        role="img"
-        aria-label={label}
-      >
-        <line
-          x1="-1.1"
-          y1="0.05"
-          x2="1.1"
-          y2="0.05"
-          stroke="#cbd5e1"
-          strokeWidth="0.02"
-        />
-        <path
-          d={d}
-          fill="none"
-          stroke={color}
-          strokeWidth="0.07"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {pts.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r="0.05" fill={color} />
-        ))}
-        <circle cx={pose.shoulder.x} cy={pose.shoulder.y - 0.17} r="0.12" fill={color} />
-      </svg>
-      <figcaption className="text-center text-[11px] font-semibold">{label}</figcaption>
-    </figure>
-  );
-}
-
 /* ------------------------------------------------------------------ coach reference */
 
 function ReferenceSetup({
+  exercise,
   reference,
   lessons,
 }: {
-  reference: FormReference | null;
+  exercise: FormExercise;
+  reference: FormReference;
   lessons: Lesson[];
 }) {
-  const [lessonId, setLessonId] = useState(reference?.lessonId ?? "");
+  const [lessonId, setLessonId] = useState(reference.lessonId);
+  const info = FORM_EXERCISES[exercise];
+  const words = info.lesson;
+  const mine = lessons.filter((l) =>
+    words.some((w) => l.title.toLowerCase().includes(w)),
+  );
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState("");
-  const [start, setStart] = useState(reference?.start ?? 0);
-  const [end, setEnd] = useState(reference?.end ?? 0);
+  const [start, setStart] = useState(reference.start);
+  const [end, setEnd] = useState(reference.end);
   const [busy, setBusy] = useState<number | null>(null);
-  const [found, setFound] = useState<{ a: SquatAnalysis; frames: FormFrame[] } | null>(
+  const [found, setFound] = useState<{ a: FormAnalysis; frames: FormFrame[] } | null>(
     null,
   );
   const [saved, setSaved] = useState(false);
@@ -1007,8 +1204,7 @@ function ReferenceSetup({
 
   async function analyse() {
     const v = videoRef.current;
-    if (!v || end - start < 2)
-      return setErr("Mark where her squats start and end first.");
+    if (!v || end - start < 2) return setErr("Mark where her reps start and end first.");
     if (end - start > 40) return setErr("Keep the part under 40 seconds.");
     setErr("");
     setSaved(false);
@@ -1020,8 +1216,9 @@ function ReferenceSetup({
         fps: 15,
         onProgress: (s) => setBusy(s),
       });
-      const a = analyzeSquat(frames, v.videoWidth / v.videoHeight || 16 / 9);
-      if (!a.reps.length) setErr("No full squats found in that part. Try a wider part.");
+      const a = analyzeForm(frames, v.videoWidth / v.videoHeight || 16 / 9, exercise);
+      if (!a.reps.length)
+        setErr(`No full ${info.plural} found in that part. Try a wider part.`);
       setFound({ a, frames });
     } catch (e) {
       console.error(e);
@@ -1036,21 +1233,17 @@ function ReferenceSetup({
   async function save() {
     if (!found?.a.reps.length) return;
     const lesson = lessons.find((l) => l.id === lessonId);
-    const s = found.a.summary;
+    const motion = averageMotion(found.a.motion);
+    if (!motion) return setErr("Her movement could not be read. Try another part.");
     const ref: FormReference = {
-      exercise: "squat",
+      exercise,
       lessonId,
       lessonTitle: lesson?.title ?? "Lesson",
       start,
       end,
       savedAt: "",
-      reps: s.reps,
-      thighBottom: s.thighBottom,
-      torsoBottom: s.torsoBottom,
-      shinBottom: s.shinBottom,
-      downSec: s.downSec,
-      upSec: s.upSec,
-      pose: found.a.pose,
+      reps: found.a.reps.length,
+      motions: [motion],
     };
     const r = await saveReferenceAction(JSON.stringify(ref));
     if (r.ok) setSaved(true);
@@ -1065,15 +1258,24 @@ function ReferenceSetup({
       <Card>
         <Cap>Set Chanveer&apos;s reference</Cap>
         <p className="mt-2 text-sm">
-          Pick a lesson where Chanveer squats side-on, play to her squats, mark the start
-          and end, and save. Her numbers become the target every check is compared with.
+          Chanveer&apos;s {info.short} is already built in, read from her own lesson
+          videos. Only change it if you want a different video to be the target: play to
+          her reps, mark the start and end, and save.
         </p>
-        {reference && (
-          <p className="mt-2 rounded-card bg-success-soft p-2 text-xs font-semibold text-success">
-            Saved now: {reference.lessonTitle} ({fmt(reference.start)}–
-            {fmt(reference.end)}, {reference.reps} reps, thighs {reference.thighBottom}°
-            from parallel).
-          </p>
+        <p className="mt-2 rounded-card bg-success-soft p-2 text-xs font-semibold text-success">
+          In use now: {reference.lessonTitle}
+          {reference.lessonId &&
+            ` (${fmt(reference.start)}–${fmt(reference.end)}, ${reference.reps} reps)`}
+          .
+        </p>
+        {reference.lessonId && (
+          <Button
+            variant="ghost"
+            className="mt-2"
+            onClick={() => resetReferenceAction(exercise)}
+          >
+            Go back to the built-in one
+          </Button>
         )}
         <select
           className="mt-3 w-full rounded-button border border-line bg-surface p-2 text-sm"
@@ -1081,15 +1283,15 @@ function ReferenceSetup({
           onChange={(e) => open(e.target.value)}
         >
           <option value="">Choose a lesson video…</option>
-          {lessons.map((l) => (
+          {mine.map((l) => (
             <option key={l.id} value={l.id}>
               {l.title}
             </option>
           ))}
         </select>
-        {!lessons.length && (
+        {!mine.length && (
           <p className="mt-2 text-xs text-muted">
-            No lesson with “squat” in its title has a video.
+            No lesson with “{words[0]}” in its title has a video.
           </p>
         )}
       </Card>
@@ -1100,7 +1302,7 @@ function ReferenceSetup({
             videoRef={videoRef}
             url={url}
             frames={found?.frames ?? null}
-            trace={found?.a.trace ?? null}
+            a={found?.a ?? null}
             crossOrigin
             start={start}
           />
@@ -1112,7 +1314,7 @@ function ReferenceSetup({
                   setStart(Math.floor((videoRef.current?.currentTime ?? 0) * 10) / 10)
                 }
               >
-                Squats start here
+                Reps start here
               </Button>
               <Button
                 variant="ghost"
@@ -1120,7 +1322,7 @@ function ReferenceSetup({
                   setEnd(Math.ceil((videoRef.current?.currentTime ?? 0) * 10) / 10)
                 }
               >
-                Squats end here
+                Reps end here
               </Button>
               <span className="font-semibold">
                 {fmt(start)} → {fmt(end)}
@@ -1141,16 +1343,13 @@ function ReferenceSetup({
         <Card>
           <Cap>Found {found.a.reps.length} reps</Cap>
           <ul className="mt-2 text-sm">
-            <li>Depth: thighs {found.a.summary.thighBottom}° from parallel</li>
-            <li>Torso lean at the bottom: {found.a.summary.torsoBottom}°</li>
-            <li>
-              Down {found.a.summary.downSec} s, up {found.a.summary.upSec} s
-            </li>
+            {found.a.reps[0]!.checks.map((c) => (
+              <li key={c.label}>
+                {c.label}: {c.value}
+              </li>
+            ))}
             <li>Form score: {found.a.average}</li>
           </ul>
-          <div className="mt-3 w-40">
-            <Stick pose={found.a.pose} label="Chanveer" color="#b8912a" />
-          </div>
           <Button className="mt-3" onClick={save} disabled={saved}>
             {saved ? "Saved as the reference ✓" : "Save as Chanveer's reference"}
           </Button>

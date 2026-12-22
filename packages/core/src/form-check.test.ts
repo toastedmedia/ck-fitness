@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  analyzeSquat,
-  compareToReference,
+  FORM_EXERCISES,
+  FORM_EXERCISE_KEYS,
+  analyzeForm,
+  filmedFromSide,
   findReps,
   jointAngle,
   measureFrames,
@@ -11,6 +13,15 @@ import {
   type FormFrame,
   type FormPoint,
 } from "./form-check";
+import {
+  averageMotion,
+  bestMatch,
+  ghostAt,
+  matchMotion,
+  validMotion,
+  type CoachMotion,
+} from "./form-motion";
+import { BUILT_IN_REFERENCES } from "./form-references";
 
 const rad = (d: number) => (d * Math.PI) / 180;
 
@@ -82,10 +93,10 @@ describe("form check", () => {
   });
 
   it("scores a good rep high and a fast, shallow rep lower", () => {
-    const good = analyzeSquat(clip(3), 1);
+    const good = analyzeForm(clip(3), 1);
     expect(good.reps).toHaveLength(3);
     expect(good.average).toBeGreaterThanOrEqual(90);
-    const bad = analyzeSquat(clip(3, 0.6, 0.6, { shin: 20, thigh: 45, torso: 50 }), 1);
+    const bad = analyzeForm(clip(3, 0.6, 0.6, { shin: 20, thigh: 45, torso: 50 }), 1);
     expect(bad.reps.length).toBeGreaterThan(0);
     expect(bad.average).toBeLessThan(good.average);
     const checks = bad.reps[0]!.checks;
@@ -93,31 +104,94 @@ describe("form check", () => {
     expect(checks.find((c) => c.key === "lowering")!.level).toBe("fix");
   });
 
-  it("gives a stick figure scaled to leg length, toes to the right", () => {
-    const a = analyzeSquat(clip(2), 1);
-    expect(a.pose).not.toBeNull();
-    expect(a.pose!.ankle).toEqual({ x: 0, y: 0 });
-    expect(a.pose!.toe.x).toBeGreaterThan(0);
+  it("matches the same movement and marks a different one", () => {
+    const mine = averageMotion(analyzeForm(clip(3), 1).motion)!;
+    const same = matchMotion(mine, mine, "squat", FORM_EXERCISES.squat);
+    expect(same.percent).toBe(100);
+    expect(same.items.every((i) => i.close)).toBe(true);
+    const shallow = analyzeForm(clip(3, 2, 1, { shin: 20, thigh: 40, torso: 30 }), 1);
+    const less = matchMotion(
+      averageMotion(shallow.motion)!,
+      mine,
+      "squat",
+      FORM_EXERCISES.squat,
+    );
+    expect(less.percent).toBeLessThan(90);
+    expect(less.items[0]!.close).toBe(false);
+    expect(less.focus.length).toBeGreaterThan(5);
   });
 
-  it("compares her reps with the coach's", () => {
-    const reps = findReps(measureFrames(clip(3), 1));
-    const same = compareToReference(reps, {
-      thighBottom: 5,
-      torsoBottom: 35,
-      downSec: reps[0]!.downSec,
-      upSec: reps[0]!.upSec,
-    });
-    expect(same.percent).toBeGreaterThanOrEqual(95);
-    expect(same.items.every((i) => i.close)).toBe(true);
-    const far = compareToReference(reps, {
-      thighBottom: -10,
-      torsoBottom: 20,
-      downSec: 3,
-      upSec: 1,
-    });
-    expect(far.percent).toBeLessThan(same.percent);
-    expect(far.items[0]!.diff).toContain("higher");
+  it("does not care how long her legs are or how far away the phone is", () => {
+    const small = clip(3).map((f) => ({
+      t: f.t,
+      p: f.p!.map((q) => ({ ...q, x: 0.4 + q.x * 0.5, y: 0.3 + q.y * 0.5 })),
+    }));
+    const a = averageMotion(analyzeForm(clip(3), 1).motion)!;
+    const b = averageMotion(analyzeForm(small, 1).motion)!;
+    expect(matchMotion(b, a, "squat", FORM_EXERCISES.squat).percent).toBe(100);
+  });
+
+  it("puts the coach on her own feet and body: the same movement lies on top of her", () => {
+    const frames = clip(3);
+    const a = analyzeForm(frames, 1);
+    const mine = averageMotion(a.motion)!;
+    const t = a.motion[1]!.peakFrom;
+    const g = ghostAt(frames, 1, a.motion, mine, "squat", t)!;
+    const her = frames.reduce((x, y) => (Math.abs(y.t - t) < Math.abs(x.t - t) ? y : x));
+    for (const [q, i] of [
+      [g.ankle, 27],
+      [g.knee, 25],
+      [g.hip, 23],
+      [g.shoulder, 11],
+    ] as const) {
+      expect(Math.abs(q.x - her.p![i]!.x)).toBeLessThan(0.04);
+      expect(Math.abs(q.y - her.p![i]!.y)).toBeLessThan(0.04);
+    }
+    expect(ghostAt(frames, 1, a.motion, mine, "squat", 999)).toBeNull();
+  });
+
+  it("ships Chanveer's own movement for every exercise", () => {
+    for (const ex of FORM_EXERCISE_KEYS) {
+      const styles = BUILT_IN_REFERENCES[ex].motions;
+      expect(styles.length).toBeGreaterThan(0);
+      expect(styles.every(validMotion)).toBe(true);
+      const info = FORM_EXERCISES[ex];
+      expect(bestMatch(styles[0]!, styles, ex, info)!.match.percent).toBe(100);
+      // half the range is clearly not the same rep
+      const m = styles[0]!;
+      const half: CoachMotion = {
+        ...m,
+        path: m.path.map((r) =>
+          r.map((v, i) => m.path[0]![i]! + (v - m.path[0]![i]!) * 0.5),
+        ),
+      };
+      expect(bestMatch(half, styles, ex, info)!.match.percent).toBeLessThan(85);
+    }
+  });
+
+  it("lines reps up by movement, so a slow rep is only marked for its speed", () => {
+    const quick = averageMotion(analyzeForm(clip(3, 1, 1), 1).motion)!;
+    const slow = averageMotion(analyzeForm(clip(3, 4, 1), 1).motion)!;
+    const m = matchMotion(slow, quick, "squat", FORM_EXERCISES.squat);
+    expect(Math.min(...m.timeline)).toBeGreaterThanOrEqual(95);
+    expect(m.items.filter((i) => !i.close).map((i) => i.diff)).toEqual(["slower"]);
+  });
+
+  it("knows a video filmed from the front", () => {
+    const wide = (gap: number) =>
+      clip(1).map((f) => {
+        const p = f.p!.map((q) => ({ ...q }));
+        p[12] = { ...p[11]!, x: p[11]!.x + gap };
+        p[24] = { ...p[23]!, x: p[23]!.x + gap };
+        return { t: f.t, p };
+      });
+    expect(filmedFromSide(wide(0.03), 1)).toBe(true);
+    expect(filmedFromSide(wide(0.21), 1)).toBe(false);
+  });
+
+  it("refuses a broken reference", () => {
+    expect(validMotion(null)).toBe(false);
+    expect(validMotion({ path: [[1, 2]], inSec: 1, holdSec: 1, outSec: 1 })).toBe(false);
   });
 
   it("lowers the score for lifted heels", () => {

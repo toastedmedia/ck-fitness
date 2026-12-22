@@ -195,9 +195,11 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 - ✅ Sonnet 5.5 at medium effort (changeable in Vercel), CK knowledge cached so each answer costs about US$0.01 to 0.03
 - ⏳ Owners: write the first coaching notes, test it, then switch it on for members (1.0.2 is approved and live)
 
-## Form check (private prototype, 2026-12-10)
+## Form check (private prototype, 2026-12-10; rebuilt 2026-12-22)
 
-- 🧪 **Form check, "Move like Chanveer":** the phone camera tracks a squat, scores each rep against Chanveer's own movement and writes an AI report. One owner account only; **do not market it yet**
+- 🧪 **Form check, "Move like Chanveer":** film 3 to 5 reps from the side (squat, glute bridge, reverse lunge or hip hinge). Chanveer's own movement, read from her lesson videos, plays in gold on the member's video at the member's height and pace; shows "% like Chanveer" for the set and each rep, one thing to fix, checks per rep, slow motion and a written AI report
+- 🧪 **Share it:** makes a vertical CK video (her set, Chanveer in gold, the match, end card) on the phone; nothing is uploaded unless she shares it
+- One owner account only; **do not market it yet** (not tested on a real iPhone or on other women's reps)
 
 ## Next (me)
 

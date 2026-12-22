@@ -1,9 +1,12 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import {
+  BUILT_IN_REFERENCES,
   FORM_CHECK_SETTING,
+  FORM_EXERCISE_KEYS,
   isTester,
   parseTesters,
+  validMotion,
   type FormExercise,
   type FormReference,
 } from "@ck/core";
@@ -41,9 +44,7 @@ export async function formCheckGate() {
 
 const REF_KEY = "form_check_references";
 
-export async function loadReferences(): Promise<
-  Partial<Record<FormExercise, FormReference>>
-> {
+async function savedReferences() {
   const { data } = await createAdminSupabase()
     .from("app_settings")
     .select("value")
@@ -52,9 +53,23 @@ export async function loadReferences(): Promise<
   return (data?.value ?? {}) as Partial<Record<FormExercise, FormReference>>;
 }
 
-export async function saveReference(ref: FormReference) {
-  const all = await loadReferences();
-  all[ref.exercise] = ref;
+/** Chanveer's movement for every exercise: the owner's saved one, else the built-in one. */
+export async function loadReferences(): Promise<Record<FormExercise, FormReference>> {
+  const saved = await savedReferences();
+  const out = { ...BUILT_IN_REFERENCES };
+  for (const k of FORM_EXERCISE_KEYS) {
+    const r = saved[k];
+    // References from before 2026-12-22 have no movement in them and are skipped.
+    if (r?.motions?.length && r.motions.every(validMotion)) out[k] = r;
+  }
+  return out;
+}
+
+/** Saves the owner's own reference, or with null goes back to the built-in one. */
+export async function saveReference(exercise: FormExercise, ref: FormReference | null) {
+  const all = await savedReferences();
+  if (ref) all[exercise] = ref;
+  else delete all[exercise];
   const { error } = await createAdminSupabase()
     .from("app_settings")
     .upsert({ key: REF_KEY, value: all }, { onConflict: "key" });

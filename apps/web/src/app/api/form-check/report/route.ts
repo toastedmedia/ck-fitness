@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod/v4";
-import { extractJson } from "@ck/core";
+import { FORM_EXERCISES, extractJson } from "@ck/core";
 import { formCheckAccess } from "@/lib/form-check";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 /** Only numbers come in (no video, no photo): the measurements the phone worked out. */
 const Input = z.object({
-  exercise: z.literal("squat"),
+  exercise: z.enum(["squat", "bridge", "lunge", "hinge"]),
   firstName: z.string().max(40).optional(),
   side: z.enum(["left", "right", "both"]),
   average: z.number().min(0).max(100),
@@ -19,13 +19,6 @@ const Input = z.object({
       z.object({
         n: z.number(),
         score: z.number(),
-        thighBottom: z.number(),
-        torsoBottom: z.number(),
-        shinBottom: z.number(),
-        kneeTop: z.number(),
-        downSec: z.number(),
-        upSec: z.number(),
-        heelLiftMax: z.number(),
         checks: z
           .array(
             z.object({
@@ -44,17 +37,18 @@ const Input = z.object({
   match: z
     .object({
       percent: z.number(),
+      focus: z.string().max(140),
       items: z
         .array(
           z.object({
             label: z.string().max(40),
             hers: z.string().max(20),
             coach: z.string().max(20),
-            diff: z.string().max(60),
+            diff: z.string().max(80),
             close: z.boolean(),
           }),
         )
-        .max(6),
+        .max(8),
     })
     .nullable(),
 });
@@ -68,12 +62,13 @@ const Report = z.object({
 });
 export type FormReport = z.infer<typeof Report>;
 
-const SYSTEM = `You are Coach Chanveer's assistant at Chardikala Fitness, a women's strength studio in Surrey, BC. Most members are South Asian (often Punjabi) women, many busy mums and some postpartum. You write a short technique report for one set of bodyweight squats, from measurements a phone camera took from the side.
+const SYSTEM = `You are Coach Chanveer's assistant at Chardikala Fitness, a women's strength studio in Surrey, BC. Most members are South Asian (often Punjabi) women, many busy mums and some postpartum. You write a short technique report for one set of one exercise, from measurements a phone camera took from the side.
 
 Rules:
 - Use only the numbers given. Never invent a measurement. Angles from one camera are estimates: speak in plain words ("about", "a little"), and round.
-- "Thigh angle" 0 means thighs parallel to the floor; positive means above parallel. "Torso lean" and "shin lean" are degrees from vertical; a good squat has the torso leaning roughly as much as the shins.
-- If a comparison with the coach is given, say how close she is to Coach Chanveer's own reps in the lesson and what would make her squat look more like the coach's.
+- Each check says what was measured, how it did and what to aim for. Angles are degrees from upright unless the text says otherwise.
+- If a comparison with the coach is given, say how close her movement is to Coach Chanveer's own reps, and build the first next_session item on "focus" (the biggest difference). Different is not always wrong: body proportions change how a good rep looks, so suggest, do not scold.
+- Say nothing about her back being rounded or her knees caving in: one side camera cannot see either.
 - Warm, encouraging, like a real coach who believes in her. Lead with what went well. Never comment on her body, weight or looks.
 - "next_session": at most 3 items, the most useful first, each a short title and one sentence on how. If her form is already good, give progressions instead of fixes.
 - "coach_line": one short closing line in Chanveer's voice; you may mix in a little Punjabi (Roman script), for example "Shabash!".
@@ -103,7 +98,7 @@ export async function POST(request: NextRequest) {
       messages: [
         {
           role: "user",
-          content: `Measurements (JSON):\n${JSON.stringify(parsed.data)}`,
+          content: `Exercise: ${FORM_EXERCISES[parsed.data.exercise].name}\nMeasurements (JSON):\n${JSON.stringify(parsed.data)}`,
         },
       ],
       output_config: { effort: "medium", format: betaZodOutputFormat(Report) },

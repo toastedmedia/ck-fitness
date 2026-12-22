@@ -5,6 +5,7 @@
  *
  * Side view only. Angles come from a single camera, so they are estimates, not lab numbers.
  */
+import { readMotion, type CoachMotion } from "./form-motion";
 
 /**
  * One body point. x and y go from 0 to 1 across the video frame; v is how sure the model is
@@ -24,12 +25,64 @@ export interface FormFrame {
   p: FormPoint[] | null;
 }
 
-export type FormExercise = "squat";
-export const FORM_EXERCISES: Record<FormExercise, { name: string; setup: string }> = {
+export type FormExercise = "squat" | "bridge" | "lunge" | "hinge";
+export const FORM_EXERCISE_KEYS: FormExercise[] = ["squat", "bridge", "lunge", "hinge"];
+
+const FLOOR =
+  "Phone propped up side-on to you, about 2-3 metres away, whole body in the frame from head to feet, good light.";
+export interface FormExerciseInfo {
+  name: string;
+  /** "Check my squat" */
+  short: string;
+  plural: string;
+  setup: string;
+  /** What the hardest position is called, and the two halves of a rep. */
+  peak: string;
+  first: string;
+  second: string;
+  /** Words to look for in lesson titles when choosing the coach's video. */
+  lesson: string[];
+}
+export const FORM_EXERCISES: Record<FormExercise, FormExerciseInfo> = {
   squat: {
-    name: "Bodyweight squat",
-    setup:
-      "Phone on the floor or a chair, side-on to you (a little to the front is fine), about 2-3 metres away. Your whole body in the frame, head to feet, with some space above and below. Stand still for a second, then do 3 to 5 squats at your normal speed.",
+    name: "Squat",
+    short: "squat",
+    plural: "squats",
+    setup: `${FLOOR} Stand tall for a second, then do 3 to 5 squats at your normal speed.`,
+    peak: "at the bottom",
+    first: "on the way down",
+    second: "on the way up",
+    lesson: ["squat"],
+  },
+  bridge: {
+    name: "Glute bridge",
+    short: "glute bridge",
+    plural: "glute bridges",
+    setup: `${FLOOR} Lie on your back, knees bent, feet flat. Start with your hips down, then do 3 to 5 bridges with a pause at the top.`,
+    peak: "at the top",
+    first: "on the way up",
+    second: "on the way down",
+    lesson: ["bridge"],
+  },
+  lunge: {
+    name: "Reverse lunge",
+    short: "reverse lunge",
+    plural: "reverse lunges",
+    setup: `${FLOOR} Stand tall for a second, then do 3 to 5 reverse lunges. Leave enough room behind you to step back.`,
+    peak: "at the bottom",
+    first: "on the way down",
+    second: "on the way up",
+    lesson: ["reverse lunge"],
+  },
+  hinge: {
+    name: "Hip hinge",
+    short: "hip hinge",
+    plural: "hip hinges",
+    setup: `${FLOOR} Stand tall for a second, then push your hips back 3 to 5 times with soft knees.`,
+    peak: "at the bottom",
+    first: "on the way down",
+    second: "on the way up",
+    lesson: ["hinge", "romanian"],
   },
 };
 
@@ -101,6 +154,12 @@ export interface FrameMeasure {
   /** Heel height above where it was when standing, as a share of shin length (0 = flat). */
   heelLift: number;
   conf: number; // average certainty of the points used
+  /** The front leg (its thigh is nearer to level) and the back knee, for lunges. */
+  frontThigh: number;
+  frontShin: number;
+  backKnee: number;
+  /** Legs clearly seen in this frame (1 or 2). */
+  legs: number;
 }
 
 /** How the measuring was done, shown on the "how we measured" panel. */
@@ -164,6 +223,7 @@ export function measureFrames(
   _side?: Side,
   minConf = 0.5,
   info?: MeasureInfo,
+  exercise: FormExercise = "squat",
 ): FrameMeasure[] {
   const body = frames.filter((f) => f.p);
   const with3d = body.filter((f) => f.p!.some((q) => q.w)).length;
@@ -203,7 +263,7 @@ export function measureFrames(
   // camera's own up (beyond that we trust the camera, not the posture).
   const camUp: V3 = [0, -1, 0];
   let up = camUp;
-  if (standing.length) {
+  if (standing.length && exercise !== "bridge") {
     const acc: V3 = [0, 0, 0];
     for (const r of standing)
       for (const l of r.legs) {
@@ -219,6 +279,8 @@ export function measureFrames(
   // Pass 2: everything else.
   const raw = rows.map((r) => {
     const per = (fn: (l: Leg) => number) => wavg(r.legs, fn);
+    const thighOf = (l: Leg) => 90 - between(sub(l.pt.hip!, l.pt.knee!), up);
+    const [front, back] = [...r.legs].sort((x, y) => thighOf(x) - thighOf(y));
     return {
       t: r.t,
       knee: per((l) => l.knee),
@@ -234,6 +296,10 @@ export function measureFrames(
           : 0,
       ),
       conf: Math.max(...r.legs.map((l) => l.conf)),
+      frontThigh: thighOf(front!),
+      frontShin: between(sub(front!.pt.knee!, front!.pt.ankle!), up),
+      backKnee: (back ?? front!).knee,
+      legs: r.legs.length,
     };
   });
   const heelBase = median(
@@ -253,6 +319,10 @@ export function measureFrames(
     thigh: x.thigh,
     heelLift: Math.max(0, x.heel - heelBase),
     conf: x.conf,
+    frontThigh: x.frontThigh,
+    frontShin: x.frontShin,
+    backKnee: x.backKnee,
+    legs: x.legs,
   }));
 }
 
@@ -302,6 +372,18 @@ export interface RepMeasure {
   downSec: number;
   upSec: number;
   heelLiftMax: number;
+  /** Hip angle in the hardest position and before the rep (180 = straight). */
+  hipPeak: number;
+  hipRest: number;
+  kneePeak: number;
+  /** When she reaches and leaves the hardest position, and how long she stays there. */
+  peakFrom: number;
+  peakTo: number;
+  holdSec: number;
+  frontThigh: number;
+  frontShin: number;
+  /** Both legs clearly seen in the hardest position. */
+  bothLegs: boolean;
 }
 
 /** The angle series after glitch removal and light smoothing (what the reps are read from). */
@@ -314,17 +396,35 @@ export function cleanSeries(m: FrameMeasure[]) {
     thigh: clean("thigh", 3),
     torso: clean("torso", 3),
     shin: clean("shin", 3),
+    hip: clean("hip", 5),
+    frontThigh: clean("frontThigh", 3),
+    frontShin: clean("frontShin", 3),
   };
 }
+
+/** The angle each exercise is counted by (high at rest, low in the hardest position). */
+const SIGNAL: Record<FormExercise, { of: "knee" | "hip"; flip: boolean; amp: number }> = {
+  squat: { of: "knee", flip: false, amp: 30 },
+  lunge: { of: "knee", flip: false, amp: 30 },
+  hinge: { of: "hip", flip: false, amp: 35 },
+  bridge: { of: "hip", flip: true, amp: 25 },
+};
 
 /**
  * Splits the knee angle into reps: standing, down at least 30 degrees, back up. The start
  * and end of each rep are where she really begins to move (within 8% of the way from standing
  * to her lowest point), so the lowering and standing-up times match what a coach would time.
  */
-export function findReps(m: FrameMeasure[]): RepMeasure[] {
+export function findReps(
+  m: FrameMeasure[],
+  exercise: FormExercise = "squat",
+): RepMeasure[] {
   if (m.length < 6) return [];
-  const { knee, thigh, torso, shin } = cleanSeries(m);
+  const c = cleanSeries(m);
+  const { thigh, torso, shin } = c;
+  const sig = SIGNAL[exercise];
+  // From here on "knee" is the counting angle; for the squat it really is the knee.
+  const knee = sig.flip ? c[sig.of].map((x) => 360 - x) : c[sig.of];
   const top = percentile(knee, 0.9);
   const enter = top - 15;
   const reps: RepMeasure[] = [];
@@ -348,12 +448,29 @@ export function findReps(m: FrameMeasure[]): RepMeasure[] {
     let peakE = j;
     for (let q = j; q < next; q++) if (knee[q]! > knee[peakE]!) peakE = q;
     const amp = knee[peakS]! - knee[lo]!;
-    if (amp >= 30) {
+    if (amp >= sig.amp) {
+      // Walk back from the hardest position to where she began: nearly at rest, or already
+      // still for half a second (so shuffling into place is not counted as a slow rep).
+      const still = Math.max(3, Math.round(0.5 / Math.max(0.01, m[1]!.t - m[0]!.t)));
       let start = lo;
-      while (start > peakS && knee[start]! < knee[peakS]! - 0.08 * amp) start--;
+      while (start > peakS && knee[start]! < knee[peakS]! - 0.08 * amp) {
+        if (
+          knee[start]! > knee[lo]! + 0.7 * amp &&
+          Math.abs(knee[start]! - knee[Math.max(peakS, start - still)]!) < 0.05 * amp
+        )
+          break;
+        start--;
+      }
       let end = lo;
       const ampE = knee[peakE]! - knee[lo]!;
       while (end < peakE && knee[end]! < knee[peakE]! - 0.08 * ampE) end++;
+      // How long she stays within 8% of the hardest position.
+      let from = lo;
+      // Nobody takes more than 6 seconds to get there: that was settling into position.
+      while (start < lo && m[lo]!.t - m[start]!.t > 6) start++;
+      while (from > start && knee[from - 1]! < knee[lo]! + 0.08 * amp) from--;
+      let to = lo;
+      while (to < end && knee[to + 1]! < knee[lo]! + 0.08 * amp) to++;
       let heel = 0;
       for (let q = start; q <= end; q++) heel = Math.max(heel, m[q]!.heelLift);
       reps.push({
@@ -361,14 +478,25 @@ export function findReps(m: FrameMeasure[]): RepMeasure[] {
         start: m[start]!.t,
         bottom: m[lo]!.t,
         end: m[end]!.t,
-        kneeMin: round(knee[lo]!),
+        kneeMin: round(c.knee[lo]!),
         thighBottom: round(Math.min(...thigh.slice(Math.max(start, lo - 2), lo + 3))),
         torsoBottom: round(torso[lo]!),
         shinBottom: round(shin[lo]!),
-        kneeTop: round(knee[peakS]!),
+        kneeTop: round(c.knee[peakS]!),
         downSec: round(m[lo]!.t - m[start]!.t, 2),
         upSec: round(m[end]!.t - m[lo]!.t, 2),
         heelLiftMax: round(heel, 3),
+        hipPeak: round(c.hip[lo]!),
+        hipRest: round(c.hip[peakS]!),
+        kneePeak: round(c.knee[lo]!),
+        peakFrom: m[from]!.t,
+        peakTo: m[to]!.t,
+        holdSec: round(m[to]!.t - m[from]!.t, 2),
+        frontThigh: round(
+          Math.min(...c.frontThigh.slice(Math.max(start, lo - 2), lo + 3)),
+        ),
+        frontShin: round(c.frontShin[lo]!),
+        bothLegs: m[lo]!.legs > 1,
       });
       prevEnd = end;
     }
@@ -381,7 +509,17 @@ const round = (x: number, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
 
 export type CheckLevel = "good" | "borderline" | "fix" | "note";
 export interface RepCheck {
-  key: "depth" | "torso" | "lowering" | "heels" | "lockout";
+  key:
+    | "depth"
+    | "torso"
+    | "lowering"
+    | "heels"
+    | "lockout"
+    | "height"
+    | "feet"
+    | "hold"
+    | "shins"
+    | "knees";
   label: string;
   level: CheckLevel;
   value: string;
@@ -390,7 +528,9 @@ export interface RepCheck {
 
 /**
  * The squat rules (bodyweight, general fitness, side view). Chosen to be kind: "borderline"
- * before "fix", and depth judged against parallel, not against powerlifting rules.
+ * before "fix", and depth judged against parallel, not against powerlifting rules. Checked on
+ * 13 of Coach Chanveer's own squats (2026-12-22): she lowers in 1.1 to 1.3 seconds, and the
+ * tracking alone can make a still heel look up to 0.12 lifted.
  */
 export function squatChecks(r: RepMeasure): RepCheck[] {
   const lean = r.torsoBottom - r.shinBottom;
@@ -416,26 +556,155 @@ export function squatChecks(r: RepMeasure): RepCheck[] {
     {
       key: "lowering",
       label: "Lowering speed",
-      level: r.downSec >= 1.5 ? "good" : r.downSec >= 1 ? "borderline" : "fix",
+      level: r.downSec >= 1 ? "good" : r.downSec >= 0.7 ? "borderline" : "fix",
       value: `${r.downSec} s down`,
-      aim: "about 2 seconds down",
+      aim: "1 to 2 seconds down, under control",
     },
     {
       key: "heels",
       label: "Heels down",
-      level:
-        r.heelLiftMax <= 0.08 ? "good" : r.heelLiftMax <= 0.15 ? "borderline" : "fix",
-      value: r.heelLiftMax <= 0.08 ? "heels stayed down" : "heels lifted",
+      level: r.heelLiftMax <= 0.12 ? "good" : r.heelLiftMax <= 0.2 ? "borderline" : "fix",
+      value: r.heelLiftMax <= 0.12 ? "heels stayed down" : "heels lifted",
       aim: "whole foot on the floor",
     },
     {
       key: "lockout",
       label: "Stand tall",
-      level: r.kneeTop >= 165 ? "good" : r.kneeTop >= 155 ? "borderline" : "note",
+      level: r.kneeTop >= 160 ? "good" : r.kneeTop >= 155 ? "borderline" : "note",
       value: `knee ${r.kneeTop}° at the top`,
       aim: "legs straight between reps",
     },
   ];
+}
+
+const grade = (ok: boolean, near: boolean, worst: CheckLevel = "fix"): CheckLevel =>
+  ok ? "good" : near ? "borderline" : worst;
+
+/** Glute bridge: hips up in line, feet placed well, a real pause, slow back down. */
+export function bridgeChecks(r: RepMeasure): RepCheck[] {
+  const up = r.peakFrom - r.start;
+  const down = round(r.end - r.peakTo, 1);
+  return [
+    {
+      key: "height",
+      label: "Hips up",
+      level: grade(r.hipPeak >= 162, r.hipPeak >= 150),
+      value: `hips ${r.hipPeak}° open at the top`,
+      aim: "a straight line from shoulders to knees",
+    },
+    {
+      key: "feet",
+      label: "Foot position",
+      level: grade(
+        r.kneePeak >= 70 && r.kneePeak <= 110,
+        r.kneePeak >= 58 && r.kneePeak <= 125,
+      ),
+      value: `knee ${r.kneePeak}° at the top`,
+      aim: "knees about over the ankles at the top",
+    },
+    {
+      key: "hold",
+      label: "Squeeze at the top",
+      level: grade(r.holdSec >= 0.8, r.holdSec >= 0.4, "note"),
+      value: `${round(r.holdSec, 1)} s pause`,
+      aim: "pause for about a second",
+    },
+    {
+      key: "lowering",
+      label: "Lowering speed",
+      level: grade(down >= 0.9, down >= 0.6),
+      value: `${down} s down (${round(up, 1)} s up)`,
+      aim: "slower down than up",
+    },
+  ];
+}
+
+/** Reverse lunge, judged on the front leg. */
+export function lungeChecks(r: RepMeasure): RepCheck[] {
+  return [
+    {
+      key: "depth",
+      label: "Depth",
+      level: grade(r.frontThigh <= 20, r.frontThigh <= 40),
+      value:
+        r.frontThigh <= 3
+          ? "front thigh level with the floor"
+          : `front thigh ${r.frontThigh}° above level`,
+      aim: "front thigh close to level with the floor",
+    },
+    {
+      key: "torso",
+      label: "Chest up",
+      level: grade(r.torsoBottom <= 30, r.torsoBottom <= 42),
+      value: `torso ${r.torsoBottom}° forward`,
+      aim: "tall, or leaning only a little forward",
+    },
+    {
+      key: "shins",
+      label: "Front shin",
+      level: grade(r.frontShin <= 28, r.frontShin <= 40),
+      value: `front shin ${r.frontShin}° forward`,
+      aim: "front heel down, knee over the foot",
+    },
+    {
+      key: "lowering",
+      label: "Lowering speed",
+      level: grade(r.downSec >= 0.8, r.downSec >= 0.6),
+      value: `${r.downSec} s down`,
+      aim: "a slow, steady step back and down",
+    },
+  ];
+}
+
+/** Hip hinge: the hips do the work. One side camera cannot see a rounded back, so we say nothing about it. */
+export function hingeChecks(r: RepMeasure): RepCheck[] {
+  return [
+    {
+      key: "depth",
+      label: "Hips back",
+      level: grade(r.hipPeak <= 115, r.hipPeak <= 135),
+      value: `hips folded to ${r.hipPeak}°`,
+      aim: "chest well forward, hips pushed back",
+    },
+    {
+      key: "knees",
+      label: "Soft knees",
+      level: grade(
+        r.kneePeak >= 135 && r.kneePeak <= 174,
+        r.kneePeak >= 120 && r.kneePeak <= 179,
+      ),
+      value: `knee ${r.kneePeak}° at the bottom`,
+      aim: "a small bend that stays the same (not a squat)",
+    },
+    {
+      key: "shins",
+      label: "Shins still",
+      level: grade(r.shinBottom <= 14, r.shinBottom <= 22),
+      value: `shins ${r.shinBottom}° from upright`,
+      aim: "shins nearly upright",
+    },
+    {
+      key: "lowering",
+      label: "Lowering speed",
+      level: grade(r.downSec >= 1, r.downSec >= 0.7),
+      value: `${r.downSec} s down`,
+      aim: "1 to 2 seconds down, under control",
+    },
+    {
+      key: "lockout",
+      label: "Stand tall",
+      level: grade(r.hipRest >= 162, r.hipRest >= 152, "note"),
+      value: `hips ${r.hipRest}° open at the top`,
+      aim: "finish standing tall",
+    },
+  ];
+}
+
+export function formChecks(r: RepMeasure, exercise: FormExercise): RepCheck[] {
+  if (exercise === "bridge") return bridgeChecks(r);
+  if (exercise === "lunge") return lungeChecks(r);
+  if (exercise === "hinge") return hingeChecks(r);
+  return squatChecks(r);
 }
 
 const PENALTY: Record<CheckLevel, number> = { good: 0, note: 2, borderline: 6, fix: 15 };
@@ -444,7 +713,7 @@ export function repScore(checks: RepCheck[]): number {
   return Math.max(0, 100 - checks.reduce((s, c) => s + PENALTY[c.level], 0));
 }
 
-/** The coach's reference, saved once from her lesson video. */
+/** The coach's reference reps, read from her own lesson video (numbers only, never video). */
 export interface FormReference {
   exercise: FormExercise;
   lessonId: string;
@@ -453,25 +722,8 @@ export interface FormReference {
   end: number;
   savedAt: string;
   reps: number;
-  thighBottom: number;
-  torsoBottom: number;
-  shinBottom: number;
-  downSec: number;
-  upSec: number;
-  /** Her bottom position, for the side-by-side stick figure. */
-  pose: StickPose | null;
-}
-
-export interface MatchItem {
-  label: string;
-  hers: string;
-  coach: string;
-  diff: string;
-  close: boolean;
-}
-export interface FormMatch {
-  percent: number;
-  items: MatchItem[];
+  /** Her whole rep as body angles, one entry per style (for example with and without weights). */
+  motions: CoachMotion[];
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -489,176 +741,85 @@ export function summarizeReps(reps: RepMeasure[]) {
 }
 
 /**
- * "Move like Chanveer": how close her average rep is to the coach's. Each part loses points
- * the further it is from the coach (depth and chest matter most), floored at 0.
+ * Is she filmed from the side? From the front her shoulders are wide apart in the picture
+ * (about 0.7 of her torso; from the side 0.1 to 0.4), and none of the angles would be true.
  */
-export function compareToReference(
-  reps: RepMeasure[],
-  ref: Pick<FormReference, "thighBottom" | "torsoBottom" | "downSec" | "upSec">,
-): FormMatch {
-  const s = summarizeReps(reps);
-  const parts = [
-    {
-      label: "Depth (thigh angle)",
-      hers: `${s.thighBottom}°`,
-      coach: `${ref.thighBottom}°`,
-      gap: s.thighBottom - ref.thighBottom,
-      unit: "°",
-      tol: 10,
-      weight: 0.35,
-      span: 45,
-      word: (g: number) => (g > 0 ? "higher" : "lower"),
-    },
-    {
-      label: "Torso lean",
-      hers: `${s.torsoBottom}°`,
-      coach: `${ref.torsoBottom}°`,
-      gap: s.torsoBottom - ref.torsoBottom,
-      unit: "°",
-      tol: 8,
-      weight: 0.3,
-      span: 35,
-      word: (g: number) => (g > 0 ? "more forward" : "more upright"),
-    },
-    {
-      label: "Lowering time",
-      hers: `${s.downSec} s`,
-      coach: `${ref.downSec} s`,
-      gap: s.downSec - ref.downSec,
-      unit: " s",
-      tol: 0.4,
-      weight: 0.2,
-      span: 2,
-      word: (g: number) => (g > 0 ? "slower" : "faster"),
-    },
-    {
-      label: "Standing up time",
-      hers: `${s.upSec} s`,
-      coach: `${ref.upSec} s`,
-      gap: s.upSec - ref.upSec,
-      unit: " s",
-      tol: 0.4,
-      weight: 0.15,
-      span: 2,
-      word: (g: number) => (g > 0 ? "slower" : "faster"),
-    },
-  ];
-  let percent = 0;
-  const items: MatchItem[] = parts.map((p) => {
-    const off = Math.max(0, Math.abs(p.gap) - p.tol);
-    percent += p.weight * Math.max(0, 1 - off / p.span);
-    const close = Math.abs(p.gap) <= p.tol;
-    const g = round(Math.abs(p.gap), p.unit === " s" ? 1 : 0);
-    return {
-      label: p.label,
-      hers: p.hers,
-      coach: p.coach,
-      close,
-      diff: close ? "same as the coach" : `${g}${p.unit} ${p.word(p.gap)}`,
-    };
-  });
-  return { percent: Math.round(percent * 100), items };
+export function filmedFromSide(frames: FormFrame[], aspect: number): boolean {
+  const wide: number[] = [];
+  for (const { p } of frames) {
+    if (!p) continue;
+    const d = (i: number, j: number) =>
+      Math.hypot((p[i]!.x - p[j]!.x) * aspect, p[i]!.y - p[j]!.y);
+    const torso = (d(11, 23) + d(12, 24)) / 2;
+    if (torso > 0.02) wide.push(d(11, 12) / torso);
+  }
+  if (!wide.length) return true;
+  wide.sort((a, b) => a - b);
+  return wide[wide.length >> 1]! < 0.55;
 }
 
-/** A stick figure in a small box: side-on, facing right, scaled so the leg is 1 unit long. */
-export interface StickPose {
-  shoulder: Pt;
-  hip: Pt;
-  knee: Pt;
-  ankle: Pt;
-  toe: Pt;
-}
-
-export function stickPose(
-  frame: FormFrame,
+/** Everything the screen, the share video and the AI report need, from the raw frames. */
+export function analyzeForm(
+  raw: FormFrame[],
   aspect: number,
-  side: Side,
-): StickPose | null {
-  if (!frame.p) return null;
-  const g = (k: keyof typeof P) => {
-    const q = frame.p![P[k][side]];
-    return q ? { x: q.x * aspect, y: q.y } : null;
-  };
-  const s = g("shoulder");
-  const h = g("hip");
-  const k = g("knee");
-  const a = g("ankle");
-  const t = g("toe");
-  if (!s || !h || !k || !a || !t) return null;
-  const leg = Math.hypot(h.x - k.x, h.y - k.y) + Math.hypot(k.x - a.x, k.y - a.y) || 1;
-  const flip = t.x < a.x ? -1 : 1; // make the toes point right
-  const n = (q: Pt) => ({
-    x: round(((q.x - a.x) * flip) / leg, 3),
-    y: round((q.y - a.y) / leg, 3),
-  });
-  return { shoulder: n(s), hip: n(h), knee: n(k), ankle: n(a), toe: n(t) };
-}
-
-/** The frame closest to a given time. */
-export function frameAt(frames: FormFrame[], t: number): FormFrame | null {
-  let best: FormFrame | null = null;
-  for (const f of frames)
-    if (f.p && (!best || Math.abs(f.t - t) < Math.abs(best.t - t))) best = f;
-  return best;
-}
-
-/** The leg the camera sees best in one frame. */
-function bestSide(f: FormFrame): Side {
-  if (!f.p) return 0;
-  const c = (side: Side) =>
-    (["hip", "knee", "ankle"] as const).reduce(
-      (s, k) => s + (f.p![P[k][side]]?.v ?? 0),
-      0,
-    );
-  return c(1) > c(0) ? 1 : 0;
-}
-
-/** Everything the screen and the AI report need, from the raw frames. */
-export function analyzeSquat(frames: FormFrame[], aspect: number) {
+  exercise: FormExercise = "squat",
+) {
+  // Lying down, the model's 3D points lag behind the picture (seen on Coach Chanveer's own
+  // bridges: hips lifted in the picture, still low in 3D), so the bridge uses the picture.
+  const flat = exercise === "bridge";
+  const frames = flat
+    ? raw.map((f) => ({
+        t: f.t,
+        p: f.p && f.p.map((q) => ({ x: q.x, y: q.y, v: q.v })),
+      }))
+    : raw;
   const info: MeasureInfo = { mode: "2d", tilt: 0, used: 0 };
-  const measures = measureFrames(frames, aspect, undefined, 0.5, info);
-  const reps = findReps(measures);
+  const measures = measureFrames(frames, aspect, undefined, 0.5, info, exercise);
+  const reps = findReps(measures, exercise);
   const scored = reps.map((r) => {
-    const checks = squatChecks(r);
+    const checks = formChecks(r, exercise);
     return { ...r, checks, score: repScore(checks) };
   });
-  const found = frames.filter((f) => f.p).length;
-  // The deepest rep is the one to draw.
-  const deepest = reps.length
-    ? reps.reduce((a, b) => (b.thighBottom < a.thighBottom ? b : a))
-    : null;
-  const bottomFrame = deepest ? frameAt(frames, deepest.bottom) : null;
-  const pose = bottomFrame ? stickPose(bottomFrame, aspect, bestSide(bottomFrame)) : null;
   const first = reps[0];
   const last = reps[reps.length - 1];
   const series = cleanSeries(measures);
+  const main = SIGNAL[exercise].of;
+  const peakOf = (r: RepMeasure) =>
+    exercise === "bridge"
+      ? -r.hipPeak
+      : exercise === "hinge"
+        ? r.hipPeak
+        : exercise === "lunge"
+          ? r.frontThigh
+          : r.thighBottom;
   return {
+    exercise,
     side: "both" as const,
     framesAnalysed: frames.length,
-    framesWithBody: found,
+    framesWithBody: frames.filter((f) => f.p).length,
     measure: info,
     /** The cleaned angles over time, for the "how we measured" chart. */
     trace: measures.map((x, i) => ({
       t: x.t,
-      knee: round(series.knee[i]!),
-      thigh: round(series.thigh[i]!),
+      main: round(series[main][i]!),
       torso: round(series.torso[i]!),
     })),
+    main,
     reps: scored,
     average: scored.length ? Math.round(avg(scored.map((r) => r.score))) : 0,
     summary: summarizeReps(reps),
-    pose,
-    /** Did depth or speed slip by the last rep? */
+    motion: readMotion(frames, aspect, reps, exercise),
+    /** Did range or speed slip by the last rep? */
     fatigue:
       first && last && reps.length >= 3
         ? {
-            depthDrop: round(last.thighBottom - first.thighBottom),
+            depthDrop: round(peakOf(last) - peakOf(first)),
             upSlower: round(last.upSec - first.upSec, 2),
           }
         : null,
   };
 }
-export type SquatAnalysis = ReturnType<typeof analyzeSquat>;
+export type FormAnalysis = ReturnType<typeof analyzeForm>;
 
 /** Testers for this prototype: the same email list format as the Nutrition testers. */
 export const FORM_CHECK_SETTING = "form_check_testers";

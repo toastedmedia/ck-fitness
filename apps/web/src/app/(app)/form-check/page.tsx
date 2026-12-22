@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FORM_EXERCISES } from "@ck/core";
 import { Button, Card, Cap } from "@/components/app/ui";
 import { FormCheck } from "@/components/form-check/FormCheck";
 import { formCheckGate, loadReferences } from "@/lib/form-check";
@@ -37,8 +38,13 @@ export default async function FormCheckPage() {
       .from("lessons")
       .select("id,title,program_sections(title,programs(title))")
       .not("video_key", "is", null)
-      .ilike("title", "%squat%")
-      .limit(60),
+      .or(
+        Object.values(FORM_EXERCISES)
+          .flatMap((e) => e.lesson)
+          .map((w) => `title.ilike.%${w}%`)
+          .join(","),
+      )
+      .limit(200),
   ]);
   const list = (
     (lessons ?? []) as unknown as {
@@ -57,14 +63,13 @@ export default async function FormCheckPage() {
         <Cap>Private test · only you can see this</Cap>
         <h1 className="mt-1 text-xl font-bold text-brand">Move like Chanveer</h1>
         <p className="mt-1 text-sm text-muted">
-          Film a few squats from the side. Your phone finds 33 points on your body,
-          measures each rep and compares it with Coach Chanveer&apos;s own squats from the
-          lesson video. The video stays on your phone; only the numbers are sent for the
-          written report.
+          Film a few reps from the side. You see Coach Chanveer&apos;s own movement in
+          gold on your video, fitted to your height and your pace, and how close you are.
+          The video stays on your phone; only the numbers are sent for the written report.
         </p>
       </div>
       <FormCheck
-        reference={refs.squat ?? null}
+        references={refs}
         lessons={list}
         firstName={a.profile?.first_name ?? ""}
       />
