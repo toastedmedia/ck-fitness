@@ -10,7 +10,7 @@ Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices o
 | 1.0     | 7     | First release                                  | Replaced by later versions                                  |
 | 1.0.1   | 11    | Push notifications                             | Released 2026-11-30. Never use build 10: it crashes on open |
 | 1.0.2   | 18    | Apple Health, email links open the app         | Live on the App Store since 2026-12-02                      |
-| 1.0.3   | 21    | Offline screen retries the live site by itself | In TestFlight (2026-12-21); not submitted for review        |
+| 1.0.3   | 21    | Offline screen retries the live site by itself | TestFlight only; review withdrawn 2026-12-22 (optional)     |
 
 ## Shipping an update
 

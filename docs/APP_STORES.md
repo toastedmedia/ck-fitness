@@ -6,7 +6,7 @@ Bundle / package id: `com.chardikalafitness.app`. Builds run in the cloud (Codem
 ## Model (current, since 3 Nov 2026)
 
 The app is **free** and nothing is sold in it or for it: studio clients get the Member Library free, switched on by staff. Status:
-**iOS 1.0 live on the App Store (29 Nov 2026)**, 1.0.1 (push) in review, 1.0.2 (Apple Health) tested. Android waits for Google Play.
+**iOS 1.0 live on the App Store (29 Nov 2026)**, 1.0.2 live since 2 Dec 2026, 1.0.3 in TestFlight only. Android waits for Google Play.
 
 ## Earlier plan, for when selling returns (13 Oct 2026)
 
