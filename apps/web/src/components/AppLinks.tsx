@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { appLinkPath } from "@ck/core";
+import { openWhenLoaded } from "@/lib/open-when-loaded";
 
 /**
  * Inside the iPhone app: when the phone opens the app from a link (an email button, a confirmation link,
@@ -31,9 +32,8 @@ export function AppLinks() {
       const plugin = registerPlugin<AppPlugin>("App");
       const h = await plugin.addListener("appUrlOpen", ({ url }) => {
         const path = appLinkPath(url);
-        if (!path) return;
-        const here = `${location.pathname}${location.search}${location.hash}`;
-        if (path !== here) location.assign(path);
+        // After the first page finishes loading (a cold start would otherwise show the offline screen).
+        if (path) openWhenLoaded(path);
       });
       if (stopped) void h.remove();
       else handle = h;

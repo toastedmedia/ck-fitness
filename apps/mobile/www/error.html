@@ -17,7 +17,26 @@
       <b>CK</b>
       <h1>You appear to be offline</h1>
       <p>CK Fitness needs an internet connection. Check your Wi-Fi or mobile data, then try again.</p>
-      <button type="button" onclick="location.href='/'">Try again</button>
+      <button type="button" onclick="openApp()">Try again</button>
     </main>
+    <script>
+      // The app shell shows this page whenever a page load fails, including a load that was only
+      // interrupted while the phone was online (2026-12-21: a notification tap from a closed app).
+      // "Try again" must go back to the live site: "/" here is the app's own blank placeholder page.
+      var APP = "https://app.chardikalafitness.com/";
+      function openApp() { location.replace(APP); }
+      // Online: try again by itself, at most twice a minute, so an interrupted load just reloads.
+      try {
+        var now = Date.now();
+        var tries = JSON.parse(sessionStorage.getItem("ck-retry") || "[]").filter(function (t) { return now - t < 60000; });
+        if (navigator.onLine && tries.length < 2) {
+          tries.push(now);
+          sessionStorage.setItem("ck-retry", JSON.stringify(tries));
+          setTimeout(openApp, 600);
+        }
+      } catch (e) {}
+      // Coming back online also retries.
+      window.addEventListener("online", openApp);
+    </script>
   </body>
 </html>

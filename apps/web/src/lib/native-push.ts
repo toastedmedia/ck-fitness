@@ -1,4 +1,5 @@
 "use client";
+import { openWhenLoaded } from "./open-when-loaded";
 
 /**
  * Native push inside the iPhone app (1.0.1 and later, which include the Capacitor push plugin).
@@ -61,11 +62,12 @@ async function listen(loaded: Loaded) {
   await p.addListener("registrationError", (e) =>
     console.error("push registration", e.error),
   );
-  // Tapping a notification opens the page it is about (only our own pages).
+  // Tapping a notification opens the page it is about (only our own pages). When the tap started the
+  // app from closed, wait for the first page to finish loading (see open-when-loaded.ts).
   await p.addListener("pushNotificationActionPerformed", ({ notification }) => {
     const link = (notification.data as { link?: unknown } | undefined)?.link;
     if (typeof link === "string" && link.startsWith("/") && !link.startsWith("//"))
-      window.location.assign(link);
+      openWhenLoaded(link);
   });
 }
 
