@@ -3,13 +3,14 @@
 Bundle id `com.chardikalafitness.app` · name **Chardikala Fitness** (home-screen label "Chardikala") · iPhone only · builds run in Codemagic (no Mac needed).
 Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices or buy buttons inside it.
 
-## Current releases (2026-11-29)
+## Current releases (2026-12-21)
 
-| Version | Build | What               | Status                                                        |
-| ------- | ----- | ------------------ | ------------------------------------------------------------- |
-| 1.0     | 7     | First release      | Live on the App Store                                         |
-| 1.0.1   | 11    | Push notifications | Live since 2026-11-30. Never use build 10: it crashes on open |
-| 1.0.2   | 14    | Apple Health       | Tested in TestFlight; ready to submit                         |
+| Version | Build | What                                           | Status                                                      |
+| ------- | ----- | ---------------------------------------------- | ----------------------------------------------------------- |
+| 1.0     | 7     | First release                                  | Replaced by later versions                                  |
+| 1.0.1   | 11    | Push notifications                             | Released 2026-11-30. Never use build 10: it crashes on open |
+| 1.0.2   | 18    | Apple Health, email links open the app         | Live on the App Store since 2026-12-02                      |
+| 1.0.3   | 21    | Offline screen retries the live site by itself | In TestFlight (2026-12-21); not submitted for review        |
 
 ## Shipping an update
 
@@ -18,7 +19,11 @@ Rules the app follows: see `docs/APP_STORES.md`. In short: free app, no prices o
 3. Check the Publishing step says "UPLOAD SUCCEEDED"; wait for processing in App Store Connect -> TestFlight (internal group "Team").
 4. Test on a real iPhone, then App Store Connect -> + new version -> What's New, build, review notes -> Add for Review -> Submit.
 5. Build notes learned the hard way: Xcode 27 needs iOS 15+ and the scene life cycle (both done by `patch-ios.sh`); a Capacitor
-   plugin must never be awaited or returned from an async function; Health needs both purpose strings.
+   plugin must never be awaited or returned from an async function; Health needs both purpose strings; never start a
+   full page load while the first page is still loading (Capacitor shows its offline screen for ANY failed load,
+   cancelled ones included): use `openWhenLoaded` (`apps/web/src/lib/open-when-loaded.ts`).
+6. Codemagic's free queue can wait hours: build and upload from the Mac instead with
+   `apps/mobile/scripts/build-ios-local.sh` (App Store Connect API key; BUILD higher than the last upload).
 
 ## First-time owner steps, in order (done)
 

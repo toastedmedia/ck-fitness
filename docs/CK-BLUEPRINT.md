@@ -115,15 +115,16 @@ Avatar menu -> **Help and how-to** (or Profile -> How-to guides): 16 topics with
 
 ### Common problems
 
-| Problem                | Fix                                                                       |
-| ---------------------- | ------------------------------------------------------------------------- |
-| No confirmation email  | Check spam; staff: Users -> name -> **Resend confirmation email**         |
-| Forgot password        | Login -> Forgot password -> the email link opens the app to set a new one |
-| A training is locked   | **Ask about member access**; the team replies and switches it on          |
-| No phone notifications | iPhone Settings -> Chardikala -> Notifications; Profile -> Notifications  |
-| Steps stay at 0        | Health app -> Apps -> Chardikala -> Steps and Weight on; open the app     |
-| Video buffering        | Wait a few seconds while quality adjusts; check the connection            |
-| App looks old          | Update from the App Store (1.0.2 or newer)                                |
+| Problem                                           | Fix                                                                                       |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| No confirmation email                             | Check spam; staff: Users -> name -> **Resend confirmation email**                         |
+| Forgot password                                   | Login -> Forgot password -> the email link opens the app to set a new one                 |
+| A training is locked                              | **Ask about member access**; the team replies and switches it on                          |
+| No phone notifications                            | iPhone Settings -> Chardikala -> Notifications; Profile -> Notifications                  |
+| "You appear to be offline" but the internet works | Close the app fully and open it again; update to the newest app (1.0.3 retries by itself) |
+| Steps stay at 0                                   | Health app -> Apps -> Chardikala -> Steps and Weight on; open the app                     |
+| Video buffering                                   | Wait a few seconds while quality adjusts; check the connection                            |
+| App looks old                                     | Update from the App Store (1.0.2 or newer)                                                |
 
 ## Part 2: for staff (Admin)
 
