@@ -105,6 +105,48 @@ describe("members only see their own rows", () => {
     ).rejects.toThrow();
   });
 
+  it("members cannot change their profile email or lift a community ban", async () => {
+    for (const set of [
+      "email = 'someone.else@example.com'",
+      "community_banned = true",
+      "community_muted_until = now()",
+    ])
+      await expect(
+        asUser(db, A, () =>
+          db.query(`update public.profiles set ${set} where user_id = $1`, [A]),
+        ),
+      ).rejects.toThrow();
+    // Ordinary fields still work.
+    await asUser(db, A, () =>
+      db.query("update public.profiles set first_name = 'Ann' where user_id = $1", [A]),
+    );
+    // The server (no signed-in member) may still change them.
+    await db.query(
+      "update public.profiles set community_banned = true where user_id = $1",
+      [A],
+    );
+    await db.query(
+      "update public.profiles set community_banned = false where user_id = $1",
+      [A],
+    );
+  });
+
+  it("refuses an unknown time zone on a profile", async () => {
+    await expect(
+      db.query("update public.profiles set timezone = 'Not/AZone' where user_id = $1", [
+        A,
+      ]),
+    ).rejects.toThrow();
+    await db.query(
+      "update public.profiles set timezone = 'America/Toronto' where user_id = $1",
+      [A],
+    );
+    await db.query(
+      "update public.profiles set timezone = 'America/Vancouver' where user_id = $1",
+      [A],
+    );
+  });
+
   it("members cannot write their own risk state", async () => {
     await expect(
       asUser(db, A, () =>
