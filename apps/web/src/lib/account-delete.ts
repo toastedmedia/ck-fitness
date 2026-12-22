@@ -19,7 +19,17 @@ export async function deleteAccount(userId: string): Promise<DeleteResult> {
     .maybeSingle();
   if (m?.provider === "stripe" && m.provider_subscription_id) {
     try {
-      await stripeClient().subscriptions.cancel(m.provider_subscription_id);
+      const stripe = stripeClient();
+      // A subscription that already ended cannot be cancelled again (Stripe refuses), and nothing
+      // more will be charged, so the account can go.
+      const sub = await stripe.subscriptions
+        .retrieve(m.provider_subscription_id)
+        .catch((e: { code?: string }) => {
+          if (e?.code === "resource_missing") return null;
+          throw e;
+        });
+      if (sub && !["canceled", "incomplete_expired"].includes(sub.status))
+        await stripe.subscriptions.cancel(sub.id);
     } catch (e) {
       console.error("could not cancel subscription before deletion", e);
       return "billing";
