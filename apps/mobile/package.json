@@ -1,6 +1,6 @@
 {
   "name": "mobile",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "CK Fitness iPhone and Android app shell (Capacitor). Loads the live web app.",
   "scripts": {

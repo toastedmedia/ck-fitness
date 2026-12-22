@@ -14,6 +14,14 @@ export async function requireUser() {
 
 /** Only allow redirects to paths inside this app. */
 export function safeNext(next: string | null | undefined, fallback = "/home"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return fallback;
+  // Browsers read "/\evil.com" like "//evil.com" (another site), so backslashes and control
+  // characters are refused too.
+  if (
+    !next ||
+    !next.startsWith("/") ||
+    next.startsWith("//") ||
+    /[\\\u0000-\u001f]/.test(next)
+  )
+    return fallback;
   return next;
 }

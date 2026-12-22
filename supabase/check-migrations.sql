@@ -1,4 +1,4 @@
--- CK Fitness: checks that every database change (0001 to 0054; 0040 only changes a storage setting and is not listed) is applied. Read-only, safe to run any time.
+-- CK Fitness: checks that every database change (0001 to 0057; 0040 only changes a storage setting and is not listed) is applied. Read-only, safe to run any time.
 with need(mig, kind, tbl, col) as (values
   ('0001','table','profiles',null),('0001','table','staff_roles',null),('0001','table','app_settings',null),('0001','table','admin_audit_log',null),
   ('0002','table','onboarding_profiles',null),('0002','table','notification_preferences',null),
@@ -56,7 +56,8 @@ with need(mig, kind, tbl, col) as (values
   ('0053','column','memberships','manual_monthly'),
   ('0054','table','whatsapp_settings',null),('0054','table','whatsapp_threads',null),('0054','table','whatsapp_messages',null),
   ('0055','table','kb_guides',null),('0055','table','assistant_feedback',null),('0055','table','assistant_reviews',null),
-  ('0056','column','program_sections','description'),('0056','column','program_sections','image_path')
+  ('0056','column','program_sections','description'),('0056','column','program_sections','image_path'),
+  ('0057','func_has','profiles_guard_locked','pg_timezone_names')
 ), found as (
   select n.*, case n.kind
     when 'table' then exists (select 1 from information_schema.tables t where t.table_schema='public' and t.table_name=n.tbl)
