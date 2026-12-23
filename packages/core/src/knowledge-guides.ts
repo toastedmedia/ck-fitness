@@ -34,7 +34,7 @@ export const BASE_GUIDES: Guide[] = [
     at: ["/admin"],
     keywords: "daily routine morning every day what do i do today checklist",
     steps: [
-      "Today: work through Do these first.",
+      "Today: contact the people under Contact today, then work through Do these first.",
       "Call list: call the first names, then save each call (Talked, Left voicemail, No answer or Wrong number) with a short note.",
       "Support inbox: reply to every open request the same day.",
       "Calendar: check today's consultations. Afterwards mark each one Done or No-show.",
@@ -183,6 +183,25 @@ export const BASE_GUIDES: Guide[] = [
       "Drag the card to the right column if the stage did not move by itself.",
     ],
     note: "Reply the same day. The Assistant usually has a first reply ready for you.",
+  },
+  {
+    slug: "hottest-leads",
+    place: "people",
+    title: "Contact the 5 hottest leads",
+    who: ["owner", "admin", "coach"],
+    minutes: 3,
+    href: "/admin",
+    at: [],
+    keywords:
+      "hot hottest leads sales today five 5 contact close checkout opened did not pay follow up who to call",
+    steps: [
+      "Open Today. Contact today is at the top: up to 5 people, the most likely to join first.",
+      "Read why each person is there, such as opened checkout, asked about membership or trained twice.",
+      "Press WhatsApp to open a first message you can change, or Call.",
+      "Choose what happened, add a short note and press Save. That person leaves the list and the next one moves up until 5 are done.",
+      "Someone you reached rests for 7 days, unless they open checkout or ask again. No answer comes back tomorrow.",
+    ],
+    note: "Do not tell people what you saw them open. Ask about their goal instead.",
   },
   {
     slug: "became-client",

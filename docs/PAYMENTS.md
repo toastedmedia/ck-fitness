@@ -70,6 +70,19 @@ that already has a schedule, or is not on the $49.99 price (or the old $49 one),
 the `memberships` table is provider-agnostic (`provider`, `source`), so Apple purchases can be added in Phase 2 either through
 Apple's server notifications or RevenueCat, without changing any access check. This is the "smallest safe alternative" to guide §3/§10.
 
+## The join address (2026-12-23)
+
+Send people to **`https://app.chardikalafitness.com/membership/join`** (Winter Challenge: add `?o=winter`), not to the
+Stripe address. It records who opened checkout, then opens the same Stripe payment link with the email filled in.
+
+- Signed in, or coming from a button in our emails: straight to Stripe.
+- Anyone else: a short page asks for first name and email (phone optional), or **Skip and go to payment**. They become a lead.
+- Email buttons that hold the Stripe link are turned into a personal join link when the email is sent.
+- Saved as the events `checkout_opened` and `checkout_paid`, and as a line on the lead. Admin -> Today -> **Contact today**
+  shows the people who opened it and did not pay.
+- Prices, codes and the Stripe links are unchanged. Raw Stripe links still work but we cannot tell who opened them, and
+  checkouts opened before this change cannot be traced to a person.
+
 ## How it works
 
 1. Member opens **Membership** and taps _Continue to secure checkout_ -> `POST /api/stripe/checkout` creates a Stripe Checkout session

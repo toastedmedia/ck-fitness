@@ -119,7 +119,7 @@
     } else if (/apps\.apple\.com\//i.test(href)) {
       meta("Lead", { content_name: "App Store link" });
       ev("generate_lead", { method: "app_store_link" });
-    } else if (/buy\.stripe\.com\/28E3cve5Q2J76WXd2aawo0y/i.test(href)) {
+    } else if (/buy\.stripe\.com\/28E3cve5Q2J76WXd2aawo0y|\/membership\/join(\?(?!.*o=winter)|$)/i.test(href)) {
       meta("InitiateCheckout", { value: 249.98, currency: "CAD", content_name: "CK Membership" });
       ev("begin_checkout", { value: 249.98, currency: "CAD", items: [{ item_name: "CK Membership" }] });
     } else if (/buy\.stripe\.com\//i.test(href)) {

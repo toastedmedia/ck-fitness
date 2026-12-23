@@ -84,3 +84,6 @@ Database rules `staff_can_view_client()` / `staff_can_view_photos()` / `staff_ca
 | Monday look-back (counts and suggestions)                                         | assistant_reviews  | Server only; owners and admins                            |
 
 Staff are asked not to write member details in guides or corrections.
+
+**Opened checkout (2026-12-23):** `analytics_events` keeps `checkout_opened` and `checkout_paid` with the account or lead id and
+which offer, never card or payment details. Name, email and phone typed before payment are saved as a lead in `crm_contacts`.

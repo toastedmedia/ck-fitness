@@ -13,10 +13,12 @@ import {
 } from "@ck/core";
 import { StatCard } from "@/components/admin/StatCard";
 import { Ring, TrendChart } from "@/components/admin/TrendChart";
-import { H1, Panel, btnCls } from "@/components/admin/ui";
+import { HotLeads } from "@/components/admin/HotLeads";
+import { Flash, H1, Panel, btnCls } from "@/components/admin/ui";
 import { ALL_STAFF, OPS, SUPPORT, requireStaff } from "@/lib/admin";
 import { loadInbox } from "@/lib/assistant/inbox";
 import { waitingCount } from "@/lib/assistant/learning";
+import { loadHotLeads } from "@/lib/hot-leads";
 import { loadAttention, loadDashboard, loadTopicCounts } from "@/lib/dashboard";
 
 export const metadata: Metadata = { title: "Today" };
@@ -45,7 +47,7 @@ const hello = (now: Date) => {
 export default async function AdminToday({
   searchParams,
 }: {
-  searchParams: Promise<{ r?: string }>;
+  searchParams: Promise<{ r?: string; hot?: string }>;
 }) {
   const sp = await searchParams;
   const range = dashRange(sp.r);
@@ -54,7 +56,7 @@ export default async function AdminToday({
   const can = (allowed: readonly StaffRole[]) => roles.some((r) => allowed.includes(r));
   const now = new Date();
   const today = dayKey(now, TZ);
-  const [d, att, me, due, inbox, asked] = await Promise.all([
+  const [d, att, me, due, inbox, asked, hot] = await Promise.all([
     loadDashboard(db, range, now),
     loadAttention(db, now),
     db.from("profiles").select("first_name").eq("user_id", user.id).maybeSingle(),
@@ -65,6 +67,12 @@ export default async function AdminToday({
       .lte("due_at", zonedTime(today, "23:59", TZ).toISOString()),
     ops ? loadInbox(db).catch(() => []) : [],
     ops ? waitingCount(db) : 0,
+    can(PEOPLE)
+      ? loadHotLeads(db, now).catch((e: Error) => {
+          console.error("hot leads failed", e.message);
+          return null;
+        })
+      : null,
   ]);
   const ready = inbox.filter((i) => i.state === "pending").length;
   const topics = await loadTopicCounts(db, d.window.start, d.window.end);
@@ -183,6 +191,12 @@ export default async function AdminToday({
         {hello(now)}
         {first ? `, ${first}` : ""}
       </H1>
+
+      {sp.hot === "saved" ? <Flash>Saved. On to the next one.</Flash> : null}
+      {sp.hot === "error" ? (
+        <Flash bad>That did not save. Pick what happened and try again.</Flash>
+      ) : null}
+      {hot ? <HotLeads people={hot.people} done={hot.done} /> : null}
 
       <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
         <Panel hot title="Do these first">

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { offerOfLink, promoOf } from "@ck/core";
 
 /** Signed links for counting clicks and opens, and checking Resend's delivery messages. */
 const secret = () => process.env.CRON_SECRET ?? "";
@@ -46,6 +47,37 @@ export function verifyOpen(q: URLSearchParams) {
   const [c, p, s] = ["c", "p", "s"].map((k) => q.get(k) ?? "");
   if (!secret() || !UUID.test(c!) || !UUID.test(p!)) return null;
   return same(s!, mac(`open:${c}:${p}`)) ? { campaign: c!, contact: p! } : null;
+}
+
+/**
+ * One of our Stripe payment links in an email becomes our own join address for that person, so we
+ * know who opened checkout. Any other address (and any without a signing secret) stays as it is.
+ */
+export function personalJoinLink(
+  base: string,
+  url: string,
+  who: { kind: "lead" | "member"; id: string },
+): string {
+  const offer = offerOfLink(url);
+  if (!offer || !secret()) return url;
+  const q = new URLSearchParams({
+    o: offer,
+    k: who.kind,
+    p: who.id,
+    s: mac(`join:${who.kind}:${who.id}`),
+  });
+  const promo = promoOf(new URL(url.trim()).searchParams.get("prefilled_promo_code"));
+  if (promo) q.set("code", promo);
+  return `${base}/membership/join?${q}`;
+}
+
+/** Who a join link was sent to, only when the signature is ours. */
+export function verifyJoin(q: URLSearchParams) {
+  const [k, p, s] = ["k", "p", "s"].map((x) => q.get(x) ?? "");
+  if (!secret() || (k !== "lead" && k !== "member") || !UUID.test(p!)) return null;
+  return same(s!, mac(`join:${k}:${p}`))
+    ? { kind: k as "lead" | "member", id: p! }
+    : null;
 }
 
 /** Resend signs its webhooks the Svix way: HMAC of "id.timestamp.body" with the whsec_ key. */

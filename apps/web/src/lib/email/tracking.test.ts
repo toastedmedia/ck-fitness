@@ -5,6 +5,8 @@ import {
   verifyClick,
   verifyOpen,
   openUrl,
+  personalJoinLink,
+  verifyJoin,
   verifyResendWebhook,
 } from "./tracking";
 
@@ -39,5 +41,31 @@ describe("Resend webhook signature", () => {
     expect(verifyResendWebhook(`whsec_${key}`, h, body + " ", 1100)).toBe(false);
     expect(verifyResendWebhook(`whsec_${key}`, h, body, 2000)).toBe(false);
     expect(verifyResendWebhook("", h, body, 1100)).toBe(false);
+  });
+});
+
+describe("join links in emails", () => {
+  const LINK = "https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y";
+  it("turns our payment link into a personal one and reads it back", () => {
+    const u = new URL(
+      personalJoinLink("https://app.test", `${LINK}?prefilled_promo_code=CKHALF`, {
+        kind: "lead",
+        id: P,
+      }),
+    );
+    expect(u.pathname).toBe("/membership/join");
+    expect(u.searchParams.get("code")).toBe("CKHALF");
+    expect(verifyJoin(u.searchParams)).toEqual({ kind: "lead", id: P });
+    u.searchParams.set("p", C);
+    expect(verifyJoin(u.searchParams)).toBeNull();
+    u.searchParams.set("p", P);
+    u.searchParams.set("k", "member");
+    expect(verifyJoin(u.searchParams)).toBeNull();
+  });
+  it("leaves every other address alone", () => {
+    for (const url of ["/consult", "https://buy.stripe.com/other", ""])
+      expect(personalJoinLink("https://app.test", url, { kind: "lead", id: P })).toBe(
+        url,
+      );
   });
 });

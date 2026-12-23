@@ -12,6 +12,7 @@ import {
   personName,
   nameCase,
 } from "@ck/core";
+import { loadHotLeads } from "@/lib/hot-leads";
 import { loadAttention } from "@/lib/dashboard";
 import { sendRaw } from "@/lib/email/send";
 import { broadcastPush, pushTargets } from "@/lib/push-broadcast";
@@ -196,6 +197,7 @@ export async function summaryFacts(db: Db, now = new Date()) {
     { data: starts },
     att,
     sched,
+    hot,
   ] = await Promise.all([
     db.from("staff_roles").select("user_id").eq("active", true),
     db
@@ -217,6 +219,7 @@ export async function summaryFacts(db: Db, now = new Date()) {
       .limit(200),
     loadAttention(db, now),
     scheduledOverview(db),
+    loadHotLeads(db, now).catch(() => null),
   ]);
   const staffIds = new Set(
     ((staff ?? []) as { user_id: string }[]).map((s) => s.user_id),
@@ -253,6 +256,7 @@ export async function summaryFacts(db: Db, now = new Date()) {
     atRisk: att.risk,
     unhelpful: att.unhelpful,
     bounced: att.bounced,
+    hot: (hot?.people ?? []).map((p) => p.name),
     scheduled: [
       ...sched.emails.map((e) => `${e.when}: email "${e.subject}"`),
       ...sched.pushes.map((p) => `${p.when}: push "${p.title}"`),

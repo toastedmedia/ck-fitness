@@ -21,7 +21,7 @@ import { readAll } from "@/lib/leads";
 import { deliver } from "@/lib/email/deliver";
 import { mailingAddress } from "@/lib/email/mailing";
 import { emailConfigured } from "@/lib/email/send";
-import { clickUrl, openUrl } from "@/lib/email/tracking";
+import { clickUrl, openUrl, personalJoinLink } from "@/lib/email/tracking";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
 
 type Db = ReturnType<typeof createAdminSupabase>;
@@ -487,7 +487,13 @@ export async function processCampaign(
       const training = usesNewsConsent(c.audience ?? {});
       const unsub = `${siteBase()}/api/email/unsubscribe?c=${training ? "content" : "marketing"}&t=${encodeURIComponent(signUnsubscribe(uid))}`;
       const e = renderCampaign(
-        campaign,
+        {
+          ...campaign,
+          ctaUrl: personalJoinLink(siteBase(), campaign.ctaUrl, {
+            kind: "member",
+            id: uid,
+          }),
+        },
         { name: p.first_name ?? undefined, email: p.email ?? undefined },
         {
           siteUrl: siteBase(),
@@ -707,7 +713,10 @@ async function processLeadCampaign(
       }
       const unsub = leadUnsubscribeUrl(id);
       const e = renderCampaign(
-        campaign,
+        {
+          ...campaign,
+          ctaUrl: personalJoinLink(siteBase(), campaign.ctaUrl, { kind: "lead", id }),
+        },
         { name: p.first_name || undefined, email: p.email || undefined },
         {
           siteUrl: siteBase(),

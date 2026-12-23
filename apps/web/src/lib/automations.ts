@@ -13,6 +13,7 @@ import {
 } from "@ck/core";
 import { imageUrlOf } from "@/lib/email/campaign";
 import { mailingAddress } from "@/lib/email/mailing";
+import { personalJoinLink } from "@/lib/email/tracking";
 import { signLeadUnsubscribe } from "@/lib/email/token";
 import { sendRaw } from "@/lib/email/send";
 import type { createAdminSupabase } from "@/lib/supabase/admin";
@@ -276,7 +277,10 @@ export async function processAutomations(db: Db, limit = 200) {
         body: step.body,
         imageUrl: imageUrlOf(step.image_path ?? null),
         ctaLabel: step.cta_label,
-        ctaUrl: step.cta_url,
+        ctaUrl: personalJoinLink(APP(), step.cta_url, {
+          kind: "lead",
+          id: c.id as string,
+        }),
       },
       {
         name: (c.first_name as string) || undefined,
