@@ -166,6 +166,8 @@ It can also:
   the bulk tools in Members or Leads. Giving a training opens that training only, never full membership.
 - **Catch you up:** "what did I miss?" gives the last 24 hours. A **morning summary email** also arrives at about 7 AM
   for owners and admins. Say "turn off the morning summary" (or on) to change it.
+- **The daily report:** every day at 9 PM an email asks for the report. It opens Today -> Daily report: four numbers and
+  three short answers. **Look back** shows the last week, 2 weeks or month. Missed days can be filled in later.
 - **The Monday plan:** every Monday at about 8 AM owners and admins get an email and a phone alert with last week in
   numbers and up to 7 things to do this week (consultations to follow up, new enquiries to answer, help requests,
   ready replies, follow-ups due, consultations to prepare for, quiet members, people who did not finish setup, one

@@ -43,6 +43,25 @@ export const BASE_GUIDES: Guide[] = [
     note: "Short on time? Do help requests first, then consultations, then calls.",
   },
   {
+    slug: "daily-report",
+    place: "start",
+    title: "Fill in and look back at the daily report",
+    who: ["owner", "admin", "coach"],
+    minutes: 2,
+    href: "/admin/reports",
+    at: ["/admin/reports"],
+    keywords:
+      "daily report end of day 9 pm email reminder weekly monthly review sales numbers",
+    steps: [
+      "Every day at 9 PM an email asks for the day's report. Tap Fill in today's report. You can also open Today, Daily report.",
+      "Check the numbers: people contacted, consultations, sales, studio sessions. The first two are filled in from what was logged in Admin.",
+      "Write what got done, what needs attention and the first thing for tomorrow. Press Save report.",
+      "Missed a day? Tap that day at the top and fill it in.",
+      "Look back shows the last week, 2 weeks or month: totals, the change from the time before, and everything that needed attention.",
+    ],
+    note: "Owners and admins can change who gets the email, the time, or turn it off at the bottom of the page.",
+  },
+  {
     slug: "rules",
     place: "start",
     title: "House rules for member information",

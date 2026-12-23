@@ -56,3 +56,4 @@ export * from "./knowledge";
 export * from "./names";
 export * from "./checkout";
 export * from "./hot-leads";
+export * from "./daily-report";

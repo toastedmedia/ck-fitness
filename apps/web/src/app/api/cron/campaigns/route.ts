@@ -5,6 +5,7 @@ import { runDailySummary, runDuePushes } from "@/lib/assistant/scheduled";
 import { runWeeklyReview } from "@/lib/assistant/learning";
 import { runWeeklyPlan } from "@/lib/assistant/weekly";
 import { cronGuard } from "@/lib/cron";
+import { runReportReminder } from "@/lib/daily-report";
 import { processCampaign, startCampaign, type CampaignRow } from "@/lib/email/campaign";
 import { emailConfigured } from "@/lib/email/send";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -16,7 +17,7 @@ export const maxDuration = 60;
  * Every 5 minutes: starts scheduled emails whose time has come, then keeps sending the rest. Also
  * sends pushes the Admin assistant scheduled, drafts replies to new enquiries and help requests
  * (waiting in the assistant's "Ready for you"), once a day the morning summary to owners/admins and
- * on Mondays the weekly plan.
+ * on Mondays the weekly plan. At 9 PM it emails the reminder to fill in the daily report.
  */
 export async function GET(request: NextRequest) {
   const denied = cronGuard(request);
@@ -57,6 +58,12 @@ export async function GET(request: NextRequest) {
         return 0;
       })
     : 0;
+  const reportReminder = emailConfigured()
+    ? await runReportReminder(db).catch((e) => {
+        console.error("daily report reminder", (e as Error).message);
+        return false;
+      })
+    : false;
   // The Monday plan (once a week). The run that makes it skips drafting, to stay short.
   const weekly = await runWeeklyPlan(db).catch((e) => {
     console.error("weekly plan", (e as Error).message);
@@ -105,6 +112,7 @@ export async function GET(request: NextRequest) {
     results,
     pushes,
     summary,
+    reportReminder,
     weekly,
     drafts,
     followUps,
