@@ -55,7 +55,8 @@ WhatsApp (since 2026-12-16):
 | Name, contact details, goal and recent messages, to draft replies and follow-ups or look up a lead                            | Anthropic (Claude API)                                                                                                             | Staff review every draft before it is sent                                                   |
 
 Deleting a chat in Admin (owners/admins) removes its messages, timeline copies, alerts and any reply kept as a writing example;
-the audit log keeps only that a chat was deleted. Deleting an app account or a lead does not delete the WhatsApp chat.
+the audit log keeps only that a chat was deleted. Chats with people who are not clients are deleted automatically one year after
+the last message (daily cleanup job, since 2026-12-22); clients keep theirs while they are clients. Deleting an app account or a lead does not delete the WhatsApp chat.
 
 Leads are kept when a linked app account is deleted (the link is removed); deleting a lead in Admin removes its notes, tags,
 follow-ups and email history. Marketing email to leads needs recorded permission (CASL) and every email has an unsubscribe link.

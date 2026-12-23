@@ -9,10 +9,12 @@ vi.mock("@/lib/assistant/settings", () => ({
 }));
 vi.mock("@/lib/leads", () => ({
   logActivity: vi.fn(),
-  readAll: async (page: (a: number, b: number) => PromiseLike<{ data: unknown }>) => ({
-    rows: ((await page(0, 999)).data ?? []) as unknown[],
-    error: false,
-  }),
+  readAll: async (
+    page: (a: number, b: number) => PromiseLike<{ data: unknown; error?: unknown }>,
+  ) => {
+    const { data, error } = await page(0, 999);
+    return { rows: (data ?? []) as unknown[], error: !!error };
+  },
   upsertContact: vi.fn(async () => ({ id: "new-lead", stage: "new" })),
 }));
 vi.mock("@/lib/secret-box", () => ({
@@ -28,6 +30,7 @@ const {
   finishWaConnection,
   handleWaWebhook,
   loadWaSync,
+  removeOldWaChats,
   waSignatureOk,
 } = await import("./whatsapp");
 const { notifyUser } = await import("@/lib/events");
@@ -279,6 +282,69 @@ describe("old chats and contacts from the phone", () => {
       1,
     );
     expect(t.crm_contacts).toHaveLength(1);
+  });
+});
+
+describe("letting old chats go", () => {
+  const now = Date.parse("2028-01-10T00:00:00Z");
+  const last_message_at = "2027-01-01T00:00:00.000Z";
+  const thread = (id: string, extra: Row = {}) => ({
+    id,
+    wa_id: "16045550100",
+    contact_id: null,
+    user_id: null,
+    last_message_at,
+    created_at: last_message_at,
+    ...extra,
+  });
+  const member = (user_id: string, status: string) => ({
+    user_id,
+    status,
+    entitlement: "ck_member",
+    period_end: null,
+    cancel_at_period_end: false,
+  });
+  const tables = (): Record<string, Row[]> => ({
+    whatsapp_threads: [
+      thread("stranger"),
+      thread("recent", { last_message_at: "2027-12-01T00:00:00.000Z" }),
+      thread("client", { contact_id: "c1" }),
+      thread("member", { wa_id: "16045550111" }),
+      thread("ended", { user_id: "u2" }),
+    ],
+    crm_contacts: [
+      { id: "c1", stage: "client", user_id: null, phone: null },
+      { id: "c2", stage: "lost", user_id: null, phone: "6045550100" },
+    ],
+    memberships: [member("u1", "active"), member("u2", "canceled")],
+    profiles: [
+      { user_id: "u1", phone: "604-555-0111" },
+      { user_id: "u2", phone: "604-555-0122" },
+    ],
+  });
+
+  it("keeps clients and recent chats, deletes the rest", async () => {
+    const t = tables();
+    expect(await removeOldWaChats(fakeDb(t), now)).toEqual({ ok: true, count: 2 });
+    expect(t.whatsapp_threads!.map((x) => x.id)).toEqual(["recent", "client", "member"]);
+  });
+
+  it("deletes nothing when it cannot check who is a client", async () => {
+    const t = tables();
+    const db = fakeDb(t);
+    const broken = {
+      from: (name: string) => {
+        if (name !== "memberships") return db.from(name as never);
+        const q = {
+          select: () => q,
+          order: () => q,
+          range: async () => ({ data: null, error: { message: "down" } }),
+        };
+        return q;
+      },
+    } as unknown as typeof db;
+    expect((await removeOldWaChats(broken, now)).ok).toBe(false);
+    expect(t.whatsapp_threads).toHaveLength(5);
   });
 });
 

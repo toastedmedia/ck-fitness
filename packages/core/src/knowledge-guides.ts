@@ -577,7 +577,7 @@ export const BASE_GUIDES: Guide[] = [
       "Press Mark done to clear the chat until the person writes again.",
       "Someone asks to have their chat deleted? Owners and admins: open it, Delete this chat, type DELETE.",
     ],
-    note: "New chats become leads, with the messages in the timeline. Old chats from the phone are under All or Done.",
+    note: "New chats become leads, with the messages in the timeline. Old chats from the phone are under All or Done. Chats with people who are not clients are deleted by themselves one year after the last message, so keep the stage at Client for anyone who trains with us.",
   },
   {
     slug: "texts",

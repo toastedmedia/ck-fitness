@@ -306,6 +306,8 @@ When the number is first connected, up to six months of old chats and the phone'
 find them under **All** or **Done** (no alerts, not counted as unread, and no new leads are made from them).
 **Delete this chat** (owners and admins, under the reply box; type DELETE) removes the messages in Admin and their copies on
 the lead's timeline for good, for example when someone asks; the lead and the chat on the phone stay.
+**Old chats go by themselves:** one year after the last message, unless the person is a client (lead at stage Client, or an
+active CK Membership). Keep the stage at Client for everyone who trains with us. The chat on the phone is not touched.
 Connection: **WhatsApp -> Connection settings** (owners/admins). If it stops part way, press **Finish connecting** there.
 
 **Follow up after an email:** open the sent campaign -> Results -> **Send a follow-up email**. Each group shows the email it would

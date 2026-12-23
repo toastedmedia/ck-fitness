@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       <main id="main" className="mx-auto max-w-2xl px-4 pt-10">
         <h1 className="font-display text-3xl text-brand">Privacy Policy</h1>
         <p className="mt-2 text-muted">
-          Last updated: December 16, 2026. Who we are: Chardikala Fitness &amp;
+          Last updated: December 22, 2026. Who we are: Chardikala Fitness &amp;
           Performance, operating the Chardikala Fitness app, based in Surrey, British
           Columbia, Canada. Contact: support@chardikalafitness.com.
         </p>
@@ -152,6 +152,11 @@ export default function PrivacyPage() {
           While your account is open. When you delete your account we remove your personal
           data from the app. Copies may remain in secure backups for a limited time, and
           payment records are kept for as long as the law requires.
+        </p>
+        <p className="mt-2">
+          We keep WhatsApp chats in our system while you are a client. If you are not a
+          client, or you stop being one, we delete them one year after the last message.
+          You can ask us to delete them sooner.
         </p>
 
         <h2 className={h}>Cookies</h2>

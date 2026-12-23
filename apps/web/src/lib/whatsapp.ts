@@ -2,16 +2,21 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   WA_GRAPH_VERSION,
+  WA_KEEP_DAYS,
   cleanWaText,
   inQuietHours,
   parseWaWebhook,
   pickWaNumber,
+  resolveMembership,
   samePhoneDigits,
+  waChatsPastKeeping,
   waDisplay,
   waStatusRank,
   waWindowOpen,
   type WaContact,
+  type MembershipRow,
   type WaEvents,
+  type WaKeepThread,
   type WaNumber,
   type WaPast,
 } from "@ck/core";
@@ -683,6 +688,64 @@ export async function deleteWaChats(
     console.error("whatsapp delete", (e as Error).message);
     return { ok: false, error: "The chat was not fully deleted. Please try again." };
   }
+}
+
+/**
+ * Daily: deletes chats a year after the last message, unless the person is a client (a lead at
+ * Client, or an app member with a running membership). If anything cannot be read, nothing goes.
+ */
+export async function removeOldWaChats(
+  db: Db,
+  now = Date.now(),
+): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const { rows: old, error } = await readAll<WaKeepThread>((from, to) =>
+    db
+      .from("whatsapp_threads")
+      .select("id,wa_id,contact_id,user_id,last_message_at,created_at")
+      .lt("last_message_at", new Date(now - WA_KEEP_DAYS * 86_400_000).toISOString())
+      .order("id")
+      .range(from, to),
+  );
+  if (error) return { ok: false, error: "Could not read the chats." };
+  if (old.length === 0) return { ok: true, count: 0 };
+  const [leads, memberships, profiles] = await Promise.all([
+    readAll<{ id: string; user_id: string | null; phone: string | null }>((from, to) =>
+      db
+        .from("crm_contacts")
+        .select("id,user_id,phone")
+        .eq("stage", "client")
+        .order("id")
+        .range(from, to),
+    ),
+    readAll<MembershipRow & { user_id: string }>((from, to) =>
+      db
+        .from("memberships")
+        .select("user_id,entitlement,status,period_end,cancel_at_period_end")
+        .order("user_id")
+        .range(from, to),
+    ),
+    readAll<{ user_id: string; phone: string | null }>((from, to) =>
+      db.from("profiles").select("user_id,phone").order("user_id").range(from, to),
+    ),
+  ]);
+  if (leads.error || memberships.error || profiles.error)
+    return { ok: false, error: "Could not check who is a client." };
+  const userIds = new Set(
+    memberships.rows
+      .filter((m) => resolveMembership(m, new Date(now)).entitlement !== "free")
+      .map((m) => m.user_id),
+  );
+  for (const l of leads.rows) if (l.user_id) userIds.add(l.user_id);
+  const phones = [
+    ...leads.rows.map((l) => l.phone),
+    ...profiles.rows.filter((p) => userIds.has(p.user_id)).map((p) => p.phone),
+  ].filter((p): p is string => !!p);
+  const contactIds = new Set(leads.rows.map((l) => l.id));
+  // A few at a time so the daily job stays quick; the rest go the next day.
+  return deleteWaChats(
+    db,
+    waChatsPastKeeping(old, { contactIds, userIds, phones }, now).slice(0, 200),
+  );
 }
 
 /**

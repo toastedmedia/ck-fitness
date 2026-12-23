@@ -51,6 +51,41 @@ export function waWindowLeft(lastInboundAt: string | null | undefined, now = Dat
   return h > 0 ? `${h} h ${m} min left` : `${m} min left`;
 }
 
+/** Owner decision (2026-12-22): chats with people who are not clients go a year after the last message. */
+export const WA_KEEP_DAYS = 365;
+
+export type WaKeepThread = {
+  id: string;
+  wa_id: string;
+  contact_id: string | null;
+  user_id: string | null;
+  last_message_at: string;
+  created_at: string;
+};
+
+/**
+ * Which chats are past their time. Clients (matched by lead, app account or phone number) always
+ * keep theirs. A saved contact who never wrote (last message 1970) counts from the day we saved it.
+ * Anything with an unreadable date is kept.
+ */
+export function waChatsPastKeeping(
+  threads: WaKeepThread[],
+  clients: { contactIds: Set<string>; userIds: Set<string>; phones: string[] },
+  now = Date.now(),
+): string[] {
+  const cutoff = now - WA_KEEP_DAYS * 86_400_000;
+  return threads
+    .filter((t) => {
+      const last = Date.parse(t.last_message_at);
+      const from = last === 0 ? Date.parse(t.created_at) : last;
+      if (!Number.isFinite(from) || from >= cutoff) return false;
+      if (t.contact_id && clients.contactIds.has(t.contact_id)) return false;
+      if (t.user_id && clients.userIds.has(t.user_id)) return false;
+      return !clients.phones.some((p) => samePhoneDigits(p, t.wa_id));
+    })
+    .map((t) => t.id);
+}
+
 export type WaInbound = {
   waId: string;
   name: string | null;

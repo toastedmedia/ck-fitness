@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cronGuard } from "@/lib/cron";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { removeOldWaChats } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString
 /**
  * Daily housekeeping so tables (and costs) do not grow forever. Only old, low-value rows go:
  * CRM events already sent, notifications she has read, and analytics older than two years.
+ * WhatsApp chats with people who are not clients go a year after the last message (Privacy Policy).
  */
 export async function GET(request: NextRequest) {
   const denied = cronGuard(request);
@@ -53,7 +55,10 @@ export async function GET(request: NextRequest) {
   } catch (e) {
     console.error("meal photo cleanup failed", (e as Error).message);
   }
+  const chats = await removeOldWaChats(db);
+  if (!chats.ok) console.error("whatsapp cleanup failed", chats.error);
   return NextResponse.json({
+    whatsapp_chats_removed: chats.ok ? chats.count : 0,
     meal_photos_removed: strays,
     crm_events_removed: crm.count ?? 0,
     notifications_removed: notes.count ?? 0,

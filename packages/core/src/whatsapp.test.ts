@@ -5,6 +5,7 @@ import {
   pickWaNumber,
   samePhoneDigits,
   validateWaSettings,
+  waChatsPastKeeping,
   waDisplay,
   waIdOf,
   waStatusRank,
@@ -40,6 +41,43 @@ describe("whatsapp", () => {
     expect(waWindowOpen(null, now)).toBe(false);
     expect(waWindowLeft("2026-12-16T10:30:00Z", now)).toBe("22 h 30 min left");
     expect(waWindowLeft("2026-12-15T12:10:00Z", now)).toBe("10 min left");
+  });
+
+  it("lets chats go a year after the last message, never a client's", () => {
+    const now = Date.parse("2028-01-10T00:00:00Z");
+    const t = (id: string, last: string, extra = {}) => ({
+      id,
+      wa_id: "16045550100",
+      contact_id: null,
+      user_id: null,
+      last_message_at: last,
+      created_at: "2026-12-30T00:00:00Z",
+      ...extra,
+    });
+    const old = "2027-01-01T00:00:00Z";
+    const none = "1970-01-01T00:00:00.000Z";
+    const clients = {
+      contactIds: new Set(["c1"]),
+      userIds: new Set(["u1"]),
+      phones: ["(604) 555-0199"],
+    };
+    expect(
+      waChatsPastKeeping(
+        [
+          t("old", old),
+          t("recent", "2027-01-20T00:00:00Z"),
+          t("client-lead", old, { contact_id: "c1" }),
+          t("client-app", old, { user_id: "u1" }),
+          t("client-phone", old, { wa_id: "16045550199" }),
+          t("other-lead", old, { contact_id: "c2" }),
+          t("saved-long-ago", none),
+          t("saved-lately", none, { created_at: "2027-12-01T00:00:00Z" }),
+          t("odd-date", "?"),
+        ],
+        clients,
+        now,
+      ),
+    ).toEqual(["old", "other-lead", "saved-long-ago"]);
   });
 
   it("reads messages, names, photos and delivery updates from Meta", () => {
