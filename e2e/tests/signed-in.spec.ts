@@ -64,6 +64,8 @@ test.describe("signed-in admin pages", () => {
     await logIn(page, admin.email!, admin.password!);
     for (const path of [
       "/admin",
+      "/admin/reports",
+      "/admin/reports?view=review",
       "/admin/users",
       "/admin/leads",
       "/admin/leads?view=list",

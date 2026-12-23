@@ -79,6 +79,7 @@ describe("guideForPage", () => {
   it("has a guide for every page in the menu", () => {
     for (const p of [
       "/admin",
+      "/admin/reports",
       "/admin/users",
       "/admin/leads",
       "/admin/calendar",
