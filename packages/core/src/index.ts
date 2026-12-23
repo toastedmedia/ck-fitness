@@ -54,3 +54,4 @@ export * from "./site-health";
 export * from "./whatsapp";
 export * from "./knowledge";
 export * from "./names";
+export * from "./daily-report";

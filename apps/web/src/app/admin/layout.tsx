@@ -29,6 +29,7 @@ const OPS_ROLES = ["owner", "admin"];
 const PEOPLE_ROLES = ["owner", "admin", "coach"];
 const NAV: { place: Place; href: string; label: string; roles: string[] }[] = [
   { place: "today", href: "/admin", label: "Today", roles: ALL },
+  { place: "today", href: "/admin/reports", label: "Daily report", roles: PEOPLE_ROLES },
   {
     place: "people",
     href: "/admin/users",

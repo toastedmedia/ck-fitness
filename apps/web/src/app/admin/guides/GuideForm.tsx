@@ -22,6 +22,7 @@ const PAGES: [string, string][] = [
   ["/admin/programs", "Trainings"],
   ["/admin/videos", "Videos"],
   ["/admin/meal-plans", "Meal plans"],
+  ["/admin/reports", "Daily report"],
   ["/admin/banners", "Home banners"],
   ["/admin/whatsapp", "WhatsApp"],
   ["/admin/emails", "Email"],
