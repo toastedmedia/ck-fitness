@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MEMBERSHIP_PRICE_LINE, joinUrl } from "@ck/core";
+import { MEMBERSHIP_PRICE_LINE } from "@ck/core";
 import { Paywall } from "@/components/app/Paywall";
 import { Button, Card, Cap, Flash, Pill } from "@/components/app/ui";
 import { getContext } from "@/lib/app";
@@ -44,7 +44,7 @@ export default async function MembershipPage({
       .eq("user_id", user.id)
       .maybeSingle();
     if (row?.provider === "stripe" && row.provider_subscription_id)
-      rejoin = joinUrl(user.id, user.email);
+      rejoin = "/membership/join";
   }
 
   return (

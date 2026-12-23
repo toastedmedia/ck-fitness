@@ -99,3 +99,13 @@ describe("website addresses", () => {
     expect(r.to).toBe("https://chardikalafitness.com/?utm_source=x");
   });
 });
+
+describe("the join address", () => {
+  it("opens without signing in, while Membership itself still asks", async () => {
+    const app = "app.chardikalafitness.com";
+    expect((await visit("/membership/join?o=winter", app)).to).toBeNull();
+    expect((await visit("/membership/join/details", app)).to).toBeNull();
+    expect((await visit("/membership", app)).to).toContain("/login");
+    expect((await visit("/membership/other", app)).to).toContain("/login");
+  });
+});

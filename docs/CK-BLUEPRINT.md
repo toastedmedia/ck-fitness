@@ -205,6 +205,9 @@ It never changes memberships, payments or staff roles and never deletes anything
 ### Daily routine (10 minutes)
 
 1. **Today:** pick Today / 7 days / 30 days / Quarter; work through **Do these first** (each line opens the right page).
+   Start with **Contact today**: up to 5 people closest to joining, with the reason. Press WhatsApp or Call, choose what
+   happened and press Save. When you send someone the link to join, send `app.chardikalafitness.com/membership/join`
+   (not the Stripe address), so we know who opened it and did not pay.
    **People -> Members:** tap a group tile (for example **Quiet 7+ days** or **Setup not finished**), then tap a person
    for the side panel: rings for this week, a quick message box, Call / WhatsApp / Email, and **Open full profile**.
    **Messages -> Email:** to send an email press **Create campaign** and follow the 4 steps (who, design, subject,

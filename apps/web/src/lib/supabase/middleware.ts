@@ -13,10 +13,15 @@ const PROTECTED = [
   "/notifications",
   "/admin",
 ];
+/** Joining works without an account (she may not have one yet). */
+const OPEN = ["/membership/join"];
 const GUEST_ONLY = ["/login", "/signup"];
 
 const startsWith = (path: string, list: string[]) =>
   list.some((p) => path === p || path.startsWith(`${p}/`));
+
+const isProtected = (path: string) =>
+  startsWith(path, PROTECTED) && !startsWith(path, OPEN);
 
 /** Refreshes the login session on every request and applies the simple route guards. */
 export async function updateSession(request: NextRequest) {
@@ -32,7 +37,7 @@ export async function updateSession(request: NextRequest) {
 
   // Without Supabase configured (fresh checkout), only protected pages are blocked.
   if (!url || !key) {
-    if (startsWith(path, PROTECTED)) return toLogin();
+    if (isProtected(path)) return toLogin();
     return response;
   }
 
@@ -53,7 +58,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && startsWith(path, PROTECTED)) {
+  if (!user && isProtected(path)) {
     return toLogin();
   }
   if (user && (path === "/" || startsWith(path, GUEST_ONLY))) {

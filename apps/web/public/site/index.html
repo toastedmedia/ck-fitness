@@ -420,11 +420,13 @@ main [id]{scroll-margin-top:84px}
 
 <script>
 /* ===================== SETTINGS ===================== */
-/* Paste your Stripe Payment Link here. Every "Join the Challenge" button uses it.
+/* Where every "Join the Challenge" button goes.
    In Stripe, set "After payment" to redirect to:  https://chardikalafitness.com/winter-challenge?paid=1
    (the old https://chardikalafitness.com/?paid=1 still works: the home address shows this page when ?paid=1 is set)
    so people see the "You're in!" message. Leave '' and the button opens WhatsApp instead. */
-var STRIPE_URL = 'https://buy.stripe.com/3cI3cv3rc3Nb0yz4vEawo0w';
+/* Our own address: it remembers who is joining, then opens the Stripe Payment Link (kept in
+   packages/core/src/checkout.ts). */
+var STRIPE_URL = 'https://app.chardikalafitness.com/membership/join?o=winter';
 var WHATSAPP_NUMBER = '16729622219';
 /* ==================================================== */
 

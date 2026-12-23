@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
+import { parseCheckoutRef } from "@ck/core";
+import { recordCheckoutPaid } from "@/lib/checkout";
 import { sendReceipt } from "@/lib/receipt";
 import { stripeClient, syncSubscription } from "@/lib/stripe";
 
@@ -31,10 +33,12 @@ export async function POST(request: NextRequest) {
   try {
     if (event.type === "checkout.session.completed") {
       const s = event.data.object as Stripe.Checkout.Session;
+      await recordCheckoutPaid(s);
       if (s.mode === "subscription" && s.subscription) {
         await syncSubscription(
           typeof s.subscription === "string" ? s.subscription : s.subscription.id,
-          s.client_reference_id ?? undefined,
+          // Only an account id unlocks that account; a lead's reference is matched by email.
+          parseCheckoutRef(s.client_reference_id).userId,
         );
       }
     } else if (SUBSCRIPTION_EVENTS.has(event.type)) {

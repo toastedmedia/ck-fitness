@@ -412,6 +412,8 @@ export interface SummaryFacts {
   unhelpful: number;
   bounced: number;
   scheduled: string[];
+  /** Names on today's "contact these people" list, hottest first. */
+  hot?: string[];
 }
 
 /** The morning email's paragraphs, in the campaign body format (blank line = paragraph, "- " = list). */
@@ -429,6 +431,12 @@ export function summaryBody(f: SummaryFacts): string {
       `- ${n(f.membersStarted, "new CK Member", "new CK Members")}`,
     ].join("\n"),
   );
+  if (f.hot?.length)
+    out.push(
+      "## Contact these people today",
+      f.hot.map((x) => `- ${x}`).join("\n"),
+      "Why each one is on the list, and a first message, are at the top of Admin, Today.",
+    );
   const todo: string[] = [];
   if (f.help) todo.push(`- ${n(f.help, "help request is", "help requests are")} waiting`);
   if (f.consults.length)
