@@ -48,6 +48,7 @@ export * from "./fcm";
 export * from "./price-text";
 export * from "./form-check";
 export * from "./form-motion";
+export * from "./form-front";
 export * from "./form-references";
 export * from "./client";
 export * from "./site-health";

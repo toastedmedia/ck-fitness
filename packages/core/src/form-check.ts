@@ -559,7 +559,7 @@ export function squatChecks(r: RepMeasure): RepCheck[] {
     {
       key: "depth",
       label: "Depth",
-      level: r.thighBottom <= 15 ? "good" : r.thighBottom <= 35 ? "borderline" : "fix",
+      level: r.thighBottom <= 15 ? "good" : r.thighBottom <= 25 ? "borderline" : "fix",
       value:
         r.thighBottom <= 0
           ? "thighs at or below parallel"
@@ -585,7 +585,8 @@ export function squatChecks(r: RepMeasure): RepCheck[] {
       key: "heels",
       label: "Heels down",
       level: r.heelLiftMax <= 0.12 ? "good" : r.heelLiftMax <= 0.2 ? "borderline" : "fix",
-      value: r.heelLiftMax <= 0.12 ? "heels stayed down" : "heels lifted",
+      // Loose trousers hide the heel (seen on 2026-12-24), so never promise they stayed down.
+      value: r.heelLiftMax <= 0.12 ? "no clear heel lift seen" : "heels lifted",
       aim: "whole foot on the floor",
     },
     {

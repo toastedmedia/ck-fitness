@@ -372,7 +372,9 @@ new kind of error appears (at most once every 6 hours per problem, 8 a day). For
 - **Apple:** keep the review account (`appreview@chardikalafitness.com`), its Member access and the published trainings;
   nothing sold or linked for purchase inside the app; describe new features (Ask Coach) in the next review notes.
 - **Form check (private test):** Admin -> Settings -> Form check chooses who can try it: only the people listed by email, or the
-  whole team as well. They get a Form check card on Home. Members cannot be switched on yet.
+  whole team as well. They get a Form check card on Home. Members cannot be switched on yet. Film squats twice: from
+  the side (depth, folding forward) and facing the camera (knees caving in). It cannot see a rounded back,
+  and lifted heels only show in fitted leggings, so check those yourself.
 - **Switches:** Community, calorie tracker and app design are in Admin -> Settings -> Feature switches; Ask Coach's audience is
   in Admin -> Ask Coach. Selling inside the app stays off.
 - **Chanveer's voice:** ElevenLabs voice "Chan" for voice notes and how-to videos (calm "Hey <name>," style, ends with a
