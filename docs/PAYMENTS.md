@@ -41,7 +41,7 @@ month for good. All before GST; Stripe adds GST (HST in provinces that charge it
 | Old rejoin link ($100) | https://buy.stripe.com/fZufZh3rc3Nb1CD0foawo0z | **Switched off 2026-12-06**; its page points to the link above                                               |
 
 **Joining-fee codes** (the joining fee only, once, no expiry or limit): **CKHALF7K4** = 50% off (about $100 instead of $199.99),
-**CKFREE9R2** = joining fee free. Older account-wide coupons ($20 off 3 months, $25 off 2 months, $50 off once) also still
+**CKFREE9R2** and **CK100** (temporary $0 joining fee offer, since 2026-12-23) = joining fee free. Older account-wide coupons ($20 off 3 months, $25 off 2 months, $50 off once) also still
 work on the link; switch their codes off in Stripe if they should not.
 
 **How $49.99 becomes $29.99 (automatic):** a payment link can only start a subscription on one price, so it starts on the $49.99 price.
