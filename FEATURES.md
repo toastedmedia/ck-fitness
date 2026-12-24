@@ -204,7 +204,7 @@ Chardikala Fitness & Performance (CK Fitness) is an in-person fitness and perfor
 
 - 🧪 **Form check, "Move like Chanveer":** the camera opens by itself on a phone; film 3 to 5 reps from the side, 30 seconds at most (or choose a video). It works out the exercise itself: squat, lunge, split squat, hip hinge or glute bridge. Chanveer's own movement, read from her lesson videos, plays in gold on the member's video at the member's height and pace; shows "% like Chanveer" for the set and each rep, one thing to fix, checks per rep, slow motion and a written AI report
 - 🧪 **Share it:** makes a vertical CK video (her set, Chanveer in gold, the match, end card) on the phone; nothing is uploaded unless she shares it
-- One owner account only; **do not market it yet** (not tested on a real iPhone or on other women's reps)
+- Who can open it: Admin -> Settings -> **Form check** (only the people listed by email, or the whole team as well). Members cannot be switched on yet; **do not market it yet** (not tested on a real iPhone or on other women's reps)
 
 ## Next (me)
 

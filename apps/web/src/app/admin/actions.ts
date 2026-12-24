@@ -56,6 +56,7 @@ import { cancelMembershipSubscription } from "@/lib/stripe";
 import { deleteAccount } from "@/lib/account-delete";
 import { broadcastPush, pushTargets } from "@/lib/push-broadcast";
 import { PUSH_SETTINGS_KEY, loadPushSettings } from "@/lib/push-settings";
+import { FORM_CHECK_SETTING, parseFormCheckSettings } from "@ck/core";
 import { followUpEmail, RESULT_FILTERS } from "@ck/core";
 import { PUSH_RULE_KEYS, fillPush, mergePushSettings, type PushRuleKey } from "@ck/core";
 import {
@@ -977,6 +978,25 @@ export async function saveSwitches(formData: FormData): Promise<void> {
   });
   revalidatePath("/", "layout");
   redirect("/admin/settings?switched=1");
+}
+
+/** Who can open Form check while it is a private test (Admin -> Settings). */
+export async function saveFormCheckAccess(formData: FormData): Promise<void> {
+  const { supabase, user } = await requireStaff(OPS);
+  const value = parseFormCheckSettings({
+    audience: formData.get("audience"),
+    testers: str(formData, "testers", 4000),
+  });
+  const { error } = await supabase
+    .from("app_settings")
+    .upsert({ key: FORM_CHECK_SETTING, value }, { onConflict: "key" });
+  if (error) redirect("/admin/settings?error=save");
+  await audit(supabase, user.id, "settings.form_check", FORM_CHECK_SETTING, {
+    audience: value.audience,
+    listed: value.testers.length,
+  });
+  revalidatePath("/", "layout");
+  redirect("/admin/settings?form_check=1#form-check");
 }
 
 export async function saveSettings(formData: FormData): Promise<void> {

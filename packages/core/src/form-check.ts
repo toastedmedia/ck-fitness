@@ -5,6 +5,7 @@
  *
  * Side view only. Angles come from a single camera, so they are estimates, not lab numbers.
  */
+import { parseEmails } from "./coach";
 import { readMotion, type CoachMotion } from "./form-motion";
 
 /**
@@ -965,5 +966,42 @@ export function analyzeForm(
 }
 export type FormAnalysis = ReturnType<typeof analyzeForm>;
 
-/** Testers for this prototype: the same email list format as the Nutrition testers. */
+/* ---------------------------------------------------------------- who can open it */
+
+/**
+ * Who can open Form check while it is a private test (Admin -> Settings):
+ * - "listed": only the people on the email list.
+ * - "staff": owners, admins and coaches, plus the people on the list.
+ * Members are left out on purpose: they first need the AI notice and the Privacy Policy line.
+ */
 export const FORM_CHECK_SETTING = "form_check_testers";
+export type FormCheckAudience = "listed" | "staff";
+export interface FormCheckSettings {
+  audience: FormCheckAudience;
+  testers: string[];
+}
+const FORM_CHECK_STAFF = ["owner", "admin", "coach"];
+
+/** Settings from before 2026-12-23 are a plain list of emails. */
+export function parseFormCheckSettings(raw: unknown): FormCheckSettings {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    return { audience: "listed", testers: parseEmails(raw) };
+  const v = raw as Record<string, unknown>;
+  return {
+    audience: v.audience === "staff" ? "staff" : "listed",
+    testers: parseEmails(v.testers),
+  };
+}
+
+export function canFormCheck(
+  viewer: { staffRoles: readonly string[]; email?: string | null },
+  settings: FormCheckSettings,
+): boolean {
+  if (
+    settings.audience === "staff" &&
+    viewer.staffRoles.some((r) => FORM_CHECK_STAFF.includes(r))
+  )
+    return true;
+  const email = (viewer.email ?? "").trim().toLowerCase();
+  return email !== "" && settings.testers.includes(email);
+}

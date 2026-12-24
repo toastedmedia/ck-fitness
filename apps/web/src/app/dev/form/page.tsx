@@ -9,7 +9,12 @@ export default function DevForm() {
   if (process.env.NODE_ENV === "production" && !process.env.CK_DEV_PREVIEW) notFound();
   return (
     <div className="mx-auto max-w-xl space-y-4 p-4" data-design="v2">
-      <FormCheck references={BUILT_IN_REFERENCES} lessons={[]} firstName="Harpreet" />
+      <FormCheck
+        references={BUILT_IN_REFERENCES}
+        lessons={[]}
+        firstName="Harpreet"
+        owner
+      />
     </div>
   );
 }

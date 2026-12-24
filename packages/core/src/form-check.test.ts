@@ -3,11 +3,13 @@ import {
   FORM_EXERCISES,
   FORM_EXERCISE_KEYS,
   analyzeForm,
+  canFormCheck,
   detectExercise,
   filmedFromSide,
   findReps,
   jointAngle,
   measureFrames,
+  parseFormCheckSettings,
   pickSide,
   repScore,
   squatChecks,
@@ -149,6 +151,64 @@ describe("form check", () => {
       expect(Math.abs(q.y - her.p![i]!.y)).toBeLessThan(0.04);
     }
     expect(ghostAt(frames, 1, a.motion, mine, "squat", 999)).toBeNull();
+  });
+
+  it("stays on her body when the 3D points lean away from the picture", () => {
+    // MediaPipe's 3D points lean some degrees compared with the flat picture.
+    const k = rad(9);
+    const frames = clip(3).map((f) => ({
+      t: f.t,
+      p: f.p!.map((q, i) => ({
+        ...q,
+        // ears a little in front of the shoulders
+        ...(i === 7 || i === 8
+          ? { x: f.p![11]!.x + 0.03, y: f.p![11]!.y - 0.08, v: 0.9 }
+          : {}),
+        w: [
+          (q.x - 0.5) * Math.cos(k) - (q.y - 0.7) * Math.sin(k),
+          (q.x - 0.5) * Math.sin(k) + (q.y - 0.7) * Math.cos(k),
+          0,
+        ] as [number, number, number],
+      })),
+    }));
+    const a = analyzeForm(frames, 1);
+    const t = a.motion[1]!.peakFrom;
+    const g = ghostAt(frames, 1, a.motion, a.motion[1]!, "squat", t)!;
+    const her = frames.reduce((x, y) => (Math.abs(y.t - t) < Math.abs(x.t - t) ? y : x));
+    for (const [q, i] of [
+      [g.knee, 25],
+      [g.hip, 23],
+      [g.shoulder, 11],
+      [g.head, 7],
+    ] as const)
+      expect(Math.hypot(q.x - her.p![i]!.x, q.y - her.p![i]!.y)).toBeLessThan(0.03);
+  });
+
+  it("opens only for the people chosen in Admin", () => {
+    const owner = { staffRoles: ["owner"], email: "Owner@ck.test" };
+    const coach = { staffRoles: ["coach"], email: "coach@ck.test" };
+    const support = { staffRoles: ["support"], email: "support@ck.test" };
+    const member = { staffRoles: [], email: "member@ck.test" };
+    // How it was saved before: a list of emails.
+    const old = parseFormCheckSettings(["owner@ck.test"]);
+    expect(old).toEqual({ audience: "listed", testers: ["owner@ck.test"] });
+    expect([owner, coach, support, member].map((v) => canFormCheck(v, old))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    const team = parseFormCheckSettings({ audience: "staff", testers: "member@ck.test" });
+    expect([owner, coach, support, member].map((v) => canFormCheck(v, team))).toEqual([
+      true,
+      true,
+      false,
+      true,
+    ]);
+    const none = parseFormCheckSettings(null);
+    expect(canFormCheck(owner, none)).toBe(false);
+    expect(canFormCheck({ staffRoles: [], email: "" }, none)).toBe(false);
+    expect(parseFormCheckSettings({ audience: "members" }).audience).toBe("listed");
   });
 
   it("ships Chanveer's own movement for every exercise", () => {

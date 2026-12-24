@@ -4,8 +4,8 @@ import {
   BUILT_IN_REFERENCES,
   FORM_CHECK_SETTING,
   FORM_EXERCISE_KEYS,
-  isTester,
-  parseTesters,
+  canFormCheck,
+  parseFormCheckSettings,
   validMotion,
   type FormExercise,
   type FormReference,
@@ -15,24 +15,27 @@ import { getViewer } from "@/lib/viewer";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 /**
- * Form check prototype: private to the people on the "form_check_testers" list (an owner
- * account only). While the list is empty an owner sees one button that puts her own email on
- * it ("make this mine"); everyone else gets 404, members and the App Review account included.
+ * Form check is a private test: Admin -> Settings says who can open it (the people listed, or
+ * also the whole team). While nobody is chosen an owner sees one button that puts her own email
+ * on the list; everyone else gets 404, members and the App Review account included.
  */
 export async function formCheckAccess() {
   const ctx = await getContext();
   const { viewer } = await getViewer();
   const owner = viewer.staffRoles.includes("owner");
-  if (!owner) return { ...ctx, allowed: false as const, claim: false };
   const db = createAdminSupabase();
   const { data } = await db
     .from("app_settings")
     .select("value")
     .eq("key", FORM_CHECK_SETTING)
     .maybeSingle();
-  const testers = parseTesters(data?.value);
-  if (!testers.length) return { ...ctx, allowed: false as const, claim: true };
-  return { ...ctx, allowed: isTester(ctx.user.email, testers), claim: false };
+  const settings = parseFormCheckSettings(data?.value);
+  const allowed = canFormCheck(
+    { staffRoles: viewer.staffRoles, email: ctx.user.email },
+    settings,
+  );
+  const nobody = settings.audience === "listed" && !settings.testers.length;
+  return { ...ctx, owner, allowed, claim: owner && nobody };
 }
 
 /** Pages and actions: 404 unless allowed (or an owner who may claim it). */
@@ -80,7 +83,10 @@ export async function claimFormCheck(email: string) {
   const { error } = await createAdminSupabase()
     .from("app_settings")
     .upsert(
-      { key: FORM_CHECK_SETTING, value: [email.toLowerCase()] },
+      {
+        key: FORM_CHECK_SETTING,
+        value: { audience: "listed", testers: [email.toLowerCase()] },
+      },
       { onConflict: "key" },
     );
   return !error;

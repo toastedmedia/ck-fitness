@@ -23,7 +23,7 @@ const num = (x: unknown, lo: number, hi: number) =>
 /** Saves the coach's reference reps (numbers and one stick figure only, never video). */
 export async function saveReferenceAction(json: string): Promise<{ ok: boolean }> {
   const a = await formCheckAccess();
-  if (!a.allowed) return { ok: false };
+  if (!a.allowed || !a.owner) return { ok: false };
   let r: FormReference;
   try {
     r = JSON.parse(json) as FormReference;
@@ -61,7 +61,8 @@ export async function resetReferenceAction(
   exercise: FormExercise,
 ): Promise<{ ok: boolean }> {
   const a = await formCheckAccess();
-  if (!a.allowed || !FORM_EXERCISE_KEYS.includes(exercise)) return { ok: false };
+  if (!a.allowed || !a.owner || !FORM_EXERCISE_KEYS.includes(exercise))
+    return { ok: false };
   const ok = await saveReference(exercise, null);
   revalidatePath("/form-check");
   return { ok };
