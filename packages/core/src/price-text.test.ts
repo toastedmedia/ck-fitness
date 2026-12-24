@@ -25,9 +25,9 @@ describe("prices with small cents", () => {
   it("writes money and the price line", () => {
     expect(money(199.99)).toBe("$199.99");
     expect(money(30)).toBe("$30");
-    expect(MEMBERSHIP_FIRST_PAYMENT).toBe(249.98);
+    expect(MEMBERSHIP_FIRST_PAYMENT).toBe(199.99);
     expect(MEMBERSHIP_PRICE_LINE).toBe(
-      "$199.99 joining fee, then $49.99 a month for the first 6 months, then $29.99 a month, plus GST",
+      "$199.99 joining fee, which covers your first month, then $49.99 a month for 6 months, then $29.99 a month, plus GST",
     );
   });
 });
