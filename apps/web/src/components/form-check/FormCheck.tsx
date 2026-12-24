@@ -7,6 +7,7 @@ import {
   analyzeForm,
   averageMotion,
   bestMatch,
+  checkFrontSquat,
   detectExercise,
   filmedFromSide,
   ghostAt,
@@ -16,6 +17,7 @@ import {
   type FormFrame,
   type FormMatch,
   type FormReference,
+  type FrontCheck,
 } from "@ck/core";
 import { Button, Card, Cap } from "@/components/app/ui";
 import {
@@ -41,6 +43,7 @@ type Stage =
   | { k: "loaded"; url: string; tap?: boolean }
   | { k: "working"; url: string; share: number; note: string }
   | { k: "done"; url: string; frames: FormFrame[]; aspect: number; a: FormAnalysis }
+  | { k: "front"; url: string; frames: FormFrame[]; front: FrontCheck }
   | { k: "error"; msg: string };
 
 /** Longest set we take, filmed here or chosen from her photos. */
@@ -237,10 +240,16 @@ function MemberCheck({
         return;
       }
       if (!filmedFromSide(frames, aspect, exercise)) {
-        setStage({
-          k: "error",
-          msg: "This looks filmed from the front. Turn so the camera sees your side (your left or right hip), then try again.",
-        });
+        // From the front only one thing can be judged: a squat's knees.
+        const front = exercise === "squat" ? checkFrontSquat(frames, aspect) : null;
+        setStage(
+          front
+            ? { k: "front", url, frames, front }
+            : {
+                k: "error",
+                msg: "This looks filmed from the front, and we did not see a full squat. From the front we only check your knees in a squat. For everything else, turn so the camera sees your side, then try again.",
+              },
+        );
         return;
       }
       let a = analyzeForm(frames, aspect, exercise);
@@ -294,7 +303,8 @@ function MemberCheck({
           <Cap>Film 3 to 5 reps, side-on</Cap>
           <p className="mt-2 text-sm">
             Squat, lunge, split squat, hip hinge or glute bridge. We work out which one it
-            is. Up to {MAX_SEC} seconds, head to feet in the picture.
+            is. Up to {MAX_SEC} seconds, head to feet in the picture. Want your knees
+            checked? Film a second set of squats facing the camera.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => setStage({ k: "camera" })}>Open the camera</Button>
@@ -339,6 +349,18 @@ function MemberCheck({
               Not right?
             </button>
           </div>
+          {done.a.exercise === "hinge" && !change && (
+            <p className="mt-2 text-sm">
+              Was this meant to be a squat? Then you folded forward instead of sitting
+              down.{" "}
+              <button
+                className="min-h-11 font-bold text-brand underline"
+                onClick={() => correct("squat")}
+              >
+                Check it as a squat
+              </button>
+            </p>
+          )}
           {change && (
             <div className="mt-2">
               <ExerciseChips value={done.a.exercise} onPick={correct} />
@@ -351,7 +373,8 @@ function MemberCheck({
         <SkeletonVideo
           videoRef={videoRef}
           url={url}
-          frames={done?.frames ?? null}
+          frames={done?.frames ?? (stage.k === "front" ? stage.frames : null)}
+          front={stage.k === "front"}
           a={done?.a ?? null}
           coach={comparison?.coach ?? null}
         />
@@ -378,6 +401,10 @@ function MemberCheck({
             screen open.
           </p>
         </Card>
+      )}
+
+      {stage.k === "front" && (
+        <FrontResult front={stage.front} onAgain={() => setStage({ k: "camera" })} />
       )}
 
       {done && comparison && (
@@ -694,6 +721,7 @@ function SkeletonVideo({
   frames,
   a,
   coach = null,
+  front = false,
   crossOrigin,
   start = 0,
 }: {
@@ -702,6 +730,8 @@ function SkeletonVideo({
   frames: FormFrame[] | null;
   a?: FormAnalysis | null;
   coach?: CoachMotion | null;
+  /** Filmed from the front: her own lines only, no gold figure. */
+  front?: boolean;
   crossOrigin?: boolean;
   start?: number;
 }) {
@@ -710,7 +740,7 @@ function SkeletonVideo({
   const [slow, setSlow] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
-  const own = Boolean(frames && coach);
+  const own = Boolean(frames && (coach || front));
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.playbackRate = slow ? 0.4 : 1;
@@ -848,19 +878,23 @@ function SkeletonVideo({
             >
               {slow ? "Normal speed" : "Slow motion"}
             </button>
-            <button
-              className={chip}
-              aria-pressed={ghost}
-              onClick={() => setGhost((x) => !x)}
-            >
-              {ghost ? "Hide Chanveer" : "Show Chanveer"}
-            </button>
+            {!front && (
+              <button
+                className={chip}
+                aria-pressed={ghost}
+                onClick={() => setGhost((x) => !x)}
+              >
+                {ghost ? "Hide Chanveer" : "Show Chanveer"}
+              </button>
+            )}
           </div>
-          <p className="text-xs text-muted">
-            <b className="text-[#8a6a12]">The gold figure is Coach Chanveer</b> doing the
-            same rep, placed on your body. White is you. The closer gold and white are,
-            the better you match.
-          </p>
+          {!front && (
+            <p className="text-xs text-muted">
+              <b className="text-[#8a6a12]">The gold figure is Coach Chanveer</b> doing
+              the same rep, placed on your body. White is you. The closer gold and white
+              are, the better you match.
+            </p>
+          )}
         </>
       )}
     </div>
@@ -993,6 +1027,34 @@ function ShareVideo({
 }
 
 /* ------------------------------------------------------------------ results */
+
+/** A squat filmed from the front: only the knees, with no score and no match to Chanveer. */
+function FrontResult({ front, onAgain }: { front: FrontCheck; onAgain: () => void }) {
+  return (
+    <Card>
+      <Cap>Squat from the front: your knees</Cap>
+      <p className="mt-1 text-lg font-bold text-brand">{front.title}</p>
+      <p className="mt-1 text-sm">{front.cue}</p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {front.reps.map((r) => (
+          <li
+            key={r.n}
+            className={`rounded-full px-3 py-1 text-xs font-bold ${levelTone[r.level]}`}
+          >
+            Rep {r.n}: {levelWord[r.level]}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted">
+        We compare how wide your knees are with how wide your feet are at the bottom. From
+        the front we cannot check your depth, chest or heels.
+      </p>
+      <Button className="mt-3" onClick={onAgain}>
+        Film it from the side
+      </Button>
+    </Card>
+  );
+}
 
 function Results({
   a,
@@ -1248,6 +1310,11 @@ function Results({
             {a.fatigue.upSlower > 0.4 ? "coming back more slowly" : ""}: normal tiredness.
           </p>
         )}
+        <p className="mt-2 text-xs text-muted">
+          <b>Not checked from the side:</b> a rounded back
+          {a.exercise === "squat" ? ", knees caving in," : ""} and heels hidden by loose
+          trousers. Ask your coach to look at those.
+        </p>
         <p className="mt-2 text-[10px] text-muted">
           Both legs measured, {a.framesWithBody} of {a.framesAnalysed} frames. One camera
           gives estimates, not lab numbers. Technique feedback only, not medical advice.

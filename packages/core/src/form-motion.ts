@@ -410,7 +410,8 @@ const CUE: Record<string, string> = {
   "knees further back": "Let your knees travel forward a little more, like Chanveer.",
   "hips lower": "Drive your hips a little higher, like Chanveer.",
   "hips higher": "Stop when your body is one straight line, like Chanveer.",
-  "hips less far back": "Push your hips further back, like Chanveer.",
+  "hips less far back":
+    "Soften your knees and push your hips further back, like Chanveer.",
   "hips further back": "Keep your weight over the middle of your feet, like Chanveer.",
   "feet further away": "Bring your heels a little closer, like Chanveer.",
   "knees further over the toes": "Move your feet a little further away, like Chanveer.",
@@ -422,6 +423,27 @@ const CUE: Record<string, string> = {
   slower: "Move a little quicker, like Chanveer.",
   faster: "Slow it down, like Chanveer.",
 };
+
+/**
+ * The mistakes a coach stops you for. Squat: not sitting low enough, and folding forward
+ * instead of sitting down. Hip hinge: legs locked straight, so the hips never travel back. Averaged over the whole rep they hardly showed (a clearly shallow
+ * set still got 91%), so at the bottom every degree past 10 costs extra, up to 30 points.
+ */
+function faults(hers: CoachMotion, coach: CoachMotion, ex: FormExercise): number {
+  if (ex !== "squat" && ex !== "hinge") return 0;
+  const past = (part: BodyPart, free = 10) => {
+    const k = PARTS.indexOf(part);
+    let gap = 0;
+    for (let i = IN; i < IN + HOLD; i++)
+      gap += wrap(hers.path[i]![k]! - coach.path[i]![k]!) / HOLD;
+    return Math.max(0, gap - free);
+  };
+  const extra =
+    ex === "squat"
+      ? 1.5 * past("thigh") + past("torso")
+      : 2 * past("thigh", SAME_DEGREES);
+  return Math.min(30, extra);
+}
 
 export function matchMotion(
   hers: CoachMotion,
@@ -510,7 +532,10 @@ export function matchMotion(
     });
   }
   return {
-    percent: Math.round(100 * (0.88 * move + 0.12 * tempo)),
+    percent: Math.max(
+      0,
+      Math.round(100 * (0.88 * move + 0.12 * tempo) - faults(hers, coach, ex)),
+    ),
     items,
     timeline,
     focus: focus || "You move like Chanveer. Add a rep or a little weight next time.",

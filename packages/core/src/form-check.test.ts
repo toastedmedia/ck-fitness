@@ -24,6 +24,7 @@ import {
   validMotion,
   type CoachMotion,
 } from "./form-motion";
+import { checkFrontSquat } from "./form-front";
 import { BUILT_IN_REFERENCES } from "./form-references";
 
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -400,5 +401,98 @@ describe("form check", () => {
       expect(Math.abs(r.thighBottom - 5)).toBeLessThanOrEqual(4);
       expect(Math.abs(r.torsoBottom - 35)).toBeLessThanOrEqual(4);
     }
+  });
+});
+
+describe("squat mistakes", () => {
+  const info = FORM_EXERCISES.squat;
+  const styles = BUILT_IN_REFERENCES.squat.motions;
+  const match = (bottom: { shin: number; thigh: number; torso: number }) =>
+    bestMatch(
+      averageMotion(analyzeForm(clip(3, 1, 0.8, bottom), 1, "squat").motion)!,
+      styles,
+      "squat",
+      info,
+    )!.match.percent;
+
+  it("takes a shallow squat and a folded-forward squat down clearly", () => {
+    const good = match({ shin: 25, thigh: 9, torso: 35 });
+    expect(good).toBeGreaterThan(90);
+    expect(match({ shin: 25, thigh: 32, torso: 35 })).toBeLessThan(good - 15);
+    expect(match({ shin: 10, thigh: 40, torso: 65 })).toBeLessThan(50);
+  });
+
+  it("takes a straight-legged hinge down, and keeps the soft-kneed one", () => {
+    const [right] = BUILT_IN_REFERENCES.hinge.motions;
+    const straight: CoachMotion = {
+      ...right!,
+      path: right!.path.map((p) => [p[0]!, p[1]! / 2, p[2]!, p[3]!, p[4]!]),
+    };
+    const hinge = (m: CoachMotion) =>
+      bestMatch(m, [right!], "hinge", FORM_EXERCISES.hinge)!.match;
+    expect(hinge(right!).percent).toBe(100);
+    expect(hinge(straight).percent).toBeLessThan(82);
+    expect(hinge(straight).focus).toContain("Soften your knees");
+  });
+
+  it("never says the heels stayed down, only that no lift was seen", () => {
+    const [rep] = findReps(measureFrames(clip(1), 1));
+    const heels = squatChecks(rep!).find((c) => c.key === "heels")!;
+    expect(heels.value).toBe("no clear heel lift seen");
+  });
+});
+
+/** Facing the camera: hips drop `deep` leg lengths, knees `width` times the feet at the bottom. */
+function facing(width: number, deep = 0.45, n = 2, tail = 8): FormFrame[] {
+  const frames: FormFrame[] = [];
+  const push = (k: number) => {
+    const pts: FormPoint[] = Array.from({ length: 33 }, () => ({
+      x: 0.5,
+      y: 0.5,
+      v: 0.9,
+    }));
+    const hip = 0.5 + 0.4 * deep * k;
+    const feet = 0.2;
+    const knees = feet * (0.7 + (width - 0.7) * k);
+    for (const [i, w, y] of [
+      [11, 0.2, hip - 0.25],
+      [23, 0.12, hip],
+      [25, knees, (hip + 0.9) / 2],
+      [27, feet, 0.9],
+    ] as const) {
+      pts[i] = { x: 0.5 + w / 2, y, v: 0.9 };
+      pts[i + 1] = { x: 0.5 - w / 2, y, v: 0.9 };
+    }
+    frames.push({ t: frames.length / 15, p: pts });
+  };
+  for (let r = 0; r < n; r++) {
+    for (let i = 0; i < 8; i++) push(0);
+    for (let i = 1; i <= 15; i++) push(i / 15);
+    for (let i = 1; i <= 12; i++) push(1 - i / 12);
+  }
+  for (let i = 0; i < tail; i++) push(0);
+  return frames;
+}
+
+describe("squat from the front", () => {
+  it("tells knees over the feet from knees caving in", () => {
+    expect(filmedFromSide(facing(1.15), 1)).toBe(false);
+    const good = checkFrontSquat(facing(1.15), 1)!;
+    expect(good.reps).toHaveLength(2);
+    expect(good.level).toBe("good");
+    expect(checkFrontSquat(facing(0.82), 1)!.level).toBe("borderline");
+    const bad = checkFrontSquat(facing(0.56), 1)!;
+    expect(bad.level).toBe("fix");
+    expect(bad.reps[0]!.width).toBeLessThan(0.65);
+  });
+
+  it("counts knees that cross as narrow, not wide", () => {
+    expect(checkFrontSquat(facing(-0.9), 1)!.level).toBe("fix");
+  });
+
+  it("says nothing when there is no full squat", () => {
+    expect(checkFrontSquat(facing(1.1, 0.1), 1)).toBeNull();
+    expect(checkFrontSquat([], 1)).toBeNull();
+    expect(checkFrontSquat([{ t: 0, p: null }], 1)).toBeNull();
   });
 });
