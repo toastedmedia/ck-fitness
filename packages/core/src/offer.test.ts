@@ -11,9 +11,9 @@ import {
 describe("membership offer", () => {
   it("says the price in one line", () => {
     expect(MEMBERSHIP_PRICE_LINE).toBe(
-      "$199.99 joining fee, then $49.99 a month for the first 6 months, then $29.99 a month, plus GST",
+      "$199.99 joining fee, which covers your first month, then $49.99 a month for 6 months, then $29.99 a month, plus GST",
     );
-    expect(MEMBERSHIP_FIRST_PAYMENT).toBe(249.98);
+    expect(MEMBERSHIP_FIRST_PAYMENT).toBe(199.99);
   });
   it("fills in the account on the payment link", () => {
     const u = new URL(joinUrl("u1", "a@b.co"));
@@ -28,6 +28,7 @@ describe("membership offer", () => {
       monthlyPriceId: "price_30",
     });
     expect(p).toEqual({
+      freeUntil: null,
       intro: { price: "price_49", start_date: 1000, months: 6 },
       after: { price: "price_30" },
     });
@@ -39,6 +40,21 @@ describe("membership offer", () => {
         monthlyPriceId: "price_30",
       }),
     ).toBeNull();
+  });
+  it("keeps the first month free, then schedules 6 paid months from its end", () => {
+    const sub = {
+      priceIds: ["price_49"],
+      startDate: 1000,
+      trialEnd: 5000,
+      introPriceId: "price_49",
+      monthlyPriceId: "price_30",
+    };
+    expect(introSchedulePhases({ ...sub, now: 1010 })).toEqual({
+      freeUntil: 5000,
+      intro: { price: "price_49", start_date: 5000, months: 6 },
+      after: { price: "price_30" },
+    });
+    expect(introSchedulePhases({ ...sub, now: 5000 })?.freeUntil).toBeNull();
   });
   it("adds up monthly revenue in dollars", () => {
     expect(monthlyRevenue([4900, 4900, 3000])).toBe(128);

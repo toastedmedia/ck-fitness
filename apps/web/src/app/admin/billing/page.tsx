@@ -130,7 +130,7 @@ export default async function AdminBilling({
           note={
             <span className="text-muted">
               {revenue
-                ? `before GST: ${revenue.intro} at ${money(MEMBERSHIP_OFFER.introMonthly)}, ${revenue.regular} at ${money(MEMBERSHIP_OFFER.monthly)} by card${cash.length ? `, ${cash.length} in cash ($${cashMonthly})` : ""}. Complimentary = $0`
+                ? `before GST: ${revenue.intro} at ${money(MEMBERSHIP_OFFER.introMonthly)}, ${revenue.regular} at ${money(MEMBERSHIP_OFFER.monthly)} by card${revenue.firstMonth ? `, ${revenue.firstMonth} in the first month ($0)` : ""}${cash.length ? `, ${cash.length} in cash ($${cashMonthly})` : ""}. Complimentary = $0`
                 : "Stripe not connected"}
             </span>
           }

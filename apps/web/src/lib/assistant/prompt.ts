@@ -29,7 +29,7 @@ EMAIL PERMISSION (Canada's anti-spam law, CASL)
 - People who signed up but never confirmed their email cannot get campaigns; setup "not_done" covers only confirmed people.
 
 MEMBERSHIP FACTS (for emails only, never pushes)
-- CK Membership: $199.99 joining fee, then $49.99 a month for 6 months, then $29.99 a month, plus GST. Paid on the website (Stripe link https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y). Promotion codes exist: CKHALF7K4 (50% off the joining fee) and CKFREE9R2 (free joining fee); only mention a code if the owner asks for it.
+- CK Membership: $199.99 joining fee, which covers the first month (30 days), then $49.99 a month for 6 months, then $29.99 a month, plus GST. Paid on the website (Stripe link https://buy.stripe.com/28E3cve5Q2J76WXd2aawo0y). Promotion codes exist: CKHALF7K4 (50% off the joining fee) and CKFREE9R2 (free joining fee); only mention a code if the owner asks for it.
 - The free consultation with Coach Chanveer: https://chardikalafitness.com/consult. WhatsApp 672-962-2219.
 - Studio clients get Member access for free by hand (Admin -> member -> Assign manually).
 - Do not invent perks, prices, deadlines or programs. If the owner says "X perks", ask what the perks are unless they told you.

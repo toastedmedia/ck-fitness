@@ -12,7 +12,7 @@ Chardikala Fitness & Performance Inc., Surrey, BC. Questions: support@chardikala
 
 ### CK Membership (online)
 
-- **Price:** a one-time joining fee of $199.99 CAD, then $49.99 CAD a month for the first 6 months, then $29.99 CAD a month, plus GST (or HST where your province charges it).
+- **Price:** a one-time joining fee of $199.99 CAD, which covers the first month (30 days), then $49.99 CAD a month for 6 months, then $29.99 CAD a month, plus GST (or HST where your province charges it).
 - **Cancel any time.** Cancel in Membership on our website or message us. You keep access until the end of the month you have already paid for. We do not charge you again after you cancel.
 - **No refunds for time already paid.** The joining fee and monthly fees are not refunded, including for a month you did not use, except where the law requires it.
 - **Charged by mistake?** If you were charged twice, charged after you cancelled, or charged an amount you did not agree to, contact us within 30 days and we will fix it and refund the wrong charge.

@@ -80,8 +80,9 @@ const monthlyPrice = () =>
 
 /**
  * A payment link can only start a subscription on one price. A subscription that started on the
- * $49.99 intro price gets a schedule: $49.99 for the first 6 billing months from its start, then $29.99 a
- * month for good (the schedule then lets go of the subscription). Safe to call again: a
+ * $49.99 intro price gets a schedule: nothing until its free first month ends (the joining fee covers
+ * it; older subscriptions have none), $49.99 for 6 billing months, then $29.99 a month for good (the
+ * schedule then lets go of the subscription). Safe to call again: a
  * subscription that already has a schedule, or is not on the intro price, is left alone. Never throws.
  */
 export async function ensureIntroSchedule(stripe: Stripe, sub: Stripe.Subscription) {
@@ -90,6 +91,7 @@ export async function ensureIntroSchedule(stripe: Stripe, sub: Stripe.Subscripti
     const plan = introSchedulePhases({
       priceIds: sub.items.data.map((i) => i.price.id),
       startDate: sub.start_date,
+      trialEnd: sub.trial_end,
       introPriceId: introPrice(),
       monthlyPriceId: monthlyPrice(),
     });
@@ -98,15 +100,28 @@ export async function ensureIntroSchedule(stripe: Stripe, sub: Stripe.Subscripti
       from_subscription: sub.id,
     });
     const current = schedule.phases[0];
+    const startDate = current?.start_date ?? sub.start_date;
     const tax = { automatic_tax: { enabled: sub.automatic_tax?.enabled ?? true } };
     await stripe.subscriptionSchedules.update(schedule.id, {
       end_behavior: "release",
       proration_behavior: "none",
       metadata: { ck: "intro_6_months" },
       phases: [
+        ...(plan.freeUntil
+          ? [
+              {
+                items: [{ price: plan.intro.price, quantity: 1 }],
+                start_date: startDate,
+                end_date: plan.freeUntil,
+                trial: true,
+                proration_behavior: "none" as const,
+                ...tax,
+              },
+            ]
+          : []),
         {
           items: [{ price: plan.intro.price, quantity: 1 }],
-          start_date: current?.start_date ?? plan.intro.start_date,
+          ...(plan.freeUntil ? {} : { start_date: startDate }),
           duration: { interval: "month", interval_count: plan.intro.months },
           proration_behavior: "none",
           ...tax,
@@ -139,7 +154,7 @@ export async function syncSubscription(
   const sub = await stripe.subscriptions.retrieve(subscriptionId);
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   if (!isMembership(sub)) return false;
-  // $49.99 for the first 6 months, then $29.99: set once, even before the payer has an app account.
+  // First month free, $49.99 for 6 months, then $29.99: set once, even before the payer has an app account.
   await ensureIntroSchedule(stripe, sub);
 
   let userId = sub.metadata?.user_id || fallbackUserId;
@@ -311,7 +326,8 @@ export async function listInvoices(
 
 /**
  * What CK Membership brings in a month right now, before GST: each active (or in-grace)
- * subscription at the price it is charged this month ($49.99 in the first 6 months, $29.99 after).
+ * subscription at the price it is charged this month ($49.99 for 6 months, $29.99 after). People in
+ * their first month (covered by the joining fee) are counted apart, at $0.
  * Null when Stripe is not connected. Read-only.
  */
 export async function membershipRevenue(): Promise<{
@@ -319,6 +335,7 @@ export async function membershipRevenue(): Promise<{
   subscriptions: number;
   intro: number;
   regular: number;
+  firstMonth: number;
 } | null> {
   if (!process.env.STRIPE_SECRET_KEY) return null;
   try {
@@ -326,6 +343,7 @@ export async function membershipRevenue(): Promise<{
     const cents: number[] = [];
     let intro = 0;
     let regular = 0;
+    let firstMonth = 0;
     for await (const price of stripe.prices.list({ product: productId(), limit: 100 })) {
       for await (const sub of stripe.subscriptions.list({
         price: price.id,
@@ -333,6 +351,10 @@ export async function membershipRevenue(): Promise<{
         limit: 100,
       })) {
         if (!["active", "trialing", "past_due"].includes(sub.status)) continue;
+        if (sub.status === "trialing") {
+          firstMonth++;
+          continue;
+        }
         const item = sub.items.data.find((i) => i.price.id === price.id);
         const amount = (item?.price.unit_amount ?? 0) * (item?.quantity ?? 1);
         cents.push(amount);
@@ -342,9 +364,10 @@ export async function membershipRevenue(): Promise<{
     }
     return {
       monthly: monthlyRevenue(cents),
-      subscriptions: cents.length,
+      subscriptions: cents.length + firstMonth,
       intro,
       regular,
+      firstMonth,
     };
   } catch (e) {
     console.error("membership revenue failed", (e as Error).message);
