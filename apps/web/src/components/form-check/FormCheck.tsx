@@ -85,10 +85,13 @@ export function FormCheck({
   references,
   lessons,
   firstName,
+  owner = false,
 }: {
   references: References;
   lessons: Lesson[];
   firstName: string;
+  /** Only an owner can change the coach's reference movement. */
+  owner?: boolean;
 }) {
   const [tab, setTab] = useState<"check" | "reference">("check");
   const [ex, setEx] = useState<FormExercise>("squat");
@@ -96,12 +99,14 @@ export function FormCheck({
     return (
       <div className="space-y-4">
         <MemberCheck references={references} firstName={firstName} />
-        <button
-          onClick={() => setTab("reference")}
-          className="min-h-11 text-xs font-bold text-brand underline"
-        >
-          Owner: change Chanveer&apos;s reference
-        </button>
+        {owner && (
+          <button
+            onClick={() => setTab("reference")}
+            className="min-h-11 text-xs font-bold text-brand underline"
+          >
+            Owner: change Chanveer&apos;s reference
+          </button>
+        )}
       </div>
     );
   return (

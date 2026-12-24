@@ -30,6 +30,7 @@ const med = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length ? s[s.length >> 1]! : 0;
 };
+const deg = (x: number, y: number) => (Math.atan2(x, y) * 180) / Math.PI;
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
 /** Moments in one rep: 0-9 going in, 10-14 in the hardest position, 15-24 coming out. */
@@ -62,12 +63,14 @@ export interface RepMotion extends CoachMotion {
   end: number;
   /** When she reached each of the PHASES moments. */
   times: number[];
-  /** How the body's side view sits in the picture, for drawing the coach on her video. */
+  /** How her body looks in the picture, for drawing the coach on her video. */
   view: {
-    fwd: V2;
-    up: V2;
-    /** Lengths in picture heights: shin, thigh, torso. */
-    len: [number, number, number];
+    /** 1 when her toes point right in the picture, -1 when they point left. */
+    toes: 1 | -1;
+    /** PHASES rows: how each body part leans in the flat picture, in the same order as path. */
+    lean: number[][];
+    /** PHASES rows: how long each body part looks, in picture heights. */
+    size: number[][];
   };
 }
 
@@ -149,42 +152,64 @@ export function readMotion(
     if (part.length < 8) continue;
     const { up, fwd } = axes(part, rep.start, ex);
     if (!len(fwd)) continue;
+    const toes = fwd[0] < 0 ? -1 : 1;
     const rows = part.map(({ f, legs }) => {
       const use = onFrontLeg(ex) ? [frontLeg(legs, fwd).front] : legs;
       const back = frontLeg(legs, fwd).back;
-      const dir = (ls: Leg[], from: keyof typeof J, to: keyof typeof J) => {
+      const parts: [Leg[], keyof typeof J, keyof typeof J][] = [
+        [use, "ankle", "knee"],
+        [use, "knee", "hip"],
+        [legs, "hip", "shoulder"],
+        [[back], "hip", "knee"],
+        [[back], "knee", "ankle"],
+      ];
+      const a: number[] = [];
+      const lean: number[] = [];
+      const size: number[] = [];
+      for (const [ls, from, to] of parts) {
         let x = 0;
         let y = 0;
+        let px = 0;
+        let py = 0;
+        let sum = 0;
         for (const l of ls) {
           const d = norm(sub(l.w[to], l.w[from]));
-          x += dot(d, fwd) * l.conf ** 2;
-          y += dot(d, up) * l.conf ** 2;
+          const c = l.conf ** 2;
+          x += dot(d, fwd) * c;
+          y += dot(d, up) * c;
+          px += (l.px[to].x - l.px[from].x) * toes * c;
+          py -= (l.px[to].y - l.px[from].y) * c;
+          sum += c;
         }
-        return (Math.atan2(x, y) * 180) / Math.PI;
-      };
-      return {
-        t: f.t,
-        a: [
-          dir(use, "ankle", "knee"),
-          dir(use, "knee", "hip"),
-          dir(legs, "hip", "shoulder"),
-          dir([back], "hip", "knee"),
-          dir([back], "knee", "ankle"),
-        ],
-      };
+        a.push(deg(x, y));
+        lean.push(deg(px, py));
+        size.push(Math.hypot(px, py) / sum);
+      }
+      return { t: f.t, a, lean, size };
     });
     // A leg pointing straight down sits at the +180/-180 edge: unroll so it does not jump.
-    const series = PARTS.map((_, k) => {
-      const v = rows.map((r) => r.a[k]!);
+    const calm = (v: number[]) => {
       for (let i = 1; i < v.length; i++) {
         while (v[i]! - v[i - 1]! > 180) v[i]! -= 360;
         while (v[i]! - v[i - 1]! < -180) v[i]! += 360;
       }
       const turn = Math.round(med(v) / 360) * 360;
       return smooth(despike(v, 7, 3), 5).map((x) => x - turn);
-    });
-    const at = (t: number, k: number) => {
-      const s = series[k]!;
+    };
+    const series = PARTS.map((_, k) => calm(rows.map((r) => r.a[k]!)));
+    const leans = PARTS.map((_, k) => calm(rows.map((r) => r.lean[k]!)));
+    const sizes = PARTS.map((_, k) =>
+      smooth(
+        despike(
+          rows.map((r) => r.size[k]!),
+          7,
+          3,
+        ),
+        5,
+      ),
+    );
+    const at = (t: number, k: number, from = series) => {
+      const s = from[k]!;
       let i = 0;
       while (i < rows.length - 2 && rows[i + 1]!.t < t) i++;
       const a = rows[i]!;
@@ -193,28 +218,9 @@ export function readMotion(
       return s[i]! + (s[Math.min(s.length - 1, i + 1)]! - s[i]!) * m;
     };
     const times = momentTimes(rep, (t) => [at(t, 0), at(t, 1), at(t, 2)]);
-    const path = times.map((t) => PARTS.map((_, k) => r1(at(t, k))));
-
-    // Her own lengths in the picture: real lengths times one picture scale for this rep.
-    const seg: [keyof typeof J, keyof typeof J][] = [
-      ["ankle", "knee"],
-      ["knee", "hip"],
-      ["hip", "shoulder"],
-    ];
-    const ratio: number[] = [];
-    const metres = seg.map(([a, b]) => {
-      const L: number[] = [];
-      for (const { legs } of part)
-        for (const l of legs) {
-          const d = sub(l.w[b], l.w[a]);
-          L.push(len(d));
-          const flat = Math.hypot(d[0], d[1]);
-          if (flat > 0.5 * len(d))
-            ratio.push(Math.hypot(l.px[b].x - l.px[a].x, l.px[b].y - l.px[a].y) / flat);
-        }
-      return med(L);
-    });
-    const scale = med(ratio);
+    const sample = (from: number[][]) =>
+      times.map((t) => PARTS.map((_, k) => at(t, k, from)));
+    const path = sample(series).map((r) => r.map(r1));
     out.push({
       n: rep.n,
       start: rep.start,
@@ -226,11 +232,7 @@ export function readMotion(
       inSec: r1(rep.peakFrom - rep.start),
       holdSec: r1(rep.peakTo - rep.peakFrom),
       outSec: r1(rep.end - rep.peakTo),
-      view: {
-        fwd: { x: fwd[0], y: fwd[1] },
-        up: { x: up[0], y: up[1] },
-        len: metres.map((m) => m * scale) as [number, number, number],
-      },
+      view: { toes, lean: sample(leans), size: sample(sizes) },
     });
   }
   return out;
@@ -566,6 +568,10 @@ export interface GhostPose {
 /**
  * Where the coach's body would be at this moment, in the member's own video: her lengths, her
  * feet, her pace, the coach's angles. x is in picture heights (multiply by the height, like y).
+ *
+ * Each body part starts where hers is in the picture and turns by the difference between her
+ * angle and the coach's. The 3D points lean a few degrees away from the flat picture, so
+ * drawing the coach's angles directly put the figure above her body even on a perfect rep.
  */
 export function ghostAt(
   frames: FormFrame[],
@@ -578,58 +584,86 @@ export function ghostAt(
   const near = 0.6;
   const rep = motion.find((m) => t >= m.start - near && t <= m.end + near);
   if (!rep) return null;
+  const { toes } = rep.view;
   // Her feet: the middle of a few frames, so the figure does not shake with the tracking.
-  const fwd3: V3 = [rep.view.fwd.x, rep.view.fwd.y, 0];
-  const feet: { l: Leg; d: number }[] = [];
+  const feet: { ankle: V2; hip: V2 }[] = [];
+  const heads: V2[] = [];
   for (const f of frames) {
     if (Math.abs(f.t - t) > 0.25) continue;
     const legs = legsOf(f, aspect);
     if (!legs.length) continue;
-    const l = onFrontLeg(ex)
-      ? frontLeg(legs, fwd3).front
-      : legs.reduce((a, b) => (b.conf > a.conf ? b : a));
-    feet.push({ l, d: Math.abs(f.t - t) });
+    // Both feet on the floor: the point between them, as the body parts are averaged the same way.
+    const use = onFrontLeg(ex) ? [frontLeg(legs, [toes, 0, 0]).front] : legs;
+    const between = (j: "ankle" | "hip"): V2 => {
+      const sum = use.reduce((a, l) => a + l.conf ** 2, 0);
+      return {
+        x: use.reduce((a, l) => a + l.px[j].x * l.conf ** 2, 0) / sum,
+        y: use.reduce((a, l) => a + l.px[j].y * l.conf ** 2, 0) / sum,
+      };
+    };
+    feet.push({ ankle: between("ankle"), hip: between("hip") });
+    // Middle of the ears, or the nose when no ear is seen, measured from her shoulders.
+    const ears = [f.p![7], f.p![8]].filter((q) => q && q.v >= 0.4);
+    const seen = ears.length ? ears : [f.p![0]].filter((q) => q && q.v >= 0.4);
+    if (!seen.length) continue;
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    heads.push({
+      x: mean(seen.map((q) => q!.x * aspect)) - mean(legs.map((l) => l.px.shoulder.x)),
+      y: mean(seen.map((q) => q!.y)) - mean(legs.map((l) => l.px.shoulder.y)),
+    });
   }
   if (!feet.length) return null;
-  const ankle = {
-    x: med(feet.map((q) => q.l.px.ankle.x)),
-    y: med(feet.map((q) => q.l.px.ankle.y)),
-  };
+  const mid = (vs: V2[]): V2 => ({
+    x: med(vs.map((v) => v.x)),
+    y: med(vs.map((v) => v.y)),
+  });
+  const ankle = mid(feet.map((q) => q.ankle));
   const ph = phaseAt(rep, t);
   const i = Math.min(PHASES - 2, Math.floor(ph));
-  const row = coach.path[i]!.map((v, k) => v + (coach.path[i + 1]![k]! - v) * (ph - i));
-  const step = (from: V2, deg: number, L: number): V2 => {
-    const s = Math.sin((deg * Math.PI) / 180) * L;
-    const c = Math.cos((deg * Math.PI) / 180) * L;
+  const now = (rows: number[][], k: number) =>
+    rows[i]![k]! + (rows[i + 1]![k]! - rows[i]![k]!) * (ph - i);
+  const gap = (k: number) => wrap(now(coach.path, k) - now(rep.path, k));
+  const size = (k: number) => now(rep.view.size, k);
+  const step = (from: V2, k: number): V2 => {
+    const a = ((now(rep.view.lean, k) + gap(k)) * Math.PI) / 180;
     return {
-      x: from.x + rep.view.fwd.x * s + rep.view.up.x * c,
-      y: from.y + rep.view.fwd.y * s + rep.view.up.y * c,
+      x: from.x + toes * Math.sin(a) * size(k),
+      y: from.y - Math.cos(a) * size(k),
     };
   };
-  const [shinL, thighL, torsoL] = rep.view.len;
-  const knee = step(ankle, row[0]!, shinL);
-  const hip = step(knee, row[1]!, thighL);
-  const shoulder = step(hip, row[2]!, torsoL);
+  const knee = step(ankle, 0);
+  const hip = step(knee, 1);
+  const shoulder = step(hip, 2);
+  // Her own head on the coach's shoulders, turned with the back.
+  const own = heads.length
+    ? mid(heads)
+    : {
+        x: (shoulder.x - hip.x) * 0.42,
+        y: (shoulder.y - hip.y) * 0.42,
+      };
+  const turn = heads.length ? (toes * gap(2) * Math.PI) / 180 : 0;
+  const head = {
+    x: shoulder.x + own.x * Math.cos(turn) - own.y * Math.sin(turn),
+    y: shoulder.y + own.x * Math.sin(turn) + own.y * Math.cos(turn),
+  };
   // Stepping in and out of a lunge she may stand somewhere else than the coach did. The figure
   // then stands beside her and only confuses, so it fades until it is back on her body.
   let on = 1;
   if (onFrontLeg(ex)) {
-    const dx = med(feet.map((q) => q.l.px.hip.x)) - hip.x;
-    const dy = med(feet.map((q) => q.l.px.hip.y)) - hip.y;
-    const beside = Math.abs(dx * rep.view.fwd.x + dy * rep.view.fwd.y) / (shinL + thighL);
+    const beside = Math.abs(med(feet.map((q) => q.hip.x)) - hip.x) / (size(0) + size(1));
     on = Math.max(0, Math.min(1, (0.4 - beside) / 0.15));
   }
-  const backKnee = onFrontLeg(ex) ? step(hip, row[3]!, thighL) : null;
+  const backKnee = onFrontLeg(ex) ? step(hip, 3) : null;
   const out = t < rep.start ? rep.start - t : t > rep.end ? t - rep.end : 0;
   return {
     ankle,
     knee,
     hip,
     shoulder,
-    head: step(shoulder, row[2]!, torsoL * 0.42),
-    headSize: torsoL * 0.2,
+    head,
+    headSize: size(2) * 0.2,
     backKnee,
-    backAnkle: backKnee ? step(backKnee, row[4]!, shinL) : null,
+    backAnkle: backKnee ? step(backKnee, 4) : null,
     strength: (1 - out / near) * on,
   };
 }

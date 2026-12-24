@@ -21,8 +21,8 @@ export default async function FormCheckPage() {
           </h1>
           <p className="mt-2 text-sm text-muted">
             This test is not switched on for anyone yet. Tap below to make it private to
-            your own account ({a.user.email}). After that, only this account can open it:
-            no member, coach or other owner, and not the App Review account.
+            your own account ({a.user.email}). You can add your team or other people later
+            in Admin, under Settings. Members and the App Review account never see it.
           </p>
           <form action={claimAction} className="mt-4">
             <Button type="submit">Make it mine</Button>
@@ -34,17 +34,20 @@ export default async function FormCheckPage() {
   const db = createAdminSupabase();
   const [refs, { data: lessons }] = await Promise.all([
     loadReferences(),
-    db
-      .from("lessons")
-      .select("id,title,program_sections(title,programs(title))")
-      .not("video_key", "is", null)
-      .or(
-        Object.values(FORM_EXERCISES)
-          .flatMap((e) => e.lesson)
-          .map((w) => `title.ilike.%${w}%`)
-          .join(","),
-      )
-      .limit(200),
+    // Only an owner can change Chanveer's reference, so only she needs the lessons.
+    !a.owner
+      ? { data: [] }
+      : db
+          .from("lessons")
+          .select("id,title,program_sections(title,programs(title))")
+          .not("video_key", "is", null)
+          .or(
+            Object.values(FORM_EXERCISES)
+              .flatMap((e) => e.lesson)
+              .map((w) => `title.ilike.%${w}%`)
+              .join(","),
+          )
+          .limit(200),
   ]);
   const list = (
     (lessons ?? []) as unknown as {
@@ -70,6 +73,7 @@ export default async function FormCheckPage() {
       <FormCheck
         references={refs}
         lessons={list}
+        owner={a.owner}
         firstName={a.profile?.first_name ?? ""}
       />
     </div>

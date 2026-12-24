@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import {
+  FORM_CHECK_SETTING,
   MEMBERSHIP_OFFER,
   MEMBERSHIP_PRICE_LINE,
   SCAN_LIMIT_MAX,
@@ -7,6 +8,7 @@ import {
   SCAN_SAFETY_CEILING,
   mergeGoals,
   money,
+  parseFormCheckSettings,
   parseScanLimit,
   parseTesters,
   personName,
@@ -19,6 +21,7 @@ import { SWITCHES, getSwitches } from "@/lib/switches";
 import {
   addScanAllowances,
   removeScanAllowance,
+  saveFormCheckAccess,
   saveSettings,
   saveSwitches,
 } from "../actions";
@@ -36,6 +39,7 @@ export default async function AdminSettings({
     saved?: string;
     error?: string;
     switched?: string;
+    form_check?: string;
     scans_added?: string;
     scans_missing?: string;
     scans_removed?: string;
@@ -92,6 +96,7 @@ export default async function AdminSettings({
   const text = (k: string, d = "") => String(s.get(k) ?? d);
   const testers = parseTesters(s.get("nutrition_testers"));
   const scanLimit = parseScanLimit(s.get("nutrition_daily_scans"));
+  const formCheck = parseFormCheckSettings(s.get(FORM_CHECK_SETTING));
   const support = text("support_email");
   const sw = await getSwitches();
   const num = (name: string, label: string, v: number) => (
@@ -110,6 +115,9 @@ export default async function AdminSettings({
         <Flash>
           Feature switches saved. Members see the change on their next page load.
         </Flash>
+      ) : null}
+      {sp.form_check ? (
+        <Flash>Form check access saved. It applies on the next page load.</Flash>
       ) : null}
       {sp.error ? <Flash bad>That did not save. Please try again.</Flash> : null}
       {sp.scans_added ? (
@@ -443,6 +451,56 @@ export default async function AdminSettings({
             </div>
             <div>
               <ABtn variant="primary">Add extra scans</ABtn>
+            </div>
+          </form>
+        </Panel>
+      </div>
+
+      <div id="form-check">
+        <Panel title="Form check: Move like Chanveer (private test)">
+          <p className={hint}>
+            Who can film a set and see how close they are to Chanveer. They get a Form
+            check card on Home. Members cannot see it yet.
+          </p>
+          <form action={saveFormCheckAccess} className="grid gap-2">
+            {(
+              [
+                ["listed", "Only the people listed below", "By email, any account."],
+                [
+                  "staff",
+                  "The whole team, and the people listed",
+                  "Every owner, admin and coach login.",
+                ],
+              ] as const
+            ).map(([value, label, help]) => (
+              <label
+                key={value}
+                className="flex cursor-pointer items-start gap-3 rounded-xl bg-page px-3 py-3"
+              >
+                <input
+                  type="radio"
+                  name="audience"
+                  value={value}
+                  defaultChecked={formCheck.audience === value}
+                  className="mt-0.5 size-5 accent-[#2F8A4E]"
+                />
+                <span className="grid gap-0.5">
+                  <span className="text-sm font-bold text-brand">{label}</span>
+                  <span className="text-xs text-muted">{help}</span>
+                </span>
+              </label>
+            ))}
+            <label className={lab}>
+              People who can try it (one email per line)
+              <textarea
+                name="testers"
+                rows={4}
+                defaultValue={formCheck.testers.join("\n")}
+                className={`${aInput} mt-1 py-2 font-normal`}
+              />
+            </label>
+            <div>
+              <ABtn variant="primary">Save form check access</ABtn>
             </div>
           </form>
         </Panel>
